@@ -808,7 +808,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
             side_effect=RgbicSegmentColorValidationError("invalid segment colors"),
         ):
             with pytest.raises(RgbicSegmentColorValidationError):
-                device.set_rgbic_segment_colors(requested, raise_validation_errors=True)
+                device.set_rgbic_segment_colors(requested)
         assert entity.extra_state_attributes["segment_colors"] == colors
         assert entity.effect == "Scene"
 

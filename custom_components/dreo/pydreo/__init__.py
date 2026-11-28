@@ -662,27 +662,22 @@ class PyDreo:  # pylint: disable=function-redefined
         self,
         device: PyDreoBaseDevice,
         colors: list[str],
-        *,
-        raise_validation_errors: bool = False,
     ) -> bool:
         """Set the saved per-segment colors on a compatible 530S purifier."""
         if not device.device_definition.supports_rgbic_mode_light:
             return False
 
-        def validation_failed(message: str) -> bool:
+        def validation_failed(message: str) -> None:
             _LOGGER.warning("set_rgbic_segment_colors: %s for %s", message, device.name)
-            if raise_validation_errors:
-                raise RgbicSegmentColorValidationError(message)
-            return False
+            raise RgbicSegmentColorValidationError(message)
 
         if not isinstance(colors, list):
             return validation_failed("colors must be a list of #RRGGBB strings")
-        if colors and not PyDreoAirPurifier._rgbic_segment_color_list_valid(colors):
-            for index, color in enumerate(colors, start=1):
-                if not PyDreoAirPurifier._rgbic_segment_color_list_valid([color]):
-                    return validation_failed(
-                        f"Color at position {index} must be a valid #RRGGBB hexadecimal value."
-                    )
+        for index, color in enumerate(colors, start=1):
+            if not PyDreoAirPurifier._rgbic_segment_color_list_valid([color]):
+                validation_failed(
+                    f"Color at position {index} must be a valid #RRGGBB hexadecimal value."
+                )
 
         colors = [value.lower() for value in colors]
         catalog = self.get_rgbic_effect_catalog(device)

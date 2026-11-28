@@ -2999,12 +2999,15 @@ class TestPyDreoAirPurifier(TestBase):
 
     @pytest.mark.parametrize("colors", [["red"], ["#123456", "#bad"]])
     def test_segment_write_rejects_invalid_hex_colors(self, colors):
+        from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
+
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog") as get_catalog, \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch") as post:
-            assert not self.pydreo_manager.set_rgbic_segment_colors(device, colors)
+            with pytest.raises(RgbicSegmentColorValidationError):
+                self.pydreo_manager.set_rgbic_segment_colors(device, colors)
         get_catalog.assert_not_called()
         post.assert_not_called()
 
@@ -3024,18 +3027,13 @@ class TestPyDreoAirPurifier(TestBase):
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog", return_value=catalog) as get_catalog, \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch") as post:
             with pytest.raises(RgbicSegmentColorValidationError, match="Expected 3 colors, got 2"):
-                self.pydreo_manager.set_rgbic_segment_colors(
-                    device, ["#111111", "#222222"], raise_validation_errors=True
-                )
+                self.pydreo_manager.set_rgbic_segment_colors(device, ["#111111", "#222222"])
             with pytest.raises(RgbicSegmentColorValidationError, match=r"Expected 3 colors, got 0\."):
-                self.pydreo_manager.set_rgbic_segment_colors(
-                    device, [], raise_validation_errors=True
-                )
+                self.pydreo_manager.set_rgbic_segment_colors(device, [])
             with pytest.raises(RgbicSegmentColorValidationError, match="position 3"):
                 self.pydreo_manager.set_rgbic_segment_colors(
                     device,
                     ["#111111", "#222222", "invalid"],
-                    raise_validation_errors=True,
                 )
         assert get_catalog.call_count == 2
         post.assert_not_called()
@@ -3058,12 +3056,14 @@ class TestPyDreoAirPurifier(TestBase):
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog", return_value=catalog) as get_catalog, \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch") as post:
             assert not self.pydreo_manager.set_rgbic_segment_colors(
-                device, ["#112233"], raise_validation_errors=True
+                device, ["#112233"]
             )
         get_catalog.assert_called_once_with(device)
         post.assert_not_called()
 
-    def test_segment_write_validation_errors_preserve_boolean_contract(self):
+    def test_segment_write_validation_errors_always_raise(self):
+        from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
+
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
@@ -3076,8 +3076,10 @@ class TestPyDreoAirPurifier(TestBase):
         }]}
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog", return_value=catalog), \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch") as post:
-            assert not self.pydreo_manager.set_rgbic_segment_colors(device, ["#111111"])
-            assert not self.pydreo_manager.set_rgbic_segment_colors(device, ["#111111", "bad", "#333333"])
+            with pytest.raises(RgbicSegmentColorValidationError, match="Expected 3 colors, got 1"):
+                self.pydreo_manager.set_rgbic_segment_colors(device, ["#111111"])
+            with pytest.raises(RgbicSegmentColorValidationError, match="position 2"):
+                self.pydreo_manager.set_rgbic_segment_colors(device, ["#111111", "bad", "#333333"])
         post.assert_not_called()
 
     def test_segment_write_rejects_catalog_length_mismatch_and_api_failure(self):
@@ -3093,7 +3095,10 @@ class TestPyDreoAirPurifier(TestBase):
         }]}
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog", return_value=catalog), \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch", return_value=False) as post:
-            assert not self.pydreo_manager.set_rgbic_segment_colors(device, ["#ffffff"])
+            from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
+
+            with pytest.raises(RgbicSegmentColorValidationError, match="Expected 2 colors, got 1"):
+                self.pydreo_manager.set_rgbic_segment_colors(device, ["#ffffff"])
             post.assert_not_called()
             assert not self.pydreo_manager.set_rgbic_segment_colors(device, ["#ffffff", "#000000"])
             post.assert_called_once()
