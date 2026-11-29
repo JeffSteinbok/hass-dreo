@@ -9,6 +9,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
+
 from .imports import *  # pylint: disable=W0401,W0614
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
@@ -693,7 +695,7 @@ class TestPyDreoAirPurifier(TestBase):
         expected_catalog_headers = {
             **Helpers.req_headers(self.pydreo_manager),
             "lang": "en",
-            "country": "ES",
+            "country": "US",
             "appversion": "3.8.2",
         }
         assert catalog_headers == expected_catalog_headers
@@ -718,15 +720,16 @@ class TestPyDreoAirPurifier(TestBase):
         assert "country" not in write_headers
         assert device.rgbic_effect_name == "Respirar"
 
-    def test_HAP010S_catalog_uses_configured_language_and_english_fallback(self):  # pylint: disable=invalid-name
-        """530S catalog reads use HA language and retry in English after failure."""
+    def test_HAP010S_catalog_retries_english_only_after_successful_empty_catalog(self):  # pylint: disable=invalid-name
+        """530S catalog reads use normalized HA language and retry only for empty success."""
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
         response = {"code": 0, "data": _hap010s_rgbic_catalog()}
         self.pydreo_manager.catalog_language = "fr"
+        empty = {"code": 0, "data": {"basicEffects": [], "sceneEffects": []}}
 
-        with patch("custom_components.dreo.pydreo.Helpers.call_api", side_effect=[({"code": 8}, 200), (response, 200)]) as call_api:
+        with patch("custom_components.dreo.pydreo.Helpers.call_api", side_effect=[(empty, 200), (response, 200)]) as call_api:
             assert self.pydreo_manager.get_rgbic_effect_catalog(device) == response["data"]
 
         assert len(call_api.call_args_list) == 2
@@ -739,7 +742,7 @@ class TestPyDreoAirPurifier(TestBase):
             assert call.args[4] == {
                 **Helpers.req_headers(self.pydreo_manager),
                 "lang": language,
-                "country": "ES",
+                "country": "US",
                 "appversion": "3.8.2",
             }
 
@@ -760,6 +763,7 @@ class TestPyDreoAirPurifier(TestBase):
             assert self.pydreo_manager.get_rgbic_effect_catalog(device) == english["data"]
 
         assert [call.args[4]["lang"] for call in call_api.call_args_list] == ["pt", "en"]
+        assert all(call.args[4]["country"] == "US" for call in call_api.call_args_list)
 
     def test_HAP010S_empty_english_fallback_catalog_returns_none(self):
         self.get_devices_file_name = "get_devices_HAP010S.json"
@@ -810,17 +814,51 @@ class TestPyDreoAirPurifier(TestBase):
             assert self.pydreo_manager.get_rgbic_effect_catalog(device) is None
         assert call_api.call_count == 1
 
-    def test_other_device_catalog_keeps_spanish_language(self):
-        self.get_devices_file_name = "get_devices_HAP003S.json"
+    def test_HAP010S_catalog_does_not_fallback_after_http_or_internal_errors(self):  # pylint: disable=invalid-name
+        self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
-        self.pydreo_manager.catalog_language = "fr"
-        response = {"code": 0, "data": {}}
-        with patch("custom_components.dreo.pydreo.Helpers.call_api", return_value=(response, 200)) as call_api:
-            assert self.pydreo_manager.get_rgbic_effect_catalog(device) == {}
+        self.pydreo_manager.catalog_language = "es"
+        for response, status in (({"code": 0, "data": {}}, 503), ({"code": 8, "data": {}}, 200)):
+            with patch("custom_components.dreo.pydreo.Helpers.call_api", return_value=(response, status)) as call_api:
+                assert self.pydreo_manager.get_rgbic_effect_catalog(device) is None
+            assert call_api.call_count == 1
+
+    def test_HAP010S_catalog_does_not_fallback_after_transport_error(self):  # pylint: disable=invalid-name
+        self.get_devices_file_name = "get_devices_HAP010S.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        self.pydreo_manager.catalog_language = "es"
+        with patch(
+            "custom_components.dreo.pydreo.Helpers.call_api", side_effect=RuntimeError("offline")
+        ) as call_api:
+            with pytest.raises(RuntimeError, match="offline"):
+                self.pydreo_manager.get_rgbic_effect_catalog(device)
         assert call_api.call_count == 1
-        assert call_api.call_args.args[4]["lang"] == "es"
-        assert call_api.call_args.args[4]["country"] == "ES"
+
+    def test_HAP010S_catalog_401_refresh_is_handled_by_authenticated_call(self):  # pylint: disable=invalid-name
+        self.get_devices_file_name = "get_devices_HAP010S.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        self.pydreo_manager.catalog_language = "es"
+        localized = {"code": 0, "data": _hap010s_rgbic_catalog()}
+        with patch("custom_components.dreo.pydreo.Helpers.call_api", side_effect=[(None, 401), (localized, 200)]) as call_api, \
+             patch.object(self.pydreo_manager, "_re_login", return_value=True) as relogin:
+            assert self.pydreo_manager.get_rgbic_effect_catalog(device) == localized["data"]
+        relogin.assert_called_once_with()
+        assert call_api.call_count == 2
+        assert [call.args[4]["lang"] for call in call_api.call_args_list] == ["es", "es"]
+
+    def test_HAP010S_catalog_does_not_fallback_when_401_refresh_fails(self):  # pylint: disable=invalid-name
+        self.get_devices_file_name = "get_devices_HAP010S.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        self.pydreo_manager.catalog_language = "es"
+        with patch("custom_components.dreo.pydreo.Helpers.call_api", return_value=(None, 401)) as call_api, \
+             patch.object(self.pydreo_manager, "_re_login", return_value=False) as relogin:
+            assert self.pydreo_manager.get_rgbic_effect_catalog(device) is None
+        relogin.assert_called_once_with()
+        assert call_api.call_count == 1
 
     def test_HAP010S_segment_suffix_stays_english_with_localized_effect_name(self):
         self.get_devices_file_name = "get_devices_HAP010S.json"
@@ -2999,8 +3037,6 @@ class TestPyDreoAirPurifier(TestBase):
 
     @pytest.mark.parametrize("colors", [["red"], ["#123456", "#bad"]])
     def test_segment_write_rejects_invalid_hex_colors(self, colors):
-        from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
-
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
@@ -3012,8 +3048,6 @@ class TestPyDreoAirPurifier(TestBase):
         post.assert_not_called()
 
     def test_segment_write_reports_catalog_count_and_invalid_color_position(self):
-        from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
-
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
@@ -3062,8 +3096,6 @@ class TestPyDreoAirPurifier(TestBase):
         post.assert_not_called()
 
     def test_segment_write_validation_errors_always_raise(self):
-        from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
-
         self.get_devices_file_name = "get_devices_HAP010S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
@@ -3095,8 +3127,6 @@ class TestPyDreoAirPurifier(TestBase):
         }]}
         with patch.object(self.pydreo_manager, "get_rgbic_effect_catalog", return_value=catalog), \
              patch.object(self.pydreo_manager, "_post_rgbic_edit_batch", return_value=False) as post:
-            from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
-
             with pytest.raises(RgbicSegmentColorValidationError, match="Expected 2 colors, got 1"):
                 self.pydreo_manager.set_rgbic_segment_colors(device, ["#ffffff"])
             post.assert_not_called()
