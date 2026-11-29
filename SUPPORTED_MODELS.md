@@ -137,10 +137,10 @@ the `dreo.set_rgbic_segments` action to edit them by selecting the 530S and prov
 `#RRGGBB` color per segment.
 The 530S requires exactly 17 colors, one for each segment, in catalog order.
 
-RGBIC effect names are loaded in the language configured in Home Assistant. After changing that
-language, reload the integration or restart Home Assistant. Automations, scripts, and scenes that
-refer to effects by name may need their names updated. The special name `indicator` and the
-`(segments)` suffix remain in English.
+For the 530S, RGBIC effect names are loaded in the language configured in Home Assistant. After
+changing that language, reload the integration or restart Home Assistant. Automations, scripts,
+and scenes that refer to effects by name may need their names updated. The special name
+`indicator` and the `(segments)` suffix remain in English.
 
 Selecting an RGB color edits the existing **Constant** effect through the DREO catalog and uses
 the uniform ring color. Selecting **Constant** also restores uniform mode. Both operations

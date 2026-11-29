@@ -343,6 +343,45 @@ class TestPyDreoCeilingFan(TestBase):
         assert fan.is_feature_supported("rgbic_effect_api") is True
         assert fan.atm_brightness_range == (1, 100)
 
+    def test_HCF002S_CFRGB_catalog_stays_english_and_selects_english_effect(self):  # pylint: disable=invalid-name
+        """HCF002S uses its English effect names even with Spanish HA language."""
+        self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
+        self.pydreo_manager.load_devices()
+        self.pydreo_manager.catalog_language = "es"
+        fan: PyDreoCeilingFan = self.pydreo_manager.devices[0]
+        catalog = get_response_from_file("get_rgb_effect_catalog_HCF002S_CFRGB.json")
+        scheduled = self.install_manual_scheduler()
+
+        with patch.object(fan, "_send_command_batch"), patch(
+            "custom_components.dreo.pydreo.Helpers.call_api",
+            side_effect=[(catalog, 200), ({"code": 0, "data": {}}, 200)],
+        ) as call_api:
+            fan.set_rgbic_effect("Breath")
+            self.fire_last_scheduled(scheduled)
+
+        assert call_api.call_count == 2
+        catalog_call = call_api.call_args_list[0]
+        assert catalog_call.args[1] == "/api/device/rgb-effect/all/list"
+        assert catalog_call.args[4]["lang"] == "en"
+        payload = call_api.call_args_list[1].args[3]
+        assert payload[0]["name"] == "Breath"
+
+    def test_HCF002S_CFRGB_empty_english_catalog_does_not_retry(self):  # pylint: disable=invalid-name
+        self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
+        self.pydreo_manager.load_devices()
+        self.pydreo_manager.catalog_language = "es"
+        fan: PyDreoCeilingFan = self.pydreo_manager.devices[0]
+        empty_catalog = {"code": 0, "data": {"basicEffects": [], "sceneEffects": []}}
+
+        with patch(
+            "custom_components.dreo.pydreo.Helpers.call_api",
+            return_value=(empty_catalog, 200),
+        ) as call_api:
+            assert self.pydreo_manager.get_rgbic_effect_catalog(fan) is None
+
+        call_api.assert_called_once()
+        assert call_api.call_args.args[4]["lang"] == "en"
+
     def test_HCF002S_CFRGB_schedules_effect_after_wake_delay(self):  # pylint: disable=invalid-name
         """RGBIC effect application is delayed 600 ms after enabling the atmosphere light."""
         self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"

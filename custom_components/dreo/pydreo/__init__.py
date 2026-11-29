@@ -503,7 +503,11 @@ class PyDreo:  # pylint: disable=function-redefined
 
     def get_rgbic_effect_catalog(self, device: PyDreoBaseDevice) -> dict | None:
         """Return the RGBIC effect catalog used by newer Dreo devices."""
-        language = self.catalog_language
+        language = (
+            self.catalog_language
+            if device.device_definition.supports_rgbic_mode_light
+            else "en"
+        )
         response = None
         status_code = None
 
@@ -539,7 +543,7 @@ class PyDreo:  # pylint: disable=function-redefined
                 catalog = None
         if catalog is None:
             _LOGGER.warning(
-                "get_rgbic_effect_catalog: request failed for %s status=%s response=%s",
+                "get_rgbic_effect_catalog: no usable catalog for %s status=%s response=%s",
                 device.name,
                 status_code,
                 Helpers.redactor(json.dumps(response)),
