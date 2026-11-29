@@ -9,7 +9,7 @@ import sys
 
 import json
 from itertools import chain
-from typing import Callable, Optional, Tuple, TypeAlias
+from typing import Callable, NoReturn, Optional, Tuple, TypeAlias
 from asyncio.exceptions import CancelledError
 
 from .constant import *
@@ -37,7 +37,10 @@ _MAX_COMMAND_RETRIES = 2  # retry failed commands up to this many times
 
 
 def _normalize_catalog_language(language: str | None) -> str:
-    """Return a valid BCP-47 base language, defaulting to English."""
+    """Return a valid BCP-47 base language, defaulting to English.
+
+    Dreo does not recognize the tested regional catalog codes directly.
+    """
     if not isinstance(language, str):
         return "en"
     language = language.strip()
@@ -500,18 +503,19 @@ class PyDreo:  # pylint: disable=function-redefined
 
     def get_rgbic_effect_catalog(self, device: PyDreoBaseDevice) -> dict | None:
         """Return the RGBIC effect catalog used by newer Dreo devices."""
-        language = (
-            self.catalog_language
-            if device.device_definition.supports_rgbic_mode_light
-            else "es"
-        )
+        language = self.catalog_language
+        response = None
+        status_code = None
 
         def _request(lang: str):
+            nonlocal response, status_code
             response, status_code = self._call_authenticated_api(
                 "/api/device/rgb-effect/all/list",
                 "get",
                 {"devicesn": device.serial_number},  # RGBIC API expects lowercase, not deviceSn
-                header_overrides={"lang": lang, "country": "ES", "appversion": "3.8.2"},
+                # Keep US fixed intentionally: tested ES/US requests returned the same
+                # Spanish and English names and effect identifiers.
+                header_overrides={"lang": lang, "country": "US", "appversion": "3.8.2"},
             )
             if (
                 status_code == 200
@@ -519,21 +523,20 @@ class PyDreo:  # pylint: disable=function-redefined
                 and type(response.get("code")) is int
                 and response["code"] == 0
                 and isinstance(response.get("data"), dict)
-                and (
-                    not device.device_definition.supports_rgbic_mode_light
-                    or _rgbic_catalog_has_effects(response["data"])
-                )
             ):
-                return response["data"], response, status_code
-            return None, response, status_code
+                return response["data"]
+            return None
 
-        catalog, response, status_code = _request(language)
-        if (
-            catalog is None
-            and language != "en"
-            and device.device_definition.supports_rgbic_mode_light
-        ):
-            catalog, response, status_code = _request("en")
+        catalog = _request(language)
+        # Unknown catalog languages already receive English from Dreo. Retry only
+        # after a successful API response that contains no usable effects.
+        if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+            if language != "en":
+                catalog = _request("en")
+                if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+                    catalog = None
+            else:
+                catalog = None
         if catalog is None:
             _LOGGER.warning(
                 "get_rgbic_effect_catalog: request failed for %s status=%s response=%s",
@@ -663,16 +666,21 @@ class PyDreo:  # pylint: disable=function-redefined
         device: PyDreoBaseDevice,
         colors: list[str],
     ) -> bool:
-        """Set the saved per-segment colors on a compatible 530S purifier."""
+        """Set saved segment colors on a compatible 530S purifier.
+
+        For supported devices, raise ``RgbicSegmentColorValidationError`` for invalid
+        color input or count. Return ``False`` for unsupported devices, an unavailable
+        catalog/effect/layout, or a failed API write.
+        """
         if not device.device_definition.supports_rgbic_mode_light:
             return False
 
-        def validation_failed(message: str) -> None:
+        def validation_failed(message: str) -> NoReturn:
             _LOGGER.warning("set_rgbic_segment_colors: %s for %s", message, device.name)
             raise RgbicSegmentColorValidationError(message)
 
         if not isinstance(colors, list):
-            return validation_failed("colors must be a list of #RRGGBB strings")
+            validation_failed("colors must be a list of #RRGGBB strings")
         for index, color in enumerate(colors, start=1):
             if not PyDreoAirPurifier._rgbic_segment_color_list_valid([color]):
                 validation_failed(
@@ -694,7 +702,7 @@ class PyDreo:  # pylint: disable=function-redefined
         catalog_colors = layout.get("colorList")
         if len(colors) != len(catalog_colors):
             expected = len(catalog_colors)
-            return validation_failed(f"Expected {expected} colors, got {len(colors)}.")
+            validation_failed(f"Expected {expected} colors, got {len(colors)}.")
         entry = self._prepare_rgbic_edit_batch_entry(device, effect, effect_name=effect["name"])
         if entry is None:
             return False

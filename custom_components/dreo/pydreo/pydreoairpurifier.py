@@ -532,7 +532,12 @@ class PyDreoAirPurifier(PyDreoFanBase):
         self._do_callbacks()
 
     def set_rgbic_segment_colors(self, colors: list[str]) -> bool:
-        """Write saved segment colors and update local state only after success."""
+        """Write saved segment colors and update local state after success.
+
+        For supported devices, raise ``RgbicSegmentColorValidationError`` for invalid
+        color input or count. Return ``False`` for unsupported devices, an unavailable
+        catalog/effect/layout, or a failed API write.
+        """
         if not self._device_definition.supports_rgbic_mode_light:
             return False
         if not self._dreo.set_rgbic_segment_colors(self, colors):
