@@ -531,15 +531,11 @@ class PyDreoAirPurifier(PyDreoFanBase):
             self._skip_next_constant_refresh = None
         self._do_callbacks()
 
-    def set_rgbic_segment_colors(
-        self, colors: list[str], *, raise_validation_errors: bool = False
-    ) -> bool:
+    def set_rgbic_segment_colors(self, colors: list[str]) -> bool:
         """Write saved segment colors and update local state only after success."""
         if not self._device_definition.supports_rgbic_mode_light:
             return False
-        if not self._dreo.set_rgbic_segment_colors(
-            self, colors, raise_validation_errors=raise_validation_errors
-        ):
+        if not self._dreo.set_rgbic_segment_colors(self, colors):
             return False
         self.apply_rgbic_segment_colors([color.lower() for color in colors])
         return True

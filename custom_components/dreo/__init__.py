@@ -308,7 +308,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             raise HomeAssistantError("The selected device does not support RGBIC segment colors")
         try:
             success = await hass.async_add_executor_job(
-                partial(device.set_rgbic_segment_colors, colors, raise_validation_errors=True)
+                partial(device.set_rgbic_segment_colors, colors)
             )
         except RgbicSegmentColorValidationError as err:
             raise ServiceValidationError(str(err)) from None

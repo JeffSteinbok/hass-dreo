@@ -113,9 +113,7 @@ class TestInit:
 
             service_data = {"device_id": "ha-530s", "colors": ["#ff0000", "#00ff00"]}
             await call_service(service_data)
-            compatible.set_rgbic_segment_colors.assert_called_once_with(
-                service_data["colors"], raise_validation_errors=True
-            )
+            compatible.set_rgbic_segment_colors.assert_called_once_with(service_data["colors"])
 
             for invalid_data in (
                 {"colors": ["#ff0000"]},
