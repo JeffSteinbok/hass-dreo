@@ -226,6 +226,9 @@
           "empty": "Leer"
         }
       },
+      "energy": {
+        "name": "Energie"
+      },
       "use_hours_hm": {
         "name": "Nutzung seit Reinigung"
       },

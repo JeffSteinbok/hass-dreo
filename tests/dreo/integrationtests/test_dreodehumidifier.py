@@ -152,7 +152,10 @@ class TestDreoDeHumidifier(IntegrationTestBase):
             assert self.get_entity_by_key(numbers, "Target Humidity").native_value == 45
 
             sensors = sensor.get_entries([pydreo_dehumidifier])
-            self.verify_expected_entities(sensors, ["Humidity", "Temperature", "Water Level"])
+            self.verify_expected_entities(sensors, ["Energy", "Humidity", "Temperature", "Water Level"])
+            energy_sensor = self.get_entity_by_key(sensors, "Energy")
+            assert energy_sensor.native_value == 433
+            assert energy_sensor.native_unit_of_measurement == "Wh"
 
             binary_sensors = binary_sensor.get_entries([pydreo_dehumidifier])
             self.verify_expected_entities(binary_sensors, ["water_empty"])

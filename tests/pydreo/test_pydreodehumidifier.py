@@ -15,6 +15,7 @@ logger.setLevel(logging.DEBUG)
 # Dehumidifier-specific keys used in commands and WebSocket messages
 RHAUTOLEVEL_KEY = "rhautolevel"
 AUTOON_KEY = "autoon"
+ENERGY_WH_KEY = "wh"
 
 
 class TestPyDreoDehumidifier(TestBase):
@@ -61,10 +62,44 @@ class TestPyDreoDehumidifier(TestBase):
         assert dehumidifier.childlockon is False
         assert dehumidifier.auto_mode is False
         assert dehumidifier.temperature == 77
+        assert dehumidifier.energy_wh == 433  # wh in the REST state, cumulative watt-hours
 
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             dehumidifier.target_humidity = 55
             mock_send_command.assert_called_once_with(dehumidifier, {RHAUTOLEVEL_KEY: 55})
+
+    def test_HDH004S_energy_wh_handle_server_update(self):  # pylint: disable=invalid-name
+        """A WebSocket report of wh replaces the cumulative watt-hour value."""
+        self.get_devices_file_name = "get_devices_HDH004S.json"
+        self.pydreo_manager.load_devices()
+        dehumidifier: PyDreoDehumidifier = self.pydreo_manager.devices[0]
+        assert dehumidifier.energy_wh == 433
+
+        dehumidifier.handle_server_update({REPORTED_KEY: {ENERGY_WH_KEY: 436}})
+        assert dehumidifier.energy_wh == 436
+
+        # A report that does not carry wh leaves it alone.
+        dehumidifier.handle_server_update({REPORTED_KEY: {HUMIDITY_KEY: 48}})
+        assert dehumidifier.energy_wh == 436
+
+        # The counter can start over (a lower value is accepted as is, total_increasing treats it as a reset).
+        dehumidifier.handle_server_update({REPORTED_KEY: {ENERGY_WH_KEY: 0}})
+        assert dehumidifier.energy_wh == 0
+
+        # Not a number: ignored.
+        dehumidifier.handle_server_update({REPORTED_KEY: {ENERGY_WH_KEY: "n/a"}})
+        assert dehumidifier.energy_wh == 0
+        dehumidifier.handle_server_update({REPORTED_KEY: {ENERGY_WH_KEY: True}})
+        assert dehumidifier.energy_wh == 0
+
+    def test_HDH005S_energy_wh_not_reported(self):  # pylint: disable=invalid-name
+        """A model whose state carries no wh key has no energy value."""
+        self.get_devices_file_name = "get_devices_HDH005S.json"
+        self.pydreo_manager.load_devices()
+        dehumidifier: PyDreoDehumidifier = self.pydreo_manager.devices[0]
+
+        assert dehumidifier.energy_wh is None
+        assert dehumidifier.is_feature_supported("energy_wh") is False
 
     def test_HDH005S_speed_range(self):  # pylint: disable=invalid-name
         """Test speed_range and preset_modes."""

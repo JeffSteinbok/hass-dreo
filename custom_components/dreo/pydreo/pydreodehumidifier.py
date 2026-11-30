@@ -16,6 +16,9 @@ if TYPE_CHECKING:
 # Dehumidifier-specific constants
 RHAUTOLEVEL_KEY = "rhautolevel"
 AUTOON_KEY = "autoon"
+# Cumulative electrical energy used, in watt-hours. Reported by some models (for example the
+# DR-HDH003S and DR-HDH004S) as an integer that only ever goes up while the device is powered.
+ENERGY_WH_KEY = "wh"
 # The Dreo API uses "wrong" as an error code field.
 # Known values: 0 = OK (no error), 1 = water level empty.
 # There may be additional error codes, but their meanings are not yet known.
@@ -47,6 +50,7 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         self._auto_on = None
         self._temperature = None
         self._wrong = None
+        self._energy_wh = None
 
         self._speed_range = device_definition.device_ranges.get(SPEED_RANGE, (1, 3)) if device_definition.device_ranges else (1, 3)
 
@@ -224,6 +228,11 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         return TemperatureUnit.CELSIUS
 
     @property
+    def energy_wh(self):
+        """Get the cumulative energy used in watt-hours, or None if the model does not report it"""
+        return self._energy_wh
+
+    @property
     def wrong(self):
         """Return the error code as a human-readable string.
 
@@ -281,6 +290,7 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         self._light_on = self.get_state_update_value(state, LIGHTON_KEY)
         self._auto_on = self.get_state_update_value(state, AUTOON_KEY)
         self._temperature = self.get_state_update_value(state, TEMPERATURE_KEY)
+        self._energy_wh = self.get_state_update_value(state, ENERGY_WH_KEY)
         wrong_raw = self.get_state_update_value(state, ERROR_CODE_KEY)
         if wrong_raw is not None:
             self._wrong = ERROR_CODE_MAP.get(wrong_raw, None)
@@ -329,6 +339,10 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         val_temperature = self.get_server_update_key_value(message, TEMPERATURE_KEY)
         if isinstance(val_temperature, (int, float)):
             self._temperature = val_temperature
+
+        val_energy_wh = self.get_server_update_key_value(message, ENERGY_WH_KEY)
+        if isinstance(val_energy_wh, (int, float)) and not isinstance(val_energy_wh, bool):
+            self._energy_wh = val_energy_wh
 
         val_wrong = self.get_server_update_key_value(message, ERROR_CODE_KEY)
         if isinstance(val_wrong, int):
