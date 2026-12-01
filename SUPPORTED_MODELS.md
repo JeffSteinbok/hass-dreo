@@ -76,6 +76,8 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HHM003S (HM713S/813S)
 - DR-HHM004S
 - DR-HHM006S
+- DR-HHM010S (320S/420S) — Auto, Normal (Manual in the Dreo app), and Sleep modes
+  - Use the Dreo app to reset the cleaning counter.
 - DR-HHM014S (HM774S)
 - DR-HHM015S (HM755S)
 

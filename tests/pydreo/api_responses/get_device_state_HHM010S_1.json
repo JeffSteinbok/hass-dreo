@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "poweron": {
+        "state": true
+      },
+      "mode": {
+        "state": 1
+      },
+      "rh": {
+        "state": 56
+      },
+      "rhautolevel": {
+        "state": 55
+      },
+      "rhsleeplevel": {
+        "state": 60
+      }
+    }
+  }
+}

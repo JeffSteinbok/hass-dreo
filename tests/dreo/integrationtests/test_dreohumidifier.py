@@ -353,6 +353,27 @@ class TestDreoHumidifier(IntegrationTestBase):
             binary_sensors = binary_sensor.get_entries([pydreo_humidifier])
             assert len(binary_sensors) == 1
 
+    def test_hhm010s_modes(self):
+        """Read modes from diagnostics and reports, and send changes from Home Assistant."""
+        self.get_devices_file_name = "get_devices_HHM010S.json"
+        self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        (entity,) = humidifier.get_entries([device])
+
+        assert entity.supported_features & HumidifierEntityFeature.MODES
+        assert entity.available_modes == ["normal", "auto", "sleep"]
+        assert entity.mode == "auto"
+        assert entity.target_humidity == 55
+
+        reports = call_json.get_response_from_file("hhm010s_mode_reports.json")
+        for mode, report in zip(("normal", "sleep", "auto"), reports, strict=True):
+            with patch(PATCH_SEND_COMMAND) as send_command, patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+                entity.set_mode(mode)
+                send_command.assert_called_once_with(device, {"mode": report["reported"]["mode"]})
+            device.handle_server_update(report)
+            assert entity.mode == mode
+            assert entity.target_humidity == (60 if mode == "sleep" else 55)
+
     def test_HHM003S_mode_changes(self):# pylint: disable=invalid-name
         """Test that HHM003S (HM713S/813S) mode changes call schedule_update_ha_state."""
 

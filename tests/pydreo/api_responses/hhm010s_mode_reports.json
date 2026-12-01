@@ -1,0 +1,23 @@
+[
+  {
+    "reported": {
+      "mode": 0,
+      "foglevel": 6
+    }
+  },
+  {
+    "reported": {
+      "mode": 2,
+      "rgblevel": 0,
+      "ledlevel": 0,
+      "foglevel": 2
+    }
+  },
+  {
+    "reported": {
+      "mode": 1,
+      "rgblevel": 2,
+      "ledlevel": 2
+    }
+  }
+]
