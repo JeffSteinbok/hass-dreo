@@ -1,7 +1,9 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
 # pylint: disable=used-before-assignment
+import json
 import logging
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 import pytest
 from custom_components.dreo import binary_sensor
@@ -33,6 +35,18 @@ logger.setLevel(logging.DEBUG)
 class TestDreoHeater(IntegrationTestBase):
     """Test Dreo Heaters and PyDreo together."""
 
+    @staticmethod
+    def _assert_thermostat_mode_metadata(heater_ha):
+        integration_dir = Path(dreoheater.__file__).parent
+        for path in (integration_dir / "icons.json", integration_dir / "translations" / "en.json"):
+            metadata = json.loads(path.read_text(encoding="utf-8"))
+            attributes = metadata["entity"]["climate"][heater_ha.translation_key]["state_attributes"]
+            assert (set(heater_ha.preset_modes) | {heater_ha.preset_mode}) <= attributes["preset_mode"]["state"].keys()
+            assert (set(heater_ha.swing_modes) | {heater_ha.swing_mode}) <= attributes["swing_mode"]["state"].keys()
+            if path.name == "icons.json":
+                swing_icons = attributes["swing_mode"]["state"]
+                assert swing_icons["30"] != swing_icons["60"]
+
     def test_HSH009S(self):  # pylint: disable=invalid-name
         """Load heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
@@ -46,12 +60,14 @@ class TestDreoHeater(IntegrationTestBase):
 
             heater_ha = dreoheater.DreoHeaterHA(pydreo_heater)
             assert heater_ha.hvac_mode == HVACMode.HEAT
-            assert heater_ha.preset_mode == "H3"
+            assert heater_ha.preset_mode == "h3"
             assert heater_ha.unique_id is not None
             assert heater_ha.translation_key == "heater"
             assert heater_ha.is_on is True
             assert heater_ha.fan_modes is None
             assert not heater_ha.supported_features & ClimateEntityFeature.FAN_MODE
+
+            self._assert_thermostat_mode_metadata(heater_ha)
 
             # Test temperature reading
             if heater_ha.native_current_temperature is not None:
@@ -105,13 +121,13 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.hvac_mode == HVACMode.HEAT
 
             # Test preset modes (H1, H2, H3)
-            assert "H1" in heater_ha.preset_modes
-            assert "H2" in heater_ha.preset_modes
-            assert "H3" in heater_ha.preset_modes
+            assert "h1" in heater_ha.preset_modes
+            assert "h2" in heater_ha.preset_modes
+            assert "h3" in heater_ha.preset_modes
 
             # Test setting H1 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H1")
+                heater_ha.set_preset_mode("h1")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 1})
                 mock_send_command.assert_any_call(pydreo_heater, {MODE_KEY: "hotair"})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 1}})
@@ -119,13 +135,13 @@ class TestDreoHeater(IntegrationTestBase):
 
             # Test setting H2 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H2")
+                heater_ha.set_preset_mode("h2")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 2})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 2}})
 
             # Test setting H3 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H3")
+                heater_ha.set_preset_mode("h3")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 3})
 
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 3}})
@@ -255,7 +271,7 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.supported_features & ClimateEntityFeature.FAN_MODE
             assert heater_ha.fan_modes == ["1", "2", "3"]
             assert heater_ha.fan_mode == initial_fan_mode
-            assert set(heater_ha.preset_modes) == {PRESET_ECO, "H1", "H2", "H3"}
+            assert set(heater_ha.preset_modes) == {PRESET_ECO, "h1", "h2", "h3"}
 
             pydreo_heater.handle_server_update({REPORTED_KEY: {MODE_KEY: "hotair", POWERON_KEY: True}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
@@ -356,6 +372,7 @@ class TestDreoHeater(IntegrationTestBase):
                 mock_send_command.assert_called_once_with(pydreo_heater, {OSCMODE_KEY: 3})
             pydreo_heater.handle_server_update({REPORTED_KEY: {OSCMODE_KEY: 3}})
             assert heater_ha.swing_mode == "both"
+            self._assert_thermostat_mode_metadata(heater_ha)
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 hosc.turn_off()
@@ -410,7 +427,7 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.hvac_mode == HVACMode.HEAT
             assert sorted(heater_ha.hvac_modes) == sorted([HVACMode.HEAT, HVACMode.FAN_ONLY, HVACMode.OFF])
             assert heater_ha.preset_mode == PRESET_ECO
-            assert sorted(heater_ha.preset_modes) == sorted([PRESET_ECO, "H1", "H2", "H3"])
+            assert sorted(heater_ha.preset_modes) == sorted([PRESET_ECO, "h1", "h2", "h3"])
             assert heater_ha.native_current_temperature == 70
             assert heater_ha.native_target_temperature == 68
             assert heater_ha.min_temp == 41
@@ -504,12 +521,12 @@ class TestDreoHeater(IntegrationTestBase):
             self.verify_expected_entities(sensors, ["Fault"])
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H2")
+                heater_ha.set_preset_mode("h2")
                 mock_send_command.assert_any_call(pydreo_heater, {MODE_KEY: DreoHeaterMode.HOTAIR})
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 2})
             pydreo_heater.handle_server_update({REPORTED_KEY: {MODE_KEY: "hotair", HTALEVEL_KEY: 2}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
-            assert heater_ha.preset_mode == "H2"
+            assert heater_ha.preset_mode == "h2"
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 heater_ha.set_hvac_mode(HVACMode.FAN_ONLY)
@@ -541,7 +558,7 @@ class TestDreoHeater(IntegrationTestBase):
 
             heater_ha = dreoheater.DreoHeaterHA(pydreo_heater)
             assert heater_ha.hvac_mode == HVACMode.HEAT
-            assert heater_ha.preset_mode == "H3"
+            assert heater_ha.preset_mode == "h3"
             assert heater_ha.unique_id is not None
             assert heater_ha.translation_key == "heater"
             assert heater_ha.is_on is True
@@ -557,25 +574,25 @@ class TestDreoHeater(IntegrationTestBase):
             self.verify_expected_entities(sensors, ["Fault"])
 
             # Test preset modes (H1, H2, H3)
-            assert "H1" in heater_ha.preset_modes
-            assert "H2" in heater_ha.preset_modes
-            assert "H3" in heater_ha.preset_modes
+            assert "h1" in heater_ha.preset_modes
+            assert "h2" in heater_ha.preset_modes
+            assert "h3" in heater_ha.preset_modes
 
             # Test setting H1 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H1")
+                heater_ha.set_preset_mode("h1")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 1})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 1}})
 
             # Test setting H2 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H2")
+                heater_ha.set_preset_mode("h2")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 2})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 2}})
 
             # Test setting H3 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H3")
+                heater_ha.set_preset_mode("h3")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 3})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 3}})
 
@@ -626,6 +643,7 @@ class TestDreoHeater(IntegrationTestBase):
             # Swing modes are the oscillating axes (issue #982)
             assert heater_ha.swing_modes == [SWING_OFF, "horizontal", "vertical", "both"]
             assert heater_ha.swing_mode == "both"
+            self._assert_thermostat_mode_metadata(heater_ha)
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 heater_ha.set_swing_mode("horizontal")
@@ -639,8 +657,8 @@ class TestDreoHeater(IntegrationTestBase):
             # The old angle swing modes are no longer accepted, so nothing can send oscmode 4
             pydreo_heater.handle_server_update({REPORTED_KEY: {OSCMODE_KEY: 0}})
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_swing_mode("120°")
-                heater_ha.set_swing_mode("Oscillate")
+                heater_ha.set_swing_mode("120")
+                heater_ha.set_swing_mode("oscillate")
                 mock_send_command.assert_not_called()
 
             # Server update for oscmode
@@ -686,7 +704,7 @@ class TestDreoHeater(IntegrationTestBase):
 
             heater_ha = dreoheater.DreoHeaterHA(pydreo_heater)
             assert heater_ha.hvac_mode == HVACMode.HEAT
-            assert heater_ha.preset_mode == "H3"
+            assert heater_ha.preset_mode == "h3"
             assert heater_ha.is_on is True
             assert heater_ha.unique_id is not None
             assert heater_ha.translation_key == "heater"
@@ -702,25 +720,25 @@ class TestDreoHeater(IntegrationTestBase):
             self.verify_expected_entities(sensors, ["Fault"])
 
             # Test preset modes (H1, H2, H3)
-            assert "H1" in heater_ha.preset_modes
-            assert "H2" in heater_ha.preset_modes
-            assert "H3" in heater_ha.preset_modes
+            assert "h1" in heater_ha.preset_modes
+            assert "h2" in heater_ha.preset_modes
+            assert "h3" in heater_ha.preset_modes
 
             # Test setting H1 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H1")
+                heater_ha.set_preset_mode("h1")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 1})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 1}})
 
             # Test setting H2 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H2")
+                heater_ha.set_preset_mode("h2")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 2})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 2}})
 
             # Test setting H3 preset
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H3")
+                heater_ha.set_preset_mode("h3")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 3})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 3}})
 
@@ -803,17 +821,17 @@ class TestDreoHeater(IntegrationTestBase):
                 mock_send_command.assert_any_call(pydreo_heater, {POWERON_KEY: False})
 
             # Test preset modes (H1, H2, H3)
-            assert "H1" in heater_ha.preset_modes
-            assert "H2" in heater_ha.preset_modes
-            assert "H3" in heater_ha.preset_modes
+            assert "h1" in heater_ha.preset_modes
+            assert "h2" in heater_ha.preset_modes
+            assert "h3" in heater_ha.preset_modes
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H1")
+                heater_ha.set_preset_mode("h1")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 1})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 1}})
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H3")
+                heater_ha.set_preset_mode("h3")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 3})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 3}})
 
@@ -889,7 +907,7 @@ class TestDreoHeater(IntegrationTestBase):
             pydreo_heater.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
             assert (pydreo_heater.mode, pydreo_heater.htalevel) == (mode_before, level_before)
             expected = {"eco": (HVACMode.HEAT, PRESET_ECO), "coolair": (HVACMode.FAN_ONLY, PRESET_NONE)}
-            expected_hvac, expected_preset = expected.get(mode_before, (HVACMode.HEAT, f"H{level_before}"))
+            expected_hvac, expected_preset = expected.get(mode_before, (HVACMode.HEAT, f"h{level_before}"))
             assert heater_ha.hvac_mode == expected_hvac
             assert heater_ha.preset_mode == expected_preset
 
@@ -919,9 +937,9 @@ class TestDreoHeater(IntegrationTestBase):
                 mock_send_command.assert_any_call(pydreo_heater, {POWERON_KEY: True})
             pydreo_heater.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
 
-            assert {"H1", "H2", "H3"} <= set(heater_ha.preset_modes)
+            assert {"h1", "h2", "h3"} <= set(heater_ha.preset_modes)
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H3")
+                heater_ha.set_preset_mode("h3")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 3})
 
             # lighton=True in the diagnostics -> Display Auto Off is off (inverted, as on HSH006S).
@@ -963,12 +981,12 @@ class TestDreoHeater(IntegrationTestBase):
                 mock_send_command.assert_any_call(pydreo_heater, {POWERON_KEY: False})
 
             # Test preset modes (H1, H2, H3)
-            assert "H1" in heater_ha.preset_modes
-            assert "H2" in heater_ha.preset_modes
-            assert "H3" in heater_ha.preset_modes
+            assert "h1" in heater_ha.preset_modes
+            assert "h2" in heater_ha.preset_modes
+            assert "h3" in heater_ha.preset_modes
 
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H1")
+                heater_ha.set_preset_mode("h1")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 1})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 1}})
 
@@ -1007,12 +1025,21 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.preset_mode == PRESET_NONE
             assert heater_ha.fan_modes == [str(n) for n in range(1, 13)]
             assert heater_ha.fan_mode == "5"
-            assert heater_ha.swing_modes == [SWING_OFF, "30°", "60°", "90°", "120°"]
+            assert heater_ha.swing_modes == [SWING_OFF, "30", "60", "90", "120"]
             assert heater_ha.swing_mode == SWING_OFF
             assert heater_ha.native_current_temperature == 66
             assert heater_ha.native_target_temperature == 85
             assert (heater_ha.min_temp, heater_ha.max_temp) == (41, 95)
-            assert heater_ha.preset_modes == [PRESET_ECO, "H1", "H2", "H3", "H4", "H5", PRESET_NONE, "Natural", "Sleep", "Auto"]
+            assert heater_ha.preset_modes == [PRESET_ECO, "h1", "h2", "h3", "h4", "h5", PRESET_NONE, "natural", "sleep", "auto"]
+            self._assert_thermostat_mode_metadata(heater_ha)
+
+            # Old attribute values are rejected without sending any device commands.
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                for preset in ("H1", "H2", "H3", "H4", "H5", "Natural", "Sleep", "Auto"):
+                    heater_ha.set_preset_mode(preset)
+                for swing in ("Oscillate", "30°", "60°", "90°", "120°"):
+                    heater_ha.set_swing_mode(swing)
+                mock_send_command.assert_not_called()
 
             # Fan speed
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
@@ -1026,10 +1053,10 @@ class TestDreoHeater(IntegrationTestBase):
 
             # Fan sub-mode presets
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("Sleep")
+                heater_ha.set_preset_mode("sleep")
                 mock_send_command.assert_any_call(pydreo_heater, {COOLMODE_KEY: 3})
             pydreo_heater.handle_server_update({REPORTED_KEY: {COOLMODE_KEY: 3}})
-            assert heater_ha.preset_mode == "Sleep"
+            assert heater_ha.preset_mode == "sleep"
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 heater_ha.set_preset_mode(PRESET_NONE)
                 mock_send_command.assert_any_call(pydreo_heater, {COOLMODE_KEY: 1})
@@ -1053,14 +1080,14 @@ class TestDreoHeater(IntegrationTestBase):
                 mock_send_command.assert_any_call(pydreo_heater, {MODE_KEY: 1, HTAMODE_KEY: 1})
             pydreo_heater.handle_server_update({REPORTED_KEY: {MODE_KEY: 1}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
-            assert heater_ha.preset_mode == "H1"
+            assert heater_ha.preset_mode == "h1"
 
             # Heat levels up to H5
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_preset_mode("H5")
+                heater_ha.set_preset_mode("h5")
                 mock_send_command.assert_any_call(pydreo_heater, {HTALEVEL_KEY: 5})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 5}})
-            assert heater_ha.preset_mode == "H5"
+            assert heater_ha.preset_mode == "h5"
 
             # Eco is the heat function with the eco sub-mode; thermostat in Fahrenheit
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
@@ -1082,14 +1109,14 @@ class TestDreoHeater(IntegrationTestBase):
 
             # Swing: a preset angle sets a symmetric range and turns oscillation on; off just stops it
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                heater_ha.set_swing_mode("90°")
+                heater_ha.set_swing_mode("90")
                 mock_send_command.assert_any_call(pydreo_heater, {HORIZONTAL_OSCILLATION_ANGLE_KEY: "-45,45"})
                 mock_send_command.assert_any_call(pydreo_heater, {HORIZONTAL_OSCILLATION_KEY: True})
             pydreo_heater.handle_server_update({REPORTED_KEY: {HORIZONTAL_OSCILLATION_KEY: True, HORIZONTAL_OSCILLATION_ANGLE_KEY: "-45,45"}})
-            assert heater_ha.swing_mode == "90°"
+            assert heater_ha.swing_mode == "90"
             # An asymmetric range set from the app maps to the nearest preset by width
             pydreo_heater.handle_server_update({REPORTED_KEY: {HORIZONTAL_OSCILLATION_ANGLE_KEY: "-30,20"}})
-            assert heater_ha.swing_mode == "60°"
+            assert heater_ha.swing_mode == "60"
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 heater_ha.set_swing_mode(SWING_OFF)
                 mock_send_command.assert_any_call(pydreo_heater, {HORIZONTAL_OSCILLATION_KEY: False})

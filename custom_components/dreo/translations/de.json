@@ -111,7 +111,37 @@
         "name": "Klimaanlage"
       },
       "heater": {
-        "name": "Heizung"
+        "name": "Heizung",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eco",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "Kein Modus",
+              "natural": "Natürlich",
+              "sleep": "Schlaf",
+              "auto": "Automatik"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Aus",
+              "on": "Ein",
+              "oscillate": "Oszillation",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Horizontal",
+              "vertical": "Vertikal",
+              "both": "Beide"
+            }
+          }
+        }
       }
     },
     "switch": {

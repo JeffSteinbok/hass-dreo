@@ -111,7 +111,37 @@
         "name": "Climatiseur"
       },
       "heater": {
-        "name": "Chauffage"
+        "name": "Chauffage",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Éco",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "Aucun",
+              "natural": "Naturel",
+              "sleep": "Sommeil",
+              "auto": "Auto"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Désactivé",
+              "on": "Activé",
+              "oscillate": "Oscillation",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Horizontal",
+              "vertical": "Vertical",
+              "both": "Les deux"
+            }
+          }
+        }
       }
     },
     "switch": {

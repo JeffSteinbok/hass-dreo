@@ -4,6 +4,17 @@ Heaters are modeled as climate devices in Home Assistant, which enables the abil
 
 ## Important Notes
 
+### Breaking Change for Automations
+
+Update heater climate service calls, state triggers, and templates that use any of the old values below. For example, pass `preset_mode: h1` to `climate.set_preset_mode` and `swing_mode: "60"` to `climate.set_swing_mode`. Quote numeric swing values in YAML so they are passed as strings. Home Assistant displays translated labels such as **H1**, **Oscillate**, and **60°**.
+
+| Climate attribute | Old value | New value |
+| --- | --- | --- |
+| `preset_mode` | `H1`, `H2`, `H3`, `H4`, `H5` | `h1`, `h2`, `h3`, `h4`, `h5` |
+| `preset_mode` | `Natural`, `Sleep`, `Auto` | `natural`, `sleep`, `auto` |
+| `swing_mode` | `Oscillate` | `oscillate` |
+| `swing_mode` | `30°`, `60°`, `90°`, `120°` | `30`, `60`, `90`, `120` |
+
 ### Oscillation Support
 
 Oscillation is supported, but shown under "swing mode" since this is how Home Assistant's climate device models that feature.
@@ -14,11 +25,11 @@ The 714S (DR-HSH034S) oscillates horizontally and vertically, each on its own. I
 
 The Tower Fan & Heater 706S (DR-HSH016S) is a heater and a 12-speed tower fan in one unit, so its climate entity carries a few extra controls:
 
-- **HVAC mode** `heat` is the HEAT function (Power Heat with presets `H1`–`H5`, or `eco` with the thermostat); `fan_only` is the FAN function.
+- **HVAC mode** `heat` is the HEAT function (Power Heat with presets `h1`–`h5`, or `eco` with the thermostat); `fan_only` is the FAN function.
 - **Fan mode** is the fan speed (`1`–`12`) of the FAN function. A speed set while heating or off is stored by the unit but only takes effect once it is in `fan_only`; changing the speed never powers the unit on (use `fan_only` or a fan preset for that).
 - **Target temperature** is honoured by the unit in `eco` only (on or off), as on the other heaters; in Power Heat it is ignored.
-- **Preset modes** `Natural`, `Sleep` and `Auto` are the FAN function's modes; selecting one switches the unit to the FAN function, just as the `H1`–`H5` presets switch it to HEAT. `none` is the plain fixed-speed fan mode and only applies while in the FAN function.
-- **Swing mode** selects a symmetric oscillation arc (`30°`–`120°`) or `off`. Asymmetric arcs set in the Dreo app are shown as the nearest arc, and can be set exactly with the *Horizontal Oscillation Angle Left/Right* numbers; *Horizontal Angle* points the unit while it is not oscillating.
+- **Preset modes** `natural`, `sleep` and `auto` are the FAN function's modes; selecting one switches the unit to the FAN function, just as the `h1`–`h5` presets switch it to HEAT. `none` is the plain fixed-speed fan mode and only applies while in the FAN function.
+- **Swing mode** selects a symmetric oscillation arc (`30`, `60`, `90`, or `120`) or `off`. Asymmetric arcs set in the Dreo app are shown as the nearest arc, and can be set exactly with the *Horizontal Oscillation Angle Left/Right* numbers; *Horizontal Angle* points the unit while it is not oscillating.
 - A *Display Mode* select (off / on / auto-brightness) and a *Window Detection* switch are created alongside the usual child lock and panel sound switches.
 
 ### Display

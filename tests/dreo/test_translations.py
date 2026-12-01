@@ -7,7 +7,7 @@ These guard against the classes of bugs that otherwise only surface in CI
 * Every ``translations/<lang>.json`` file must have the exact same set of keys
   as ``strings.json`` (the source of truth), so no language drifts ahead of or
   behind the others.
-* Every entity ``state`` translation key must be a valid Home Assistant slug
+* Every icon and entity translation ``state`` key must be a valid Home Assistant slug
   (``[a-z0-9_-]`` and not starting/ending with ``-``/``_``). hassfest only
   validates ``strings.json`` and ``en.json``, so this check extends that rule to
   all languages and lets us catch capitalized state keys locally.
@@ -102,18 +102,18 @@ def test_translation_matches_strings_keys(path: Path):
 
 @pytest.mark.parametrize(
     "path",
-    [STRINGS_FILE, *_translation_files()],
+    [DREO_DIR / "icons.json", STRINGS_FILE, *_translation_files()],
     ids=lambda p: p.name,
 )
 def test_state_keys_are_valid_slugs(path: Path):
-    """Entity state translation keys must be valid HA slugs (lowercase)."""
+    """Icon and translation state keys must be valid HA slugs (lowercase)."""
     invalid = [
         key_path
         for key_path in _state_key_paths(_load(path))
-        if not SLUG_RE.match(key_path.rsplit("/", 1)[-1])
+        if not SLUG_RE.fullmatch(key_path.rsplit("/", 1)[-1])
     ]
     assert not invalid, (
-        f"{path.name} has invalid state translation keys "
+        f"{path.name} has invalid state keys "
         f"(must be lowercase slug [a-z0-9_-]): {invalid}"
     )
 

@@ -111,7 +111,37 @@
         "name": "Aire acondicionado"
       },
       "heater": {
-        "name": "Calefactor"
+        "name": "Calefactor",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eco",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "Ninguno",
+              "natural": "Natural",
+              "sleep": "Reposo",
+              "auto": "Automático"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Desactivado",
+              "on": "Activado",
+              "oscillate": "Oscilar",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Horizontal",
+              "vertical": "Vertical",
+              "both": "Ambos"
+            }
+          }
+        }
       }
     },
     "switch": {
