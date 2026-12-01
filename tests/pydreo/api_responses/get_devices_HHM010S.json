@@ -1,0 +1,21 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "list": [
+      {
+        "brand": "Dreo",
+        "model": "DR-HHM010S",
+        "productName": "Humidifier",
+        "seriesName": "320S/420S",
+        "type": 0,
+        "controlsConf": {
+          "template": "DR-HHM010S"
+        },
+        "sn": "HHM010S_1",
+        "deviceId": "1010010",
+        "deviceName": "Test Humidifier"
+      }
+    ]
+  }
+}
