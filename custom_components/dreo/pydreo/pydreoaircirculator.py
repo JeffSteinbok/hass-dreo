@@ -37,6 +37,9 @@ from .constant import (
     LIGHTMODE_KEY,
     BATMCOLOR_KEY,
     FATMCOLOR_KEY,
+    FANON_KEY,
+    POWERON_KEY,
+    RGBEFFECTID_KEY,
 )
 
 from .commandoutbox import OutboxTiming
@@ -164,6 +167,8 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_brightness: int = None
         self._atm_color: int = None
         self._atm_mode: int = None
+        self._has_rgbic_atmosphere_light = False
+        self._rgbic_fan_on: bool | None = None
         self._atm_brightness_range: tuple[int, int] = (1, 5)
         if device_definition.device_ranges is not None and "atm_brightness_range" in device_definition.device_ranges:
             self._atm_brightness_range = device_definition.device_ranges["atm_brightness_range"]
@@ -1108,6 +1113,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @property
     def atm_light_on(self) -> bool | None:
         """Returns True if the atmosphere light is on, False otherwise."""
+        if self._has_rgbic_atmosphere_light:
+            # The master switch can turn off while the light's atmon setting is retained.
+            return bool(self._is_on and self._atm_light_on)
         return self._atm_light_on
 
     @atm_light_on.setter
@@ -1117,14 +1125,27 @@ class PyDreoAirCirculator(PyDreoFanBase):
         if self._atm_light_on is None:
             _LOGGER.error("atm_light_on: Atmosphere light not supported by this fan model.")
             return
-        if self._atm_light_on == value:
+        if self.atm_light_on == value:
             _LOGGER.debug("atm_light_on: atm_light_on - value already %s, skipping command", value)
             return
+        if self._has_rgbic_atmosphere_light:
+            if value and not self._is_on:
+                self._send_command_batch({POWERON_KEY: True, ATMON_KEY: True})
+                return
+            # The app powers down the whole unit when the fan is already off.
+            if not value and self._rgbic_fan_on is False:
+                self._send_command(POWERON_KEY, False)
+                return
         self._send_command(ATMON_KEY, value)
 
     @property
+    def atm_brightness_range(self) -> tuple[int, int]:
+        """Return the atmosphere light's supported brightness levels."""
+        return (1, 100) if self._has_rgbic_atmosphere_light else self._atm_brightness_range
+
+    @property
     def atm_brightness(self) -> int | None:
-        """Returns the brightness of the atmosphere light (1-5), or None if not supported."""
+        """Return the device's atmosphere brightness, or None if unsupported."""
         return self._atm_brightness
 
     @atm_brightness.setter
@@ -1134,7 +1155,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         if self._atm_brightness is None:
             _LOGGER.error("atm_brightness: Atmosphere brightness not supported by this fan model.")
             return
-        min_brightness, max_brightness = self._atm_brightness_range
+        min_brightness, max_brightness = self.atm_brightness_range
         brightness = max(min_brightness, min(max_brightness, value))
         if self._atm_brightness == brightness:
             _LOGGER.debug("atm_brightness: atm_brightness - value already %s, skipping command", brightness)
@@ -1171,6 +1192,8 @@ class PyDreoAirCirculator(PyDreoFanBase):
         """Check if this air circulator supports a specific feature."""
         if feature == "atm_light":
             return self._atm_light_on is not None
+        if feature == "atm_rgbic_brightness_only":
+            return self._has_rgbic_atmosphere_light
         if feature == "angle_preset":
             return self._fixed_conf is not None
         if feature in {
@@ -1354,6 +1377,17 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_brightness = self.get_state_update_value(state, ATMBRI_KEY)
         self._atm_color = self.get_state_update_value(state, ATMCOLOR_KEY)
         self._atm_mode = self.get_state_update_value(state, ATMMODE_KEY)
+        # Detect the 1–100 revision from its reported controls, even at low brightness.
+        if (
+            self.device_definition.supports_rgbic_atmosphere_light
+            and isinstance(self._atm_light_on, bool)
+            and type(self._atm_brightness) is int
+            and self._atm_color is None
+            and self.get_state_update_value(state, RGBEFFECTID_KEY)
+        ):
+            self._has_rgbic_atmosphere_light = True
+        if self._has_rgbic_atmosphere_light:
+            self._rgbic_fan_on = self.get_state_update_value(state, FANON_KEY)
 
         self._display_light = self.get_state_update_value(state, LIGHTON_KEY)
 
@@ -1448,6 +1482,10 @@ class PyDreoAirCirculator(PyDreoFanBase):
         val_atm_on = self.get_server_update_key_value(message, ATMON_KEY)
         if isinstance(val_atm_on, bool):
             self._atm_light_on = val_atm_on
+        if self._has_rgbic_atmosphere_light:
+            val_fan_on = self.get_server_update_key_value(message, FANON_KEY)
+            if isinstance(val_fan_on, bool):
+                self._rgbic_fan_on = val_fan_on
 
         val_atm_brightness = self.get_server_update_key_value(message, ATMBRI_KEY)
         if isinstance(val_atm_brightness, int):
