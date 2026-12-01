@@ -1,5 +1,27 @@
 {
   "entity": {
+    "climate": {
+      "heater": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "H1": "mdi:thermometer-low",
+              "H2": "mdi:thermometer",
+              "H3": "mdi:thermometer-high"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "Oscillate": "mdi:arrow-oscillating",
+              "30°": "mdi:angle-acute",
+              "60°": "mdi:angle-acute",
+              "90°": "mdi:angle-right",
+              "120°": "mdi:angle-obtuse"
+            }
+          }
+        }
+      }
+    },
     "fan": {
       "fan": {
         "state_attributes": {

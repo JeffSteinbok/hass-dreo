@@ -1,7 +1,9 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
 # pylint: disable=used-before-assignment
+import json
 import logging
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 import pytest
 from custom_components.dreo import binary_sensor
@@ -52,6 +54,12 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.is_on is True
             assert heater_ha.fan_modes is None
             assert not heater_ha.supported_features & ClimateEntityFeature.FAN_MODE
+
+            icons_path = Path(dreoheater.__file__).with_name("icons.json")
+            icon_translations = json.loads(icons_path.read_text(encoding="utf-8"))
+            attribute_icons = icon_translations["entity"]["climate"][heater_ha.translation_key]["state_attributes"]
+            assert set(heater_ha.preset_modes) - {PRESET_ECO, PRESET_NONE} <= set(attribute_icons["preset_mode"]["state"])
+            assert set(heater_ha.swing_modes) - {SWING_OFF} <= set(attribute_icons["swing_mode"]["state"])
 
             # Test temperature reading
             if heater_ha.native_current_temperature is not None:
