@@ -1,0 +1,160 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "wifi_rssi": {
+        "state": -65,
+        "timestamp": 1796072577
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 1796072750
+      },
+      "scheid": {
+        "state": 0,
+        "timestamp": 1796072577
+      },
+      "cruiseconf": {
+        "state": "30,45,-30,-45",
+        "timestamp": 1796072577
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 2569
+        },
+        "timestamp": null
+      },
+      "rgbeffectid": {
+        "state": "1760000000000004003",
+        "timestamp": 1796072577
+      },
+      "fixedconf": {
+        "state": "0,0",
+        "timestamp": 1796072577
+      },
+      "scheon": {
+        "state": false,
+        "timestamp": 1796072577
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1796072577
+      },
+      "mode": {
+        "state": 3,
+        "timestamp": 1796072671
+      },
+      "lightmode": {
+        "state": 0,
+        "timestamp": 1796072577
+      },
+      "rgbpresetnum": {
+        "state": 4,
+        "timestamp": 1796072577
+      },
+      "network_latency": {
+        "state": 48,
+        "timestamp": 1796072580
+      },
+      "module_hardware_model": {
+        "state": "X3",
+        "timestamp": 1796072577
+      },
+      "mcu_firmware_version": {
+        "state": "1.0.8",
+        "timestamp": 1796072577
+      },
+      "customconf": {
+        "state": "temp:12222223333334444447777778",
+        "timestamp": 1796072577
+      },
+      "oscmode": {
+        "state": 1,
+        "timestamp": 1796072577
+      },
+      "temperature": {
+        "state": 74,
+        "timestamp": 1796072581
+      },
+      "module_hardware_mac": "**REDACTED**",
+      "alignon": {
+        "state": true,
+        "timestamp": 1796072577
+      },
+      "muteon": {
+        "state": true,
+        "timestamp": 1796072577
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B/EU",
+        "timestamp": 1796072577
+      },
+      "wifi_ssid": "**REDACTED**",
+      "windlevel": {
+        "state": 3,
+        "timestamp": 1796072647
+      },
+      "atmbri": {
+        "state": 100,
+        "timestamp": 1796072577
+      },
+      "rgbpresetsel": {
+        "state": 3,
+        "timestamp": 1796072577
+      },
+      "module_firmware_version": {
+        "state": "1.1.17",
+        "timestamp": 1796072577
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1796072577
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1796072577
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 2569
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 0,
+        "timestamp": 1796072577
+      },
+      "predefine": {
+        "state": "0",
+        "timestamp": 1796072577
+      },
+      "#_effect": {
+        "state": "",
+        "timestamp": 1796072577
+      },
+      "atmon": {
+        "state": true,
+        "timestamp": 1796072577
+      },
+      "fanon": {
+        "state": false,
+        "timestamp": 1796072746
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1796072577
+      },
+      "tempoffset": {
+        "state": 0,
+        "timestamp": 1796072577
+      }
+    },
+    "sn": "HPF008S_1",
+    "productId": "**REDACTED**",
+    "region": "eu-central-1/emq",
+    "deviceInfo": null
+  }
+}

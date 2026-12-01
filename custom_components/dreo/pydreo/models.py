@@ -91,6 +91,9 @@ class DreoDeviceDetails:
     supports_rgbic_effect_api: bool
     """Whether this model supports the RGBIC effect REST API."""
 
+    supports_rgbic_atmosphere_light: bool
+    """Whether this air circulator can report a 1–100 RGBIC atmosphere light."""
+
     supports_rgbic_mode_light: bool
     """Whether this model supports the RGBIC mode-based ambient light controls."""
 
@@ -117,6 +120,7 @@ class DreoDeviceDetails:
         ambient_light_levels: tuple | None = None,
         filter_life_percent: bool = False,
         supports_rgbic_effect_api: bool = False,
+        supports_rgbic_atmosphere_light: bool = False,
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
         sensor_light_themes: tuple | None = None,
@@ -138,6 +142,7 @@ class DreoDeviceDetails:
         self.ambient_light_levels = ambient_light_levels
         self.filter_life_percent = filter_life_percent
         self.supports_rgbic_effect_api = supports_rgbic_effect_api
+        self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
         self.supports_display_mode = supports_display_mode
         self.sensor_light_themes = sensor_light_themes
@@ -425,6 +430,7 @@ SUPPORTED_DEVICES = {
     # data that would allow auto-detection of preset modes for these devices.
     "DR-HPF008S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,
+        supports_rgbic_atmosphere_light=True,
         # Confirmed from Dreo-app-labeled control reports in issue #275.
         preset_modes=[("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4), ("turbo", 5)],
         device_ranges={SPEED_RANGE: (1, 9), VERTICAL_ANGLE_RANGE: (-30, 90), "atm_brightness_range": (1, 3)},

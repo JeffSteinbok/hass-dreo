@@ -4,6 +4,7 @@
 import logging
 from unittest.mock import patch
 from homeassistant.components.fan import FanEntity, FanEntityFeature
+from homeassistant.components.light import ColorMode
 from custom_components.dreo import fan
 from custom_components.dreo import switch
 from custom_components.dreo import number
@@ -11,6 +12,7 @@ from custom_components.dreo import light
 from custom_components.dreo import select
 from custom_components.dreo import button
 from .imports import *  # pylint: disable=W0401,W0614
+from . import call_json
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.constant import (
     CRUISECONF_KEY,
@@ -487,6 +489,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             rgb_light = self.get_entity_by_key(lights, "RGB Light")
             assert rgb_light is not None
             assert rgb_light.is_on is False  # atmon=false in initial state
+            assert rgb_light.supported_color_modes == {ColorMode.RGB}
 
             # Verify brightness is reported correctly (atmbri=1, scale 1-3)
             assert rgb_light.brightness is not None
@@ -513,6 +516,57 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 mock_send_command.assert_any_call(pydreo_fan, {ATMBRI_KEY: 3})
             pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 3}})
             assert rgb_light.brightness == 255
+
+    def test_hpf008s_x3_light(self):
+        """Load the 508S X3 revision through the normal REST and light setup paths."""
+        self.get_devices_file_name = "get_devices_HPF008S.json"
+        load_response = call_json.get_response_from_file
+
+        def load_x3_response(filename):
+            if filename == "get_device_state_HPF008S_1.json":
+                filename = "get_device_state_HPF008S_X3.json"
+            return load_response(filename)
+
+        with patch.object(call_json, "get_response_from_file", side_effect=load_x3_response):
+            self.pydreo_manager.load_devices()
+
+        (device,) = self.pydreo_manager.devices
+        (rgb_light,) = light.get_entries([device])
+        assert rgb_light.unique_id == "HPF008S_1-rgb-light"
+        assert rgb_light.supported_color_modes == {ColorMode.BRIGHTNESS}
+        assert not rgb_light.supported_features
+        assert rgb_light.is_on is True
+        assert rgb_light.brightness == 255
+
+        for ha_brightness, device_brightness in ((1, 1), (128, 50), (255, 100)):
+            with patch(PATCH_SEND_COMMAND) as send:
+                rgb_light.turn_on(brightness=ha_brightness)
+                send.assert_called_once_with(device, {ATMBRI_KEY: device_brightness})
+            device.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: device_brightness}})
+        device.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 51}})
+        assert rgb_light.brightness == 130
+
+        # Master-only reports gate the light while preserving its remembered switch state.
+        with patch(PATCH_SEND_COMMAND) as send:
+            rgb_light.turn_off()
+            send.assert_called_once_with(device, {POWERON_KEY: False})
+        device.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
+        assert rgb_light.is_on is False
+        with patch(PATCH_SEND_COMMAND) as send:
+            rgb_light.turn_on()
+            send.assert_called_once_with(device, {POWERON_KEY: True, ATMON_KEY: True})
+        device.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
+        assert rgb_light.is_on is True
+
+        # Toggling the light while the fan is running leaves both fan and master power alone.
+        device.handle_server_update({REPORTED_KEY: {FANON_KEY: True, ATMON_KEY: False}})
+        with patch(PATCH_SEND_COMMAND) as send:
+            rgb_light.turn_on()
+            send.assert_called_once_with(device, {ATMON_KEY: True})
+        device.handle_server_update({REPORTED_KEY: {ATMON_KEY: True}})
+        with patch(PATCH_SEND_COMMAND) as send:
+            rgb_light.turn_off()
+            send.assert_called_once_with(device, {ATMON_KEY: False})
 
     def test_HPF015S(self):  # pylint: disable=invalid-name
         """Test HPF015S fan with empty controlsConf."""
