@@ -83,6 +83,17 @@ The workflow automatically generates release notes with:
 
 You can manually edit the release notes after creation if needed.
 
+### Pending Release Notes
+
+Add this entry to the generated GitHub draft for the first release that includes the heater thermostat icons for issue #1009.
+
+**BREAKING** — Heater climate automations and scripts that use the old values must switch to the corresponding slugs.
+
+- `preset_mode` changes `H1` → `h1`, `H2` → `h2`, `H3` → `h3`, `H4` → `h4`, `H5` → `h5`, `Natural` → `natural`, `Sleep` → `sleep`, and `Auto` → `auto`.
+- `swing_mode` changes `Oscillate` → `oscillate`, `30°` → `30`, `60°` → `60`, `90°` → `90`, and `120°` → `120`. Quote numeric swing values in YAML to pass them as strings.
+
+See the [heater automation migration guide](HEATERS.md#breaking-change-for-automations).
+
 ## Troubleshooting
 
 ### Workflow Fails on Tests

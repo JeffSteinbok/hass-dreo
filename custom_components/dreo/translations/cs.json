@@ -111,7 +111,37 @@
         "name": "Klimatizace"
       },
       "heater": {
-        "name": "Ohřívač"
+        "name": "Ohřívač",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eko",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "Žádný",
+              "natural": "Přírodní",
+              "sleep": "Spánek",
+              "auto": "Auto"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Vypnuto",
+              "on": "Zapnuto",
+              "oscillate": "Oscilace",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Vodorovně",
+              "vertical": "Svisle",
+              "both": "Obojí"
+            }
+          }
+        }
       }
     },
     "switch": {

@@ -111,7 +111,37 @@
         "name": "Air Conditioner"
       },
       "heater": {
-        "name": "Heater"
+        "name": "Heater",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eco",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "None",
+              "natural": "Natural",
+              "sleep": "Sleep",
+              "auto": "Auto"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Off",
+              "on": "On",
+              "oscillate": "Oscillate",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Horizontal",
+              "vertical": "Vertical",
+              "both": "Both"
+            }
+          }
+        }
       }
     },
     "switch": {

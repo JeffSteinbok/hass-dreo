@@ -111,7 +111,37 @@
         "name": "Klimatyzator"
       },
       "heater": {
-        "name": "Grzejnik"
+        "name": "Grzejnik",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "eco": "Eko",
+              "h1": "H1",
+              "h2": "H2",
+              "h3": "H3",
+              "h4": "H4",
+              "h5": "H5",
+              "none": "Brak",
+              "natural": "Naturalny",
+              "sleep": "Sen",
+              "auto": "Auto"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "off": "Wyłączone",
+              "on": "Włączone",
+              "oscillate": "Oscylacja",
+              "30": "30°",
+              "60": "60°",
+              "90": "90°",
+              "120": "120°",
+              "horizontal": "Poziomo",
+              "vertical": "Pionowo",
+              "both": "Obie osie"
+            }
+          }
+        }
       }
     },
     "switch": {

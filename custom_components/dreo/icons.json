@@ -5,18 +5,30 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "H1": "mdi:thermometer-low",
-              "H2": "mdi:thermometer",
-              "H3": "mdi:thermometer-high"
+              "eco": "mdi:leaf",
+              "h1": "mdi:thermometer-low",
+              "h2": "mdi:thermometer",
+              "h3": "mdi:thermometer-high",
+              "h4": "mdi:fire",
+              "h5": "mdi:fire-circle",
+              "none": "mdi:fan",
+              "natural": "mdi:weather-windy",
+              "sleep": "mdi:sleep",
+              "auto": "mdi:fan-auto"
             }
           },
           "swing_mode": {
             "state": {
-              "Oscillate": "mdi:arrow-oscillating",
-              "30°": "mdi:angle-acute",
-              "60°": "mdi:angle-acute",
-              "90°": "mdi:angle-right",
-              "120°": "mdi:angle-obtuse"
+              "off": "mdi:stop-circle-outline",
+              "on": "mdi:arrow-left-right",
+              "oscillate": "mdi:arrow-oscillating",
+              "30": "mdi:arrow-left-right-bold-outline",
+              "60": "mdi:angle-acute",
+              "90": "mdi:angle-right",
+              "120": "mdi:angle-obtuse",
+              "horizontal": "mdi:arrow-expand-horizontal",
+              "vertical": "mdi:arrow-expand-vertical",
+              "both": "mdi:arrow-expand-all"
             }
           }
         }

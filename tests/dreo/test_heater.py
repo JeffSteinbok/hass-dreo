@@ -93,35 +93,35 @@ class TestDreoHeaterHA(TestDeviceBase):
         assert mocked_pydreo_heater.mode == DreoHeaterMode.COOLAIR
 
         # Test heat level presets (H1, H2, H3)
-        assert "H1" in test_heater.preset_modes
-        assert "H2" in test_heater.preset_modes
-        assert "H3" in test_heater.preset_modes
+        assert "h1" in test_heater.preset_modes
+        assert "h2" in test_heater.preset_modes
+        assert "h3" in test_heater.preset_modes
 
         # Test setting H1 preset
-        test_heater.set_preset_mode("H1")
+        test_heater.set_preset_mode("h1")
         assert mocked_pydreo_heater.htalevel == 1
         assert mocked_pydreo_heater.mode == DreoHeaterMode.HOTAIR
 
         # Test setting H2 preset
-        test_heater.set_preset_mode("H2")
+        test_heater.set_preset_mode("h2")
         assert mocked_pydreo_heater.htalevel == 2
         assert mocked_pydreo_heater.mode == DreoHeaterMode.HOTAIR
 
         # Test setting H3 preset
-        test_heater.set_preset_mode("H3")
+        test_heater.set_preset_mode("h3")
         assert mocked_pydreo_heater.htalevel == 3
         assert mocked_pydreo_heater.mode == DreoHeaterMode.HOTAIR
 
         # Test that preset mode reflects heat level when in HOTAIR mode
         mocked_pydreo_heater.htalevel = 1
         mocked_pydreo_heater.mode = DreoHeaterMode.HOTAIR
-        assert test_heater.preset_mode == "H1"
+        assert test_heater.preset_mode == "h1"
 
         mocked_pydreo_heater.htalevel = 2
-        assert test_heater.preset_mode == "H2"
+        assert test_heater.preset_mode == "h2"
 
         mocked_pydreo_heater.htalevel = 3
-        assert test_heater.preset_mode == "H3"
+        assert test_heater.preset_mode == "h3"
 
     def test_target_temperature_available_when_off(self):
         """Test that target temperature is available even when device is OFF.
@@ -616,13 +616,13 @@ class TestDreoHeaterHA(TestDeviceBase):
         """Test swing_modes returns the configured swing modes."""
         mock, heater = self._create_full_heater()
         modes = heater.swing_modes
-        assert modes is not None
+        assert modes == ["oscillate", "60", "90", "120"]
 
     def test_swing_mode_with_oscmode(self):
         """Test swing_mode when oscmode is set (newer firmware)."""
         mock, heater = self._create_full_heater(features_override={"oscmode": 1})
         mode = heater.swing_mode
-        assert mode == HeaterOscillationAngles.OSC
+        assert mode == "oscillate"
 
     def test_swing_mode_with_oscmode_off(self):
         """Test swing_mode when oscmode is 0."""
@@ -640,7 +640,7 @@ class TestDreoHeaterHA(TestDeviceBase):
         """Test swing_mode when oscangle is set."""
         mock, heater = self._create_full_heater(features_override={"oscon": None, "oscmode": None, "oscangle": 60})
         mode = heater.swing_mode
-        assert mode == ANGLE_OSCANGLE_MAP[60]
+        assert mode == "60"
 
     def test_swing_mode_fallback_off(self):
         """Test swing_mode returns SWING_OFF when nothing is set."""
@@ -651,7 +651,9 @@ class TestDreoHeaterHA(TestDeviceBase):
     def test_set_swing_mode_oscmode(self):
         """Test set_swing_mode with oscmode-based device."""
         mock, heater = self._create_full_heater(features_override={"oscmode": 0})
-        heater.set_swing_mode(HeaterOscillationAngles.SIXTY)
+        heater.set_swing_mode("Oscillate")
+        assert mock.oscmode == 0
+        heater.set_swing_mode("60")
         assert mock.oscmode == 2  # HEATER_SWING_OSCMODE_MAP maps SIXTY to 2
 
     def test_swing_mode_with_oscillation_axes(self):
@@ -669,12 +671,12 @@ class TestDreoHeaterHA(TestDeviceBase):
             heater.set_swing_mode(swing_mode)
             assert mock.oscmode == expected
         mock, heater = self._create_full_heater(features_override={"oscmode": 1}, swing_modes=axis_swing_modes, axis_oscillation=True)
-        heater.set_swing_mode(HeaterOscillationAngles.ONE_TWENTY)
+        heater.set_swing_mode("120")
         assert mock.oscmode == 1
 
     def test_set_swing_mode_oscon(self):
         """Test set_swing_mode with oscon-based device."""
-        mock, heater = self._create_full_heater(features_override={"oscon": False, "oscmode": None})
+        mock, heater = self._create_full_heater(features_override={"oscon": False, "oscmode": None}, swing_modes=[SWING_OFF, SWING_ON])
         heater.set_swing_mode(SWING_ON)
         assert mock.oscon is True
 
@@ -687,7 +689,7 @@ class TestDreoHeaterHA(TestDeviceBase):
     def test_set_swing_mode_oscangle(self):
         """Test set_swing_mode with oscangle-based device."""
         mock, heater = self._create_full_heater(features_override={"oscon": None, "oscmode": None, "oscangle": 0})
-        heater.set_swing_mode("60°")
+        heater.set_swing_mode("60")
         assert mock.oscangle == OSCANGLE_ANGLE_MAP["60°"]
 
     def test_set_fan_mode_raises(self):

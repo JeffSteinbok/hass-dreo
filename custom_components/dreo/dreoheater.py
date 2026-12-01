@@ -37,11 +37,6 @@ from homeassistant.components.climate import PRESET_ECO
 
 _LOGGER = logging.getLogger(__name__)
 
-# Heat level preset modes
-PRESET_H1 = "H1"
-PRESET_H2 = "H2"
-PRESET_H3 = "H3"
-
 # Map Dreo Heater modes to Home Assistant HVAC modes
 DREO_HEATER_MODE_TO_HVAC_MODE = {
     DreoHeaterMode.COOLAIR: HVACMode.FAN_ONLY,
@@ -60,22 +55,25 @@ HVAC_PRESET_TO_DREO_HEATER_MODE = {
     PRESET_ECO: DreoHeaterMode.ECO,
 }
 
-# Map heat level to preset mode
-HEAT_LEVEL_TO_PRESET = {
-    1: PRESET_H1,
-    2: PRESET_H2,
-    3: PRESET_H3,
-}
-
 # Map the fan function modes of tower fan/heater combos to preset modes; normal (fixed speed) is PRESET_NONE
 FAN_MODE_TO_PRESET = {
-    DreoHeaterFanMode.NATURAL: "Natural",
-    DreoHeaterFanMode.SLEEP: "Sleep",
-    DreoHeaterFanMode.AUTO: "Auto",
+    DreoHeaterFanMode.NATURAL: "natural",
+    DreoHeaterFanMode.SLEEP: "sleep",
+    DreoHeaterFanMode.AUTO: "auto",
 }
 
 # Reverse mapping: preset to fan function mode
 PRESET_TO_FAN_MODE = {v: k for k, v in FAN_MODE_TO_PRESET.items()}
+
+
+# Keep the PyDreo swing labels at the device boundary and publish HA slugs.
+HEATER_SWING_SLUGS = {
+    "Oscillate": "oscillate",
+    "30°": "30",
+    "60°": "60",
+    "90°": "90",
+    "120°": "120",
+}
 
 
 # Implementation of the heater
@@ -112,8 +110,11 @@ class DreoHeaterHA(DreoBaseDeviceHA, NativeClimateTemperatureCompat, ClimateEnti
         self._attr_unique_id = f"{super().unique_id}-{self.device.device_id}"
         self._attr_native_target_temperature = self.device.ecolevel
         self._attr_native_current_temperature = self.device.temperature
-        self._attr_swing_mode = self.device.device_definition.swing_modes[0] if self.device.device_definition.swing_modes else None
-        self._attr_swing_modes = self.device.device_definition.swing_modes
+        device_swing_modes = self.device.device_definition.swing_modes
+        self._swing_slug_to_device_mode = {
+            HEATER_SWING_SLUGS.get(mode, mode): mode for mode in device_swing_modes or ()
+        }
+        self._attr_swing_modes = list(self._swing_slug_to_device_mode) if device_swing_modes is not None else None
 
         # Map device mode to HVAC mode using new mappings
         self._attr_hvac_mode = (
@@ -127,10 +128,8 @@ class DreoHeaterHA(DreoBaseDeviceHA, NativeClimateTemperatureCompat, ClimateEnti
         # Build preset modes from device modes that have presets, plus PRESET_NONE and heat level presets
         preset_modes_set = {DREO_HEATER_MODE_TO_PRESET.get(mode) for mode in self.device.modes if mode in DREO_HEATER_MODE_TO_PRESET}
         # Add heat level presets (H1, H2, H3, or H1..Hn on devices with more heat levels) if the device supports htalevel
-        self._heat_level_to_preset = HEAT_LEVEL_TO_PRESET
-        if self.device.is_feature_supported("htalevel_range"):
-            low, high = self.device.htalevel_range
-            self._heat_level_to_preset = {level: f"H{level}" for level in range(low, high + 1)}
+        low, high = self.device.htalevel_range if self.device.is_feature_supported("htalevel_range") else (1, 3)
+        self._heat_level_to_preset = {level: f"h{level}" for level in range(low, high + 1)}
         self._preset_to_heat_level = {v: k for k, v in self._heat_level_to_preset.items()}
         heat_level_presets = list(self._heat_level_to_preset.values()) if self.device.htalevel is not None else []
         # Tower fan/heater combos: the fan function modes are presets and its speeds are the fan modes.
@@ -151,7 +150,7 @@ class DreoHeaterHA(DreoBaseDeviceHA, NativeClimateTemperatureCompat, ClimateEnti
             self._attr_hvac_mode,
             self._attr_native_target_temperature,
             self._attr_native_current_temperature,
-            self._attr_swing_mode,
+            self._attr_swing_modes[0] if self._attr_swing_modes else None,
             self._attr_swing_modes,
         )
 
@@ -432,51 +431,54 @@ class DreoHeaterHA(DreoBaseDeviceHA, NativeClimateTemperatureCompat, ClimateEnti
     def swing_mode(self) -> str | None:
         if self.device.device_definition.axis_oscillation:
             # Separate horizontal/vertical axes: oscmode is a bitmask of the oscillating axes.
-            self._attr_swing_mode = HEATER_AXIS_OSCMODE_SWING_MAP.get(self.device.oscmode, SWING_OFF)
+            device_mode = HEATER_AXIS_OSCMODE_SWING_MAP.get(self.device.oscmode, SWING_OFF)
         elif self.device.is_feature_supported("horizontally_oscillating"):
             # Tower fan/heater combos oscillate over a "left,right" range; report the nearest symmetric preset.
             if self.device.horizontally_oscillating is True and self.device.horizontal_osc_angle_left is not None:
                 width = self.device.horizontal_osc_angle_right - self.device.horizontal_osc_angle_left
-                self._attr_swing_mode = min(HEATER_HOSC_SWING_ANGLES, key=lambda name: abs(HEATER_HOSC_SWING_ANGLES[name] * 2 - width))
+                device_mode = min(HEATER_HOSC_SWING_ANGLES, key=lambda name: abs(HEATER_HOSC_SWING_ANGLES[name] * 2 - width))
             else:
-                self._attr_swing_mode = SWING_OFF
+                device_mode = SWING_OFF
         elif self.device.oscmode is not None:
             # Newer firmware uses oscmode integer; map to swing mode string.
-            self._attr_swing_mode = HEATER_OSCMODE_SWING_MAP.get(self.device.oscmode, SWING_OFF)
+            device_mode = HEATER_OSCMODE_SWING_MAP.get(self.device.oscmode, SWING_OFF)
         elif self.device.oscon is not None and self.device.oscon is True:
-            self._attr_swing_mode = SWING_ON
+            device_mode = SWING_ON
         elif self.device.oscangle is not None:
-            self._attr_swing_mode = ANGLE_OSCANGLE_MAP.get(self.device.oscangle, SWING_OFF)
+            device_mode = ANGLE_OSCANGLE_MAP.get(self.device.oscangle, SWING_OFF)
         else:
-            self._attr_swing_mode = SWING_OFF
-        return self._attr_swing_mode
+            device_mode = SWING_OFF
+        return HEATER_SWING_SLUGS.get(device_mode, device_mode)
 
     def set_swing_mode(self, swing_mode: str) -> None:
         """Set new target swing operation."""
         _LOGGER.debug("DreoHeaterHA:set_swing_mode(%s) -> %s", self.device.name, swing_mode)
+        device_mode = self._swing_slug_to_device_mode.get(swing_mode)
+        if device_mode is None and swing_mode == SWING_OFF and self.device.oscmode is not None:
+            device_mode = SWING_OFF
+        if device_mode is None:
+            _LOGGER.error("set_swing_mode: set_swing_mode(%s) invalid swing mode: %s", self.device.name, swing_mode)
+            return
         if self.device.device_definition.axis_oscillation:
             # Separate horizontal/vertical axes: off, horizontal, vertical or both. The arcs are set with
             # the oscillation angle selects.
-            if swing_mode not in HEATER_AXIS_SWING_OSCMODE_MAP:
-                _LOGGER.error("set_swing_mode: set_swing_mode(%s) invalid swing mode: %s", self.device.name, swing_mode)
-                return
-            self.device.oscmode = HEATER_AXIS_SWING_OSCMODE_MAP[swing_mode]
+            self.device.oscmode = HEATER_AXIS_SWING_OSCMODE_MAP[device_mode]
         elif self.device.is_feature_supported("horizontally_oscillating"):
             # Tower fan/heater combos: a preset angle sets a symmetric range and turns oscillation on.
-            if swing_mode in HEATER_HOSC_SWING_ANGLES:
-                half_angle = HEATER_HOSC_SWING_ANGLES[swing_mode]
+            if device_mode in HEATER_HOSC_SWING_ANGLES:
+                half_angle = HEATER_HOSC_SWING_ANGLES[device_mode]
                 self.device.set_horizontal_oscillation_range(-half_angle, half_angle)
                 self.device.horizontally_oscillating = True
             else:
                 self.device.horizontally_oscillating = False
         elif self.device.oscmode is not None:
             # Newer firmware uses oscmode integer.
-            new_oscmode = HEATER_SWING_OSCMODE_MAP.get(swing_mode, 0)
+            new_oscmode = HEATER_SWING_OSCMODE_MAP.get(device_mode, 0)
             self.device.oscmode = new_oscmode
         elif self.device.oscon is not None:
-            self.oscon = False if swing_mode != SWING_ON and swing_mode in self._attr_swing_modes else True
+            self.oscon = device_mode == SWING_ON
         elif self.device.oscangle is not None:
-            self.oscangle = swing_mode
+            self.oscangle = device_mode
 
     @property
     def fan_modes(self) -> list[str] | None:
