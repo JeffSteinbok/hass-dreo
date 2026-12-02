@@ -49,9 +49,12 @@ def _normalize_catalog_language(language: str | None) -> str:
     return language.split("-", maxsplit=1)[0].lower()
 
 
-def _rgbic_catalog_has_effects(catalog: dict) -> bool:
-    """Return whether a DREO catalog contains selectable basic or scene effects."""
-    for key, effect_type in (("basicEffects", 0), ("sceneEffects", 3)):
+def _rgbic_catalog_has_effects(catalog: dict, *, include_remote: bool = False) -> bool:
+    """Return whether a DREO catalog contains selectable effects."""
+    sections = [("basicEffects", 0), ("sceneEffects", 3)]
+    if include_remote:
+        sections.append(("remoteEffects", 2))
+    for key, effect_type in sections:
         effects = catalog.get(key)
         if not isinstance(effects, list):
             continue
@@ -61,6 +64,7 @@ def _rgbic_catalog_has_effects(catalog: dict) -> bool:
             and effect.get("id")
             and effect.get("referencedId")
             and effect.get("name")
+            and (effect_type != 2 or isinstance(effect.get("subRemoteEffect"), dict))
             for effect in effects
         ):
             return True
@@ -531,13 +535,21 @@ class PyDreo:  # pylint: disable=function-redefined
                 return response["data"]
             return None
 
+        include_remote = isinstance(device, PyDreoAirCirculator)
         catalog = _request(language)
+        if include_remote and _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug(
+                "RGBIC effect catalog for %s status=%s response=%s",
+                device.name,
+                status_code,
+                Helpers.redactor(json.dumps(response).replace(device.serial_number, "**REDACTED**")),
+            )
         # Unknown catalog languages already receive English from Dreo. Retry only
         # after a successful API response that contains no usable effects.
-        if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+        if catalog is not None and not _rgbic_catalog_has_effects(catalog, include_remote=include_remote):
             if language != "en":
                 catalog = _request("en")
-                if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+                if catalog is not None and not _rgbic_catalog_has_effects(catalog, include_remote=include_remote):
                     catalog = None
             else:
                 catalog = None
@@ -650,7 +662,7 @@ class PyDreo:  # pylint: disable=function-redefined
             return False
 
         effect = next(
-            (item for item in (catalog.get("basicEffects") or []) if item.get("name") == effect_name),
+            (item for item in (catalog.get("basicEffects") or []) if isinstance(item, dict) and item.get("name") == effect_name),
             None,
         )
         if effect is None:
@@ -721,6 +733,16 @@ class PyDreo:  # pylint: disable=function-redefined
 
     def set_rgbic_scene_effect(self, device: PyDreoBaseDevice, effect_name: str) -> bool:
         """Apply a scene RGBIC effect (catalog ``sceneEffects``, ``effectType`` 3)."""
+        return self._set_rgbic_catalog_effect(device, effect_name, "sceneEffects", 3)
+
+    def set_rgbic_remote_effect(self, device: PyDreoBaseDevice, effect_name: str) -> bool:
+        """Apply a remote preset from the RGBIC effect catalog."""
+        return self._set_rgbic_catalog_effect(device, effect_name, "remoteEffects", 2)
+
+    def _set_rgbic_catalog_effect(
+        self, device: PyDreoBaseDevice, effect_name: str, section: str, effect_type: int
+    ) -> bool:
+        """Apply a named scene or remote preset from its catalog section."""
         catalog = self.get_rgbic_effect_catalog(device)
         if not catalog:
             return False
@@ -728,17 +750,16 @@ class PyDreo:  # pylint: disable=function-redefined
         effect = next(
             (
                 item
-                for item in (catalog.get("sceneEffects") or [])
-                if item.get("name") == effect_name and item.get("effectType") == 3
+                for item in (catalog.get(section) or [])
+                if isinstance(item, dict)
+                and item.get("name") == effect_name
+                and item.get("effectType") == effect_type
+                and (effect_type != 2 or isinstance(item.get("subRemoteEffect"), dict))
             ),
             None,
         )
         if effect is None:
-            _LOGGER.warning(
-                "set_rgbic_scene_effect: scene %s not found for %s",
-                effect_name,
-                device.name,
-            )
+            _LOGGER.warning("RGBIC effect %s not found in %s for %s", effect_name, section, device.name)
             return False
 
         entry = self._prepare_rgbic_edit_batch_entry(device, effect, effect_name=effect_name)

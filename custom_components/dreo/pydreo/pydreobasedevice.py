@@ -3,6 +3,7 @@
 import threading
 import logging
 import time
+from collections.abc import Callable
 from typing import Dict
 from typing import TYPE_CHECKING
 
@@ -77,6 +78,9 @@ class PyDreoBaseDevice:
         self.raw_state = None
         self._attr_cbs = []
         self._lock = threading.Lock()
+        self._rgbic_effect_cancel: Callable[[], None] | None = None
+        self._rgbic_effect_generation = 0
+        self._rgbic_effect_disposed = False
 
         self._outbox = CommandOutbox(
             name=self._name,
@@ -306,6 +310,68 @@ class PyDreoBaseDevice:
             return
         self._send_command(command_key, {"ts": int(time.time()), "du": value})
 
+    def _cancel_pending_rgbic_effect_locked(self) -> None:
+        """Cancel pending RGBIC effect work. Caller must hold ``_lock``."""
+        self._rgbic_effect_generation += 1
+        if self._rgbic_effect_cancel is None:
+            return
+        try:
+            self._rgbic_effect_cancel()
+        except Exception as ex:  # pylint: disable=broad-except
+            _LOGGER.debug("RGBIC effect cancel failed for %s: %s", self.name, ex)
+        self._rgbic_effect_cancel = None
+
+    def cancel_pending_rgbic_effect(self) -> None:
+        """Cancel an RGBIC effect that has not yet reached the REST API."""
+        with self._lock:
+            self._cancel_pending_rgbic_effect_locked()
+
+    def _schedule_rgbic_effect(
+        self,
+        effect_name: str,
+        apply: Callable[[], bool],
+        *,
+        wake: Callable[[], None] | None = None,
+        on_success: Callable[[], None] | None = None,
+    ) -> None:
+        """Wake the light and delay the REST effect write until it is ready."""
+        with self._lock:
+            if self._rgbic_effect_disposed:
+                return
+            self._cancel_pending_rgbic_effect_locked()
+            generation = self._rgbic_effect_generation
+
+        if wake is not None:
+            wake()
+
+        def apply_after_wake() -> None:
+            with self._lock:
+                if generation != self._rgbic_effect_generation:
+                    return
+                self._rgbic_effect_cancel = None
+            try:
+                success = apply()
+            except Exception:  # pylint: disable=broad-except
+                _LOGGER.exception("set_rgbic_effect: Failed to apply %s on %s", effect_name, self.name)
+                return
+            if not success:
+                _LOGGER.warning("set_rgbic_effect: API rejected %s on %s", effect_name, self.name)
+                return
+            if on_success is not None:
+                with self._lock:
+                    if generation != self._rgbic_effect_generation:
+                        return
+                    on_success()
+                self._do_callbacks()
+
+        # The Dreo app waits about 600 ms after enabling the light.
+        cancel = self._dreo.schedule_call_later(0.6, apply_after_wake)
+        with self._lock:
+            if generation == self._rgbic_effect_generation:
+                self._rgbic_effect_cancel = cancel
+            else:
+                cancel()
+
     def dispose(self) -> None:
         """Release device-owned resources (timers, workers, etc.).
 
@@ -316,6 +382,9 @@ class PyDreoBaseDevice:
         Drops any batched-but-unsent commands so no outbox timer fires against a
         torn-down connection; subclasses that override must call super().
         """
+        with self._lock:
+            self._rgbic_effect_disposed = True
+            self._cancel_pending_rgbic_effect_locked()
         self._outbox.cancel()
 
     def add_attr_callback(self, cb):

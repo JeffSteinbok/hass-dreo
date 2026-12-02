@@ -168,6 +168,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_color: int = None
         self._atm_mode: int = None
         self._has_rgbic_atmosphere_light = False
+        self._rgbic_effect_id: str | None = None
+        self._rgbic_effects_by_name: dict[str, dict] = {}
+        self._rgbic_effect_names_by_id: dict[str, str] = {}
         self._rgbic_fan_on: bool | None = None
         self._atm_brightness_range: tuple[int, int] = (1, 5)
         if device_definition.device_ranges is not None and "atm_brightness_range" in device_definition.device_ranges:
@@ -735,6 +738,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
                 self._cancel_fixed_conf_timer_locked()
                 self._clear_in_flight_fixed_conf()
                 _LOGGER.debug("dispose: cancelled fixedconf settle for %s", self.name)
+        super().dispose()
         self._notify_fixed_conf_ui()
 
     def _clear_in_flight_fixed_conf(self) -> bool:
@@ -1110,6 +1114,69 @@ class PyDreoAirCirculator(PyDreoFanBase):
             return None
         return self.vertical_angle_range
 
+    def fetch_rgbic_catalog(self) -> bool:
+        """Load the effect names and types advertised by this light's catalog."""
+        if not self._has_rgbic_atmosphere_light:
+            return False
+        try:
+            catalog = self._dreo.get_rgbic_effect_catalog(self)
+        except Exception:  # pylint: disable=broad-except
+            _LOGGER.warning("Unable to load RGBIC effects for %s; using brightness only", self.name, exc_info=True)
+            return False
+
+        effects_by_name = {}
+        names_by_id = {}
+        for section, effect_type in (("basicEffects", 0), ("sceneEffects", 3), ("remoteEffects", 2)):
+            entries = (catalog or {}).get(section)
+            if not isinstance(entries, list):
+                continue
+            for entry in entries:
+                if (
+                    not isinstance(entry, dict)
+                    or entry.get("effectType") != effect_type
+                    or not isinstance(entry.get("name"), str)
+                    or not entry["name"]
+                    or not entry.get("id")
+                    or not entry.get("referencedId")
+                    or (effect_type == 2 and not isinstance(entry.get("subRemoteEffect"), dict))
+                ):
+                    continue
+                effects_by_name.setdefault(entry["name"], entry)
+                names_by_id[str(entry["id"])] = entry["name"]
+
+        with self._lock:
+            self._rgbic_effects_by_name = effects_by_name
+            self._rgbic_effect_names_by_id = names_by_id
+        if not effects_by_name:
+            _LOGGER.warning("No usable RGBIC effects for %s; using brightness only", self.name)
+        return bool(effects_by_name)
+
+    @property
+    def rgbic_effect_names(self) -> list[str]:
+        """Return the selectable catalog names."""
+        return list(self._rgbic_effects_by_name)
+
+    @property
+    def rgbic_effect_name(self) -> str | None:
+        """Return the name corresponding to the latest device effect report."""
+        return self._rgbic_effect_names_by_id.get(self._rgbic_effect_id)
+
+    def set_rgbic_effect(self, effect_name: str, *, wake_light: bool = True) -> None:
+        """Apply a catalog effect after waking the atmosphere light."""
+        effect = self._rgbic_effects_by_name.get(effect_name)
+        if effect is None:
+            return
+        setter = {
+            0: self._dreo.set_rgbic_effect,
+            2: self._dreo.set_rgbic_remote_effect,
+            3: self._dreo.set_rgbic_scene_effect,
+        }[effect["effectType"]]
+        self._schedule_rgbic_effect(
+            effect_name,
+            lambda: setter(self, effect_name),
+            wake=(lambda: setattr(self, "atm_light_on", True)) if wake_light else None,
+        )
+
     @property
     def atm_light_on(self) -> bool | None:
         """Returns True if the atmosphere light is on, False otherwise."""
@@ -1192,7 +1259,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         """Check if this air circulator supports a specific feature."""
         if feature == "atm_light":
             return self._atm_light_on is not None
-        if feature == "atm_rgbic_brightness_only":
+        if feature == "rgbic_effect_api":
             return self._has_rgbic_atmosphere_light
         if feature == "angle_preset":
             return self._fixed_conf is not None
@@ -1377,17 +1444,20 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_brightness = self.get_state_update_value(state, ATMBRI_KEY)
         self._atm_color = self.get_state_update_value(state, ATMCOLOR_KEY)
         self._atm_mode = self.get_state_update_value(state, ATMMODE_KEY)
+        effect_id = self.get_state_update_value(state, RGBEFFECTID_KEY)
         # Detect the 1–100 revision from its reported controls, even at low brightness.
         if (
             self.device_definition.supports_rgbic_atmosphere_light
             and isinstance(self._atm_light_on, bool)
             and type(self._atm_brightness) is int
             and self._atm_color is None
-            and self.get_state_update_value(state, RGBEFFECTID_KEY)
+            and effect_id
         ):
             self._has_rgbic_atmosphere_light = True
         if self._has_rgbic_atmosphere_light:
             self._rgbic_fan_on = self.get_state_update_value(state, FANON_KEY)
+            if effect_id is not None:
+                self._rgbic_effect_id = str(effect_id)
 
         self._display_light = self.get_state_update_value(state, LIGHTON_KEY)
 
@@ -1483,6 +1553,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
         if isinstance(val_atm_on, bool):
             self._atm_light_on = val_atm_on
         if self._has_rgbic_atmosphere_light:
+            effect_id = self.get_server_update_key_value(message, RGBEFFECTID_KEY)
+            if effect_id is not None:
+                self._rgbic_effect_id = str(effect_id)
             val_fan_on = self.get_server_update_key_value(message, FANON_KEY)
             if isinstance(val_fan_on, bool):
                 self._rgbic_fan_on = val_fan_on

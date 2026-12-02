@@ -1,10 +1,12 @@
 """Integration Tests for Dreo Air Circulator Fans"""
 
 # pylint: disable=used-before-assignment
+import asyncio
 import logging
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
+import pytest
 from homeassistant.components.fan import FanEntity, FanEntityFeature
-from homeassistant.components.light import ColorMode
+from homeassistant.components.light import ColorMode, LightEntityFeature
 from custom_components.dreo import fan
 from custom_components.dreo import switch
 from custom_components.dreo import number
@@ -16,6 +18,7 @@ from . import call_json
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.constant import (
     CRUISECONF_KEY,
+    RGBEFFECTID_KEY,
     FIXEDCONF_KEY,
     HORIZONTAL_OSCILLATION_ANGLE_KEY,
     VERTICAL_OSCILLATION_ANGLE_KEY,
@@ -381,6 +384,8 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert ha_fan.speed_count == 9
             assert ha_fan.supported_features & FanEntityFeature.PRESET_MODE
             assert pydreo_fan.model == "DR-HPF008S"
+            assert not pydreo_fan.is_feature_supported("rgbic_effect_api")
+            assert pydreo_fan.atm_brightness_range == (1, 3)
             assert pydreo_fan.speed_range == (1, 9)
 
             # Verify preset modes (normal=1, natural=2, sleep=3, auto=4, turbo=5)
@@ -517,8 +522,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 3}})
             assert rgb_light.brightness == 255
 
-    def test_hpf008s_x3_light(self):
-        """Load the 508S X3 revision through the normal REST and light setup paths."""
+    @pytest.fixture
+    def x3_light(self):
+        """Load the X3 revision through the normal REST and light discovery paths."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         load_response = call_json.get_response_from_file
 
@@ -532,6 +538,24 @@ class TestDreoAirCirculator(IntegrationTestBase):
 
         (device,) = self.pydreo_manager.devices
         (rgb_light,) = light.get_entries([device])
+        rgb_light.hass = Mock(async_add_executor_job=AsyncMock(side_effect=lambda fn: fn()))
+        return device, rgb_light
+
+    @pytest.mark.parametrize("catalog_result", [({"code": 0, "data": {}}, 200), (None, 503), OSError("offline")])
+    def test_hpf008s_x3_light(self, x3_light, catalog_result):
+        """Catalog failures preserve the X3 power and brightness controls."""
+        device, rgb_light = x3_light
+        api = self.pydreo_manager
+        with patch.object(api, "_call_authenticated_api") as request:
+            if isinstance(catalog_result, Exception):
+                request.side_effect = catalog_result
+            else:
+                request.return_value = catalog_result
+            asyncio.run(rgb_light.async_added_to_hass())
+
+        assert "using brightness only" in self.caplog.text
+        assert rgb_light.effect_list is None
+        assert rgb_light.effect is None
         assert rgb_light.unique_id == "HPF008S_1-rgb-light"
         assert rgb_light.supported_color_modes == {ColorMode.BRIGHTNESS}
         assert not rgb_light.supported_features
@@ -567,6 +591,85 @@ class TestDreoAirCirculator(IntegrationTestBase):
         with patch(PATCH_SEND_COMMAND) as send:
             rgb_light.turn_off()
             send.assert_called_once_with(device, {ATMON_KEY: False})
+
+    def test_hpf008s_x3_effect_catalog(self, x3_light):
+        """Resolve all reported X3 IDs and send the REST payload for each effect family."""
+        device, rgb_light = x3_light
+        response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
+        basic, scenes, presets = (
+            response["data"][key] for key in ("basicEffects", "sceneEffects", "remoteEffects")
+        )
+        api = self.pydreo_manager
+        with patch.object(api, "_call_authenticated_api", return_value=(response, 200)) as request:
+            asyncio.run(rgb_light.async_added_to_hass())
+        assert request.call_args.args == (
+            "/api/device/rgb-effect/all/list", "get", {"devicesn": device.serial_number}
+        )
+        assert rgb_light.supported_features == LightEntityFeature.EFFECT
+        assert rgb_light.supported_color_modes == {ColorMode.BRIGHTNESS}
+        assert rgb_light.effect == "Preset 3"
+
+        effects = basic + scenes + presets
+        assert len(effects) == 18
+        assert rgb_light.effect_list == [entry["name"] for entry in effects]
+        for entry in effects:
+            device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: int(entry["id"])}})
+            assert rgb_light.effect == entry["name"]
+        device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: "unknown"}})
+        assert rgb_light.effect is None
+
+        for entry in (basic[0], scenes[0], presets[0]):
+            with (
+                patch.object(api, "schedule_call_later", return_value=Mock()) as schedule,
+                patch.object(api, "_call_authenticated_api") as request,
+                patch(PATCH_SEND_COMMAND) as send,
+            ):
+                request.side_effect = [(response, 200), ({"code": 0}, 200)]
+                device.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
+                device.set_rgbic_effect(entry["name"])
+                send.assert_called_once_with(device, {POWERON_KEY: True, ATMON_KEY: True})
+                assert request.call_count == 0
+                delay, apply = schedule.call_args.args
+                assert delay == 0.6
+                apply()
+
+            payload = {
+                "applyToDevice": True,
+                "devicesn": device.serial_number,
+                "effectType": entry["effectType"],
+                "id": entry["id"],
+                "name": entry["name"],
+                "subEffects": [{"effectId": entry["referencedId"], "layouts": entry.get("layouts", [])}],
+            }
+            if "subRemoteEffect" in entry:
+                payload["subRemoteEffect"] = entry["subRemoteEffect"]
+            assert request.call_args.args == ("/api/device/rgb-effect/edit/batch", "post", [payload])
+            assert rgb_light.effect is None
+
+    def test_hpf008s_x3_turn_off_cancels_pending_effect(self, x3_light):
+        """Turn on through the light entity, then cancel its delayed REST write."""
+        device, rgb_light = x3_light
+        response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
+        api = self.pydreo_manager
+        with patch.object(api, "_call_authenticated_api", return_value=(response, 200)):
+            asyncio.run(rgb_light.async_added_to_hass())
+
+        with (
+            patch.object(api, "schedule_call_later", return_value=Mock()) as schedule,
+            patch.object(api, "_call_authenticated_api") as request,
+            patch(PATCH_SEND_COMMAND) as send,
+        ):
+            device.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
+            rgb_light.turn_on(effect="Wave")
+            send.assert_called_once_with(device, {POWERON_KEY: True, ATMON_KEY: True})
+            send.reset_mock()
+            device.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
+            _, apply = schedule.call_args.args
+            rgb_light.turn_off()
+            schedule.return_value.assert_called_once()
+            send.assert_called_once_with(device, {POWERON_KEY: False})
+            apply()
+            request.assert_not_called()
 
     def test_HPF015S(self):  # pylint: disable=invalid-name
         """Test HPF015S fan with empty controlsConf."""
