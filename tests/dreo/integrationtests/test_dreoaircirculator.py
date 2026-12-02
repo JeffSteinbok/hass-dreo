@@ -595,6 +595,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
     def test_hpf008s_x3_effect_catalog(self, x3_light):
         """Resolve all reported X3 IDs and send the REST payload for each effect family."""
         device, rgb_light = x3_light
+        # This synthetic catalog uses the reporter's effect IDs from issue #1011.
         response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
         basic, scenes, presets = (
             response["data"][key] for key in ("basicEffects", "sceneEffects", "remoteEffects")
