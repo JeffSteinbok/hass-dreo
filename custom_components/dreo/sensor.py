@@ -139,7 +139,7 @@ SENSORS: tuple[DreoSensorEntityDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
         value_fn=lambda device: device.energy_wh,
-        exists_fn=lambda device: (device.type in {DreoDeviceType.DEHUMIDIFIER}) and device.is_feature_supported("energy_wh"),
+        exists_fn=lambda device: (device.type == DreoDeviceType.DEHUMIDIFIER) and device.is_feature_supported("energy_wh"),
     ),
     DreoSensorEntityDescription(
         key="Use since cleaning HM",

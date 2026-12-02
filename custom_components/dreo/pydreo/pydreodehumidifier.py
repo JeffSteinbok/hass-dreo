@@ -290,7 +290,9 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         self._light_on = self.get_state_update_value(state, LIGHTON_KEY)
         self._auto_on = self.get_state_update_value(state, AUTOON_KEY)
         self._temperature = self.get_state_update_value(state, TEMPERATURE_KEY)
-        self._energy_wh = self.get_state_update_value(state, ENERGY_WH_KEY)
+        val_energy_wh = self.get_state_update_value(state, ENERGY_WH_KEY)
+        if isinstance(val_energy_wh, (int, float)) and not isinstance(val_energy_wh, bool):
+            self._energy_wh = val_energy_wh
         wrong_raw = self.get_state_update_value(state, ERROR_CODE_KEY)
         if wrong_raw is not None:
             self._wrong = ERROR_CODE_MAP.get(wrong_raw, None)
