@@ -256,6 +256,9 @@
           "empty": "Leeg"
         }
       },
+      "energy": {
+        "name": "Energie"
+      },
       "use_hours_hm": {
         "name": "Gebruik sinds reiniging"
       },

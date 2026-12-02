@@ -3,10 +3,10 @@
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from custom_components.dreo import sensor
-from custom_components.dreo.haimports import MICROGRAMS_PER_CUBIC_METER
+from custom_components.dreo.haimports import MICROGRAMS_PER_CUBIC_METER, UnitOfEnergy
 from custom_components.dreo.sensor import DreoSensorHA, DreoSensorEntityDescription, SENSORS
 from custom_components.dreo.pydreo.constant import DreoDeviceType
 
@@ -257,3 +257,44 @@ class TestDreoSensorHA(TestDeviceBase):
         target_reached = next(e for e in entities if e.entity_description.key == "Target Humidity Reached")
         assert target_reached.native_value == "yes"
         assert target_reached.native_value in target_reached._attr_options
+
+    def test_sensor_get_entries_energy(self):
+        """Test Energy sensor creation for a dehumidifier that reports watt-hours."""
+        device = self.create_mock_device(name="Test Dehumidifier", serial_number="DEH001", type="Dehumidifier", features={"energy_wh": 421})
+
+        entities = sensor.get_entries([device])
+        keys = [e.entity_description.key for e in entities]
+        assert "Energy" in keys
+
+    def test_sensor_get_entries_energy_absent_when_unsupported(self):
+        """Test Energy sensor is absent for a dehumidifier that does not report watt-hours."""
+        device = self.create_mock_device(name="Test Dehumidifier", serial_number="DEH001", type="Dehumidifier", features={"humidity": 55})
+
+        entities = sensor.get_entries([device])
+        keys = [e.entity_description.key for e in entities]
+        assert "Energy" not in keys
+
+    def test_sensor_get_entries_energy_excluded_for_other_types(self):
+        """Test Energy sensor is not created for a device type other than a dehumidifier."""
+        device = self.create_mock_device(name="Test Humidifier", serial_number="HUM001", type="Humidifier", features={"energy_wh": 421})
+
+        entities = sensor.get_entries([device])
+        keys = [e.entity_description.key for e in entities]
+        assert "Energy" not in keys
+
+    def test_sensor_energy_native_value_and_description(self):
+        """Test the Energy sensor value, unit, device class and state class (a total that only increases)."""
+        with patch(PATCH_UPDATE_HA_STATE):
+            device = self.create_mock_device(name="Test Dehumidifier", serial_number="DEH001", type="Dehumidifier", features={"energy_wh": 421})
+
+            entities = sensor.get_entries([device])
+            energy_sensor = next(e for e in entities if e.entity_description.key == "Energy")
+            assert energy_sensor.native_value == 421
+            assert energy_sensor.native_unit_of_measurement == UnitOfEnergy.WATT_HOUR
+            assert energy_sensor.device_class == SensorDeviceClass.ENERGY
+            assert energy_sensor.state_class == SensorStateClass.TOTAL_INCREASING
+            assert energy_sensor.translation_key == "energy"
+            assert energy_sensor.unique_id == "DEH001-Energy"
+
+            device.energy_wh = 424
+            assert energy_sensor.native_value == 424

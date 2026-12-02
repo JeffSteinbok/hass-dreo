@@ -274,6 +274,9 @@
           "empty": "Empty"
         }
       },
+      "energy": {
+        "name": "Energy"
+      },
       "use_hours_hm": {
         "name": "Use Since Cleaning"
       },
