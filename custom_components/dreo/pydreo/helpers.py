@@ -105,6 +105,24 @@ class Helpers:
             )
         return stringvalue
 
+    @classmethod
+    def api_log_json(cls, payload) -> str:
+        """Serialize API data for logging, always masking device serial fields."""
+        serial_keys = {"devicesn", "serial", "serialnumber", "serialno", "deviceserial", "deviceserialnumber", "sn"}
+
+        def mask_serials(value):
+            if isinstance(value, dict):
+                return {
+                    key: "##_REDACTED_##" if key.replace("_", "").replace("-", "").lower() in serial_keys
+                    else mask_serials(item)
+                    for key, item in value.items()
+                }
+            if isinstance(value, (list, tuple)):
+                return [mask_serials(item) for item in value]
+            return value
+
+        return cls.redactor(json.dumps(mask_serials(payload)))
+
     @staticmethod
     def call_api(
         url: str,
@@ -122,7 +140,7 @@ class Helpers:
             _LOGGER.debug("call_api: [%s] calling '%s' api", method, api)
             _LOGGER.debug("call_api: API call URL: \n  %s%s", url, api)
             _LOGGER.debug("call_api: API call headers: \n  %s", Helpers.redactor(json.dumps(headers)))
-            _LOGGER.debug("call_api: API call json: \n  %s", Helpers.redactor(json.dumps(json_object)))
+            _LOGGER.debug("call_api: API call json: \n  %s", Helpers.api_log_json(json_object))
             if method.lower() == "get":
                 r = requests.get(
                     url + api,
@@ -149,7 +167,7 @@ class Helpers:
                     response = r.json()
                     _LOGGER.debug(
                         "call_api: API response: \n\n  %s \n ",
-                        Helpers.redactor(json.dumps(response)),
+                        Helpers.api_log_json(response),
                     )
             else:
                 _LOGGER.error("call_api: API request failed with status code %s for %s%s", r.status_code, url, api)

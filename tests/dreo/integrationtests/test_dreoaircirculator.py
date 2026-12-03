@@ -19,6 +19,7 @@ from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.constant import (
     CRUISECONF_KEY,
     RGBEFFECTID_KEY,
+    RGBPRESETSEL_KEY,
     FIXEDCONF_KEY,
     HORIZONTAL_OSCILLATION_ANGLE_KEY,
     VERTICAL_OSCILLATION_ANGLE_KEY,
@@ -593,7 +594,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             send.assert_called_once_with(device, {ATMON_KEY: False})
 
     def test_hpf008s_x3_effect_catalog(self, x3_light):
-        """Resolve all reported X3 IDs and send the REST payload for each effect family."""
+        """Resolve the reported X3 IDs and send REST payloads for basic effects and scenes."""
         device, rgb_light = x3_light
         # This synthetic catalog uses the reporter's effect IDs from issue #1011.
         response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
@@ -619,7 +620,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
         device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: "unknown"}})
         assert rgb_light.effect is None
 
-        for entry in (basic[0], scenes[0], presets[0]):
+        for entry in (basic[0], scenes[0]):
             with (
                 patch.object(api, "schedule_call_later", return_value=Mock()) as schedule,
                 patch.object(api, "_call_authenticated_api") as request,
@@ -642,10 +643,63 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 "name": entry["name"],
                 "subEffects": [{"effectId": entry["referencedId"], "layouts": entry.get("layouts", [])}],
             }
-            if "subRemoteEffect" in entry:
-                payload["subRemoteEffect"] = entry["subRemoteEffect"]
             assert request.call_args.args == ("/api/device/rgb-effect/edit/batch", "post", [payload])
             assert rgb_light.effect is None
+
+    def test_hpf008s_x3_remote_presets_use_websocket_slots(self, x3_light):
+        """Select all four slots through the light entity without editing the catalog."""
+        device, rgb_light = x3_light
+        response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
+        # Use the live catalog's names and distinct record IDs.
+        presets = response["data"]["remoteEffects"]
+        for slot, (preset, name) in enumerate(
+            zip(presets, ("Rainbow Marquee", "Rainbow Breath", "Rainbow Cycle", "white"), strict=True),
+            start=1,
+        ):
+            preset["referencedId"] = preset["id"]
+            preset["id"] = str(2127508906555998207 + slot)
+            preset["name"] = name
+        api = self.pydreo_manager
+        with patch.object(api, "_call_authenticated_api", return_value=(response, 200)):
+            asyncio.run(rgb_light.async_added_to_hass())
+
+        assert rgb_light.effect == "Rainbow Cycle"
+
+        with (
+            patch.object(api, "schedule_call_later", return_value=Mock()) as schedule,
+            patch.object(api, "_call_authenticated_api") as request,
+            patch(PATCH_SEND_COMMAND) as send,
+        ):
+            device.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
+            rgb_light.turn_on(effect=presets[0]["name"])
+            send.assert_called_once_with(device, {POWERON_KEY: True, ATMON_KEY: True})
+            _, apply = schedule.call_args.args
+            send.reset_mock()
+            apply()
+            send.assert_called_once_with(device, {RGBPRESETSEL_KEY: 1})
+            device.handle_server_update({REPORTED_KEY: {
+                POWERON_KEY: True,
+                ATMON_KEY: True,
+                RGBPRESETSEL_KEY: 1,
+                RGBEFFECTID_KEY: presets[0]["referencedId"],
+            }})
+            assert rgb_light.effect == presets[0]["name"]
+
+            for slot, preset in enumerate(presets[1:], start=2):
+                send.reset_mock()
+                rgb_light.turn_on(effect=preset["name"])
+                send.assert_not_called()
+                _, apply = schedule.call_args.args
+                apply()
+                send.assert_called_once_with(device, {RGBPRESETSEL_KEY: slot})
+                device.handle_server_update({REPORTED_KEY: {RGBPRESETSEL_KEY: slot}})
+                assert rgb_light.effect == preset["name"]
+
+            request.assert_not_called()
+
+        scene = response["data"]["sceneEffects"][0]
+        device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: scene["id"]}})
+        assert rgb_light.effect == scene["name"]
 
     def test_hpf008s_x3_turn_off_cancels_pending_effect(self, x3_light):
         """Turn on through the light entity, then cancel its delayed REST write."""

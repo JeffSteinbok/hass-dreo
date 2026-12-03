@@ -40,6 +40,7 @@ from .constant import (
     FANON_KEY,
     POWERON_KEY,
     RGBEFFECTID_KEY,
+    RGBPRESETSEL_KEY,
 )
 
 from .commandoutbox import OutboxTiming
@@ -169,7 +170,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_mode: int = None
         self._has_rgbic_atmosphere_light = False
         self._rgbic_effect_id: str | None = None
-        self._rgbic_effects_by_name: dict[str, dict] = {}
+        self._rgbic_remote_slot: int | None = None
+        self._rgbic_remote_names_by_slot: dict[int, str] = {}
+        self._rgbic_effects_by_name: dict[str, tuple[int, int]] = {}
         self._rgbic_effect_names_by_id: dict[str, str] = {}
         self._rgbic_fan_on: bool | None = None
         self._atm_brightness_range: tuple[int, int] = (1, 5)
@@ -1126,27 +1129,37 @@ class PyDreoAirCirculator(PyDreoFanBase):
 
         effects_by_name = {}
         names_by_id = {}
+        remote_names_by_reference = {}
+        remote_names_by_slot = {}
         for section, effect_type in (("basicEffects", 0), ("sceneEffects", 3), ("remoteEffects", 2)):
             entries = (catalog or {}).get(section)
             if not isinstance(entries, list):
                 continue
-            for entry in entries:
+            for slot, entry in enumerate(entries, start=1):
                 if (
                     not isinstance(entry, dict)
                     or entry.get("effectType") != effect_type
                     or not isinstance(entry.get("name"), str)
                     or not entry["name"]
                     or not entry.get("id")
-                    or not entry.get("referencedId")
-                    or (effect_type == 2 and not isinstance(entry.get("subRemoteEffect"), dict))
+                    or (effect_type != 2 and not entry.get("referencedId"))
                 ):
                     continue
-                effects_by_name.setdefault(entry["name"], entry)
+                # X3 remote slots are one-based and follow the catalog order.
+                # Keep the original position even if an entry is unusable.
+                effects_by_name.setdefault(entry["name"], (effect_type, slot))
+                if effect_type == 2:
+                    remote_names_by_slot[slot] = entry["name"]
+                    # The physical remote reports the resource ID, while the
+                    # catalog record has a separate ID.
+                    if entry.get("referencedId"):
+                        remote_names_by_reference[str(entry["referencedId"])] = entry["name"]
                 names_by_id[str(entry["id"])] = entry["name"]
 
         with self._lock:
             self._rgbic_effects_by_name = effects_by_name
-            self._rgbic_effect_names_by_id = names_by_id
+            self._rgbic_effect_names_by_id = remote_names_by_reference | names_by_id
+            self._rgbic_remote_names_by_slot = remote_names_by_slot
         if not effects_by_name:
             _LOGGER.warning("No usable RGBIC effects for %s; using brightness only", self.name)
         return bool(effects_by_name)
@@ -1159,21 +1172,38 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @property
     def rgbic_effect_name(self) -> str | None:
         """Return the name corresponding to the latest device effect report."""
-        return self._rgbic_effect_names_by_id.get(self._rgbic_effect_id)
+        with self._lock:
+            if self._rgbic_remote_slot is not None:
+                return self._rgbic_remote_names_by_slot.get(self._rgbic_remote_slot)
+            return self._rgbic_effect_names_by_id.get(self._rgbic_effect_id)
+
+    def _update_rgbic_effect_state(self, effect_id, remote_slot) -> None:
+        """Track effect ID reports and slot-only reports from the device."""
+        with self._lock:
+            if effect_id is not None:
+                self._rgbic_effect_id = str(effect_id)
+                self._rgbic_remote_slot = None
+            elif type(remote_slot) is int:
+                self._rgbic_remote_slot = remote_slot
 
     def set_rgbic_effect(self, effect_name: str, *, wake_light: bool = True) -> None:
         """Apply a catalog effect after waking the atmosphere light."""
         effect = self._rgbic_effects_by_name.get(effect_name)
         if effect is None:
             return
-        setter = {
-            0: self._dreo.set_rgbic_effect,
-            2: self._dreo.set_rgbic_remote_effect,
-            3: self._dreo.set_rgbic_scene_effect,
-        }[effect["effectType"]]
+        effect_type, slot = effect
+
+        def apply() -> bool:
+            if effect_type == 2:
+                self._send_command(RGBPRESETSEL_KEY, slot)
+                return True
+            if effect_type == 3:
+                return self._dreo.set_rgbic_scene_effect(self, effect_name)
+            return self._dreo.set_rgbic_effect(self, effect_name)
+
         self._schedule_rgbic_effect(
             effect_name,
-            lambda: setter(self, effect_name),
+            apply,
             wake=(lambda: setattr(self, "atm_light_on", True)) if wake_light else None,
         )
 
@@ -1456,8 +1486,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
             self._has_rgbic_atmosphere_light = True
         if self._has_rgbic_atmosphere_light:
             self._rgbic_fan_on = self.get_state_update_value(state, FANON_KEY)
-            if effect_id is not None:
-                self._rgbic_effect_id = str(effect_id)
+            self._update_rgbic_effect_state(effect_id, self.get_state_update_value(state, RGBPRESETSEL_KEY))
 
         self._display_light = self.get_state_update_value(state, LIGHTON_KEY)
 
@@ -1554,8 +1583,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
             self._atm_light_on = val_atm_on
         if self._has_rgbic_atmosphere_light:
             effect_id = self.get_server_update_key_value(message, RGBEFFECTID_KEY)
-            if effect_id is not None:
-                self._rgbic_effect_id = str(effect_id)
+            self._update_rgbic_effect_state(effect_id, self.get_server_update_key_value(message, RGBPRESETSEL_KEY))
             val_fan_on = self.get_server_update_key_value(message, FANON_KEY)
             if isinstance(val_fan_on, bool):
                 self._rgbic_fan_on = val_fan_on

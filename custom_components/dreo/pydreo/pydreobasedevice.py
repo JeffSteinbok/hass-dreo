@@ -334,7 +334,7 @@ class PyDreoBaseDevice:
         wake: Callable[[], None] | None = None,
         on_success: Callable[[], None] | None = None,
     ) -> None:
-        """Wake the light and delay the REST effect write until it is ready."""
+        """Wake the light and delay the effect command until it is ready."""
         with self._lock:
             if self._rgbic_effect_disposed:
                 return
@@ -355,7 +355,7 @@ class PyDreoBaseDevice:
                 _LOGGER.exception("set_rgbic_effect: Failed to apply %s on %s", effect_name, self.name)
                 return
             if not success:
-                _LOGGER.warning("set_rgbic_effect: API rejected %s on %s", effect_name, self.name)
+                _LOGGER.warning("set_rgbic_effect: Unable to apply %s on %s", effect_name, self.name)
                 return
             if on_success is not None:
                 with self._lock:
