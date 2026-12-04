@@ -659,6 +659,10 @@ class TestDreoAirCirculator(IntegrationTestBase):
             preset["referencedId"] = preset["id"]
             preset["id"] = str(2127508906555998207 + slot)
             preset["name"] = name
+        # A basic effect may share the resource ID reported for an IR preset.
+        basic_cycle = response["data"]["basicEffects"][2]
+        basic_cycle["id"] = basic_cycle["referencedId"] = presets[2]["referencedId"]
+        basic_cycle["name"] = "Cycle"
         api = self.pydreo_manager
         with patch.object(api, "_call_authenticated_api", return_value=(response, 200)):
             asyncio.run(rgb_light.async_added_to_hass())
@@ -676,7 +680,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             _, apply = schedule.call_args.args
             send.reset_mock()
             apply()
-            send.assert_called_once_with(device, {RGBPRESETSEL_KEY: 1})
+            send.assert_called_once_with(
+                device, {RGBPRESETSEL_KEY: 1, RGBEFFECTID_KEY: presets[0]["referencedId"]}
+            )
             device.handle_server_update({REPORTED_KEY: {
                 POWERON_KEY: True,
                 ATMON_KEY: True,
@@ -691,12 +697,18 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 send.assert_not_called()
                 _, apply = schedule.call_args.args
                 apply()
-                send.assert_called_once_with(device, {RGBPRESETSEL_KEY: slot})
+                send.assert_called_once_with(
+                    device, {RGBPRESETSEL_KEY: slot, RGBEFFECTID_KEY: preset["referencedId"]}
+                )
                 device.handle_server_update({REPORTED_KEY: {RGBPRESETSEL_KEY: slot}})
+                device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: preset["referencedId"]}})
                 assert rgb_light.effect == preset["name"]
 
             request.assert_not_called()
 
+        # On slot 4, an ID-only Cycle report still resolves to the basic effect.
+        device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: basic_cycle["id"]}})
+        assert rgb_light.effect == "Cycle"
         scene = response["data"]["sceneEffects"][0]
         device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: scene["id"]}})
         assert rgb_light.effect == scene["name"]

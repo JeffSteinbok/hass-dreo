@@ -107,21 +107,28 @@ class Helpers:
 
     @classmethod
     def api_log_json(cls, payload) -> str:
-        """Serialize API data for logging, always masking device serial fields."""
-        serial_keys = {"devicesn", "serial", "serialnumber", "serialno", "deviceserial", "deviceserialnumber", "sn"}
+        """Serialize API data for logging, always masking device and network identifiers."""
+        identifier_keys = {
+            "devicesn", "serial", "serialnumber", "serialno", "deviceserial", "deviceserialnumber", "sn",
+            "deviceid", "productid", "modulehardwaremac", "mac", "macaddress", "wifimac", "wifimacaddress",
+            "ssid", "wifissid", "bssid", "wifibssid", "ipaddress", "localip",
+        }
 
-        def mask_serials(value):
+        def mask_identifiers(value):
             if isinstance(value, dict):
                 return {
-                    key: "##_REDACTED_##" if key.replace("_", "").replace("-", "").lower() in serial_keys
-                    else mask_serials(item)
+                    key: (
+                        "##_REDACTED_##"
+                        if isinstance(key, str) and key.replace("_", "").replace("-", "").lower() in identifier_keys
+                        else mask_identifiers(item)
+                    )
                     for key, item in value.items()
                 }
             if isinstance(value, (list, tuple)):
-                return [mask_serials(item) for item in value]
+                return [mask_identifiers(item) for item in value]
             return value
 
-        return cls.redactor(json.dumps(mask_serials(payload)))
+        return cls.redactor(json.dumps(mask_identifiers(payload)))
 
     @staticmethod
     def call_api(

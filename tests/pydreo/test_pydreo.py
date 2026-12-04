@@ -1,5 +1,6 @@
 """Tests for the PyDreo class."""
 
+import json
 import logging
 import pytest
 from unittest.mock import patch, MagicMock
@@ -339,6 +340,32 @@ class TestPyDreoLogin:
 class TestPyDreoSendCommand:
     """Test send_command method."""
 
+    def test_websocket_debug_logs_mask_serial_without_changing_payload(self, caplog):
+        """Mask command, transport and acknowledgment logs while routing the real serial."""
+        pydreo = PyDreo("user", "pass", redact=False)
+        device = MagicMock(serial_number="private-device-serial", name="Test Device")
+        pydreo._device_list_by_sn[device.serial_number] = device
+        params = {"rgbpresetsel": 3, "rgbeffectid": "1760000000000004003"}
+        reply = {"devicesn": device.serial_number, "method": "control-reply", "reported": params}
+
+        with (
+            caplog.at_level(logging.DEBUG),
+            patch.object(pydreo._transport, "send_message", side_effect=lambda _: pydreo._transport_consume_message(reply)) as send,
+        ):
+            pydreo.send_command(device, params)
+
+        send.assert_called_once()
+        sent = json.loads(send.call_args.args[0])
+        assert sent["devicesn"] == device.serial_number
+        assert sent["params"] == params
+        assert reply["devicesn"] == device.serial_number
+        assert "send_command:" in caplog.text
+        assert "_transport_consume_message:" in caplog.text
+        assert "_handle_command_ack: Signaling ack" in caplog.text
+        assert "rgbpresetsel" in caplog.text
+        assert "##_REDACTED_##" in caplog.text
+        assert device.serial_number not in caplog.text
+
     def test_debug_test_mode_simulates_ack(self):
         """Test send_command in debug test mode simulates ack via _transport_consume_message."""
         pydreo = PyDreo("user", "pass", redact=False, debug_test_mode=True, debug_test_mode_payload={})
@@ -383,6 +410,7 @@ class TestPyDreoTransportConsumeMessage:
         pydreo._transport_consume_message(message)
 
         assert "unknown or unsupported device" in caplog.text
+        assert message["devicesn"] not in caplog.text
 
 
 class TestPyDreoHandleCommandAck:

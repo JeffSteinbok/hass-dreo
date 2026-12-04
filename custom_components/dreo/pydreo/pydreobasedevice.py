@@ -18,6 +18,7 @@ from .constant import (
     TIMEROFF_KEY,
     TIMER_MAX_MINUTES,
 )
+from .helpers import Helpers
 from .models import DreoDeviceDetails
 
 if TYPE_CHECKING:
@@ -257,7 +258,8 @@ class PyDreoBaseDevice:
 
     def update_state(self, state: dict):
         """Process the state dictionary from the REST API."""
-        _LOGGER.debug("update_state: %s", state)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("update_state: %s", Helpers.api_log_json(state))
 
         # TODO: Inconsistent placement of POWERON between BaseDevice and Fan for State/WebSocket
         self._is_on = self.get_state_update_value(state, POWERON_KEY)

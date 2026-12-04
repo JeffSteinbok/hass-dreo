@@ -171,7 +171,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._has_rgbic_atmosphere_light = False
         self._rgbic_effect_id: str | None = None
         self._rgbic_remote_slot: int | None = None
-        self._rgbic_remote_names_by_slot: dict[int, str] = {}
+        self._rgbic_remote_effects_by_slot: dict[int, tuple[str, str, str]] = {}
         self._rgbic_effects_by_name: dict[str, tuple[int, int]] = {}
         self._rgbic_effect_names_by_id: dict[str, str] = {}
         self._rgbic_fan_on: bool | None = None
@@ -1130,7 +1130,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         effects_by_name = {}
         names_by_id = {}
         remote_names_by_reference = {}
-        remote_names_by_slot = {}
+        remote_effects_by_slot = {}
         for section, effect_type in (("basicEffects", 0), ("sceneEffects", 3), ("remoteEffects", 2)):
             entries = (catalog or {}).get(section)
             if not isinstance(entries, list):
@@ -1142,24 +1142,25 @@ class PyDreoAirCirculator(PyDreoFanBase):
                     or not isinstance(entry.get("name"), str)
                     or not entry["name"]
                     or not entry.get("id")
-                    or (effect_type != 2 and not entry.get("referencedId"))
+                    or not entry.get("referencedId")
                 ):
                     continue
                 # X3 remote slots are one-based and follow the catalog order.
                 # Keep the original position even if an entry is unusable.
                 effects_by_name.setdefault(entry["name"], (effect_type, slot))
+                record_id = str(entry["id"])
                 if effect_type == 2:
-                    remote_names_by_slot[slot] = entry["name"]
-                    # The physical remote reports the resource ID, while the
-                    # catalog record has a separate ID.
-                    if entry.get("referencedId"):
-                        remote_names_by_reference[str(entry["referencedId"])] = entry["name"]
-                names_by_id[str(entry["id"])] = entry["name"]
+                    # The IR remote reports the resource ID, while the catalog
+                    # has a separate record ID.
+                    reference_id = str(entry["referencedId"])
+                    remote_effects_by_slot[slot] = (entry["name"], record_id, reference_id)
+                    remote_names_by_reference[reference_id] = entry["name"]
+                names_by_id[record_id] = entry["name"]
 
         with self._lock:
             self._rgbic_effects_by_name = effects_by_name
             self._rgbic_effect_names_by_id = remote_names_by_reference | names_by_id
-            self._rgbic_remote_names_by_slot = remote_names_by_slot
+            self._rgbic_remote_effects_by_slot = remote_effects_by_slot
         if not effects_by_name:
             _LOGGER.warning("No usable RGBIC effects for %s; using brightness only", self.name)
         return bool(effects_by_name)
@@ -1173,29 +1174,36 @@ class PyDreoAirCirculator(PyDreoFanBase):
     def rgbic_effect_name(self) -> str | None:
         """Return the name corresponding to the latest device effect report."""
         with self._lock:
-            if self._rgbic_remote_slot is not None:
-                return self._rgbic_remote_names_by_slot.get(self._rgbic_remote_slot)
+            preset = self._rgbic_remote_effects_by_slot.get(self._rgbic_remote_slot)
+            if preset is not None:
+                name, record_id, reference_id = preset
+                if self._rgbic_effect_id in (None, record_id, reference_id):
+                    return name
             return self._rgbic_effect_names_by_id.get(self._rgbic_effect_id)
 
     def _update_rgbic_effect_state(self, effect_id, remote_slot) -> None:
         """Track effect ID reports and slot-only reports from the device."""
         with self._lock:
+            if type(remote_slot) is int:
+                # The IR remote may report the new slot before its effect ID.
+                self._rgbic_remote_slot = remote_slot
+                self._rgbic_effect_id = None
             if effect_id is not None:
                 self._rgbic_effect_id = str(effect_id)
-                self._rgbic_remote_slot = None
-            elif type(remote_slot) is int:
-                self._rgbic_remote_slot = remote_slot
 
     def set_rgbic_effect(self, effect_name: str, *, wake_light: bool = True) -> None:
         """Apply a catalog effect after waking the atmosphere light."""
-        effect = self._rgbic_effects_by_name.get(effect_name)
-        if effect is None:
-            return
-        effect_type, slot = effect
+        with self._lock:
+            effect = self._rgbic_effects_by_name.get(effect_name)
+            if effect is None:
+                return
+            effect_type, slot = effect
+            preset = self._rgbic_remote_effects_by_slot[slot] if effect_type == 2 else None
 
         def apply() -> bool:
-            if effect_type == 2:
-                self._send_command(RGBPRESETSEL_KEY, slot)
+            if preset is not None:
+                _, _, reference_id = preset
+                self._send_command_batch({RGBPRESETSEL_KEY: slot, RGBEFFECTID_KEY: reference_id})
                 return True
             if effect_type == 3:
                 return self._dreo.set_rgbic_scene_effect(self, effect_name)

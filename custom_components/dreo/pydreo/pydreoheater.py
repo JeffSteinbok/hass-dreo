@@ -877,7 +877,6 @@ class PyDreoHeater(PyDreoBaseDevice):
         """Process the state dictionary from the REST API."""
         super().update_state(state)  # handles _is_on
 
-        _LOGGER.debug("update_state: %s", state)
         self._htalevel = self.get_state_update_value(state, HTALEVEL_KEY)
         if self._htalevel is None:
             _LOGGER.error("update_state: Unable to get heat level from state. Check debug logs for more information.")

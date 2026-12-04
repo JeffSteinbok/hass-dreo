@@ -62,7 +62,7 @@ def _rgbic_catalog_has_effects(catalog: dict, *, include_remote: bool = False) -
             isinstance(effect, dict)
             and effect.get("effectType") == effect_type
             and effect.get("id")
-            and (effect_type == 2 or effect.get("referencedId"))
+            and effect.get("referencedId")
             and effect.get("name")
             for effect in effects
         ):
@@ -943,7 +943,8 @@ class PyDreo:  # pylint: disable=function-redefined
         self._transport.testonly_interrupt_transport()
 
     def _transport_consume_message(self, message):
-        _LOGGER.debug("_transport_consume_message: %s", message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("_transport_consume_message: %s", Helpers.api_log_json(message))
 
         message_device_sn = message.get("devicesn")
         message_method = message.get("method")
@@ -968,12 +969,7 @@ class PyDreo:  # pylint: disable=function-redefined
             device = self._device_list_by_sn[message_device_sn]
             device.handle_server_update_base(message)
         else:
-            # Message is to an unknown device, log it out just in case...
-            _LOGGER.debug(
-                "_transport_consume_message: Received message for unknown or unsupported device. SN: %s",
-                message_device_sn,
-            )
-            _LOGGER.debug("_transport_consume_message: Message: %s", message)
+            _LOGGER.debug("_transport_consume_message: Received message for unknown or unsupported device")
 
     def send_command(self, device: PyDreoBaseDevice, params) -> None:
         """Send a command to Dreo servers via the WebSocket."""
@@ -993,8 +989,8 @@ class PyDreo:  # pylint: disable=function-redefined
 
             if attempt > 0:
                 _LOGGER.info("send_command: Retry %d for %s: %s", attempt, device.name, params)
-            else:
-                _LOGGER.debug("send_command: %s", content)
+            elif _LOGGER.isEnabledFor(logging.DEBUG):
+                _LOGGER.debug("send_command: %s", Helpers.api_log_json(full_params))
 
             self._reserve_command_slot(device.serial_number, params)
 
@@ -1020,16 +1016,16 @@ class PyDreo:  # pylint: disable=function-redefined
 
     def _reserve_command_slot(self, device_sn: str, params: dict) -> None:
         """Wait until no other command is in-flight, then reserve slot."""
-        _LOGGER.debug("_reserve_command_slot: Waiting for slot, pending=%s", self._pending_command_device)
+        _LOGGER.debug("_reserve_command_slot: Waiting for slot")
         with self._command_condition:
             while self._pending_command_device is not None:
-                _LOGGER.debug("_reserve_command_slot: Slot busy (pending=%s), waiting...", self._pending_command_device)
+                _LOGGER.debug("_reserve_command_slot: Slot busy, waiting...")
                 self._command_condition.wait()
             self._pending_command_device = device_sn
             self._pending_command_params = params
             self._ack_received = False
             self._command_rejection = None
-            _LOGGER.debug("_reserve_command_slot: Acquired slot for %s with params %s", device_sn, params)
+            _LOGGER.debug("_reserve_command_slot: Acquired slot")
 
     def _release_command_slot(self) -> None:
         """Release command slot after error."""
@@ -1067,16 +1063,16 @@ class PyDreo:  # pylint: disable=function-redefined
         """
         if device_sn is None or method not in _ACK_METHOD_NAMES:
             return
-        _LOGGER.debug("_handle_command_ack: Got %s for %s, pending=%s, reported=%s", method, device_sn, self._pending_command_device, reported)
         with self._command_condition:
             if self._pending_command_device != device_sn:
-                _LOGGER.debug("_handle_command_ack: Ignoring, pending device is %s", self._pending_command_device)
+                _LOGGER.debug("_handle_command_ack: Ignoring %s for a device without a pending command", method)
                 return
             # Accept any control-reply/control-report for the correct device as an ACK.
             # A reply carrying error_code is still an answer (stop waiting), but a rejection.
             if isinstance(reported, dict) and "error_code" in reported:
                 self._command_rejection = (reported.get("error_code"), reported.get("error_msg"))
-            _LOGGER.debug("_handle_command_ack: Signaling ack for %s, reported=%s", device_sn, reported)
+            if _LOGGER.isEnabledFor(logging.DEBUG):
+                _LOGGER.debug("_handle_command_ack: Signaling ack for %s, reported=%s", method, Helpers.api_log_json(reported))
             self._ack_received = True
             self._command_condition.notify_all()
 
