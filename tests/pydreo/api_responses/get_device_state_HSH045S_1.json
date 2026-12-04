@@ -1,0 +1,84 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "connected": {
+        "state": true,
+        "timestamp": 1700000000
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 1700000000
+      },
+      "mode": {
+        "state": "eco",
+        "timestamp": 1700000000
+      },
+      "temperature": {
+        "state": 67,
+        "timestamp": 1700000000
+      },
+      "ecolevel": {
+        "state": 67,
+        "timestamp": 1700000000
+      },
+      "htalevel": {
+        "state": 3,
+        "timestamp": 1700000000
+      },
+      "ptcon": {
+        "state": false,
+        "timestamp": 1700000000
+      },
+      "tempunit": {
+        "state": 1,
+        "timestamp": 1700000000
+      },
+      "tempoffset": {
+        "state": 0,
+        "timestamp": 1700000000
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1700000000
+      },
+      "winopenon": {
+        "state": false,
+        "timestamp": 1700000000
+      },
+      "winopened": {
+        "state": 0,
+        "timestamp": 1700000000
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1700000000
+      },
+      "cooldown": {
+        "state": 0,
+        "timestamp": 1700000000
+      },
+      "muteon": {
+        "state": false,
+        "timestamp": 1700000000
+      },
+      "lighton": {
+        "state": true,
+        "timestamp": 1700000000
+      },
+      "rgbon": {
+        "state": true,
+        "timestamp": 1700000000
+      },
+      "rgbbri": {
+        "state": 3,
+        "timestamp": 1700000000
+      },
+      "rgbcolor": {
+        "state": 30719,
+        "timestamp": 1700000000
+      }
+    }
+  }
+}
