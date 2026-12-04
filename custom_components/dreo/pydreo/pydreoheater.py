@@ -21,6 +21,8 @@ from .constant import (
     WINOPENON_KEY,
     RGBON_KEY,
     RGB_BRI,
+    RGB_COLOR,
+    RGB_MODE,
     MCU_FIRMWARE_VERSION_KEY,
     MCU_HARDWARE_MODEL_KEY,
     CTLSTATUS_KEY,
@@ -106,6 +108,7 @@ class PyDreoHeater(PyDreoBaseDevice):
         self._winopenon = None
         self._rgbon = None
         self._rgbbri = None
+        self._rgbcolor = None
         self._mcu_firmware_version = None
         self._mcu_hardware_model = None
 
@@ -144,6 +147,13 @@ class PyDreoHeater(PyDreoBaseDevice):
         """Set if the heater is on or off"""
         _LOGGER.debug("poweron: poweron.setter - %s", value)
         self._send_command(POWERON_KEY, value)
+
+    def turn_on_in_eco(self) -> None:
+        """Power on in ECO without briefly resuming the previous heat preset."""
+        if self.mode == DreoHeaterMode.ECO:
+            self.poweron = True
+            return
+        self._send_command_batch({MODE_KEY: DreoHeaterMode.ECO, POWERON_KEY: True})
 
     @property
     def htalevel_range(self):
@@ -462,6 +472,26 @@ class PyDreoHeater(PyDreoBaseDevice):
             self._send_command(RGB_BRI, level)
         if self._rgbon != (level > 0):
             self._send_command(RGBON_KEY, level > 0)
+
+    @property
+    def rgbcolor(self) -> int | None:
+        """Return the stored fixed color on heaters with an RGB ambient light."""
+        return self._rgbcolor if self._heaterDeviceDefinition.has_ambient_light_color else None
+
+    def set_rgb_ambient_light(
+        self, on: bool, level: int | None = None, color: tuple[int, int, int] | None = None
+    ) -> None:
+        """Send only ambient LED keys, preserving any brightness and color left unspecified."""
+        if self.rgblevel is None or self.rgbcolor is None:
+            return
+        params = {RGBON_KEY: on}
+        if on and level is not None and level in self._heaterDeviceDefinition.ambient_light_levels and level > 0:
+            params[RGB_BRI] = level
+        if on and color is not None:
+            red, green, blue = color
+            params[RGB_MODE] = 4  # Constant mode, observed in the 315S Dreo app.
+            params[RGB_COLOR] = (red << 16) | (green << 8) | blue
+        self._send_command_batch(params)
 
     @property
     def window_detection(self) -> bool | None:
@@ -915,6 +945,7 @@ class PyDreoHeater(PyDreoBaseDevice):
         self._winopenon = self.get_state_update_value(state, WINOPENON_KEY)
         self._rgbon = self.get_state_update_value(state, RGBON_KEY)
         self._rgbbri = self.get_state_update_value(state, RGB_BRI)
+        self._rgbcolor = self.get_state_update_value(state, RGB_COLOR)
         self._mcu_firmware_version = self.get_state_update_value(state, MCU_FIRMWARE_VERSION_KEY)
         self._mcu_hardware_model = self.get_state_update_value(state, MCU_HARDWARE_MODEL_KEY)
         self._fixed_conf = self.get_state_update_value(state, FIXEDCONF_KEY)
@@ -1053,6 +1084,10 @@ class PyDreoHeater(PyDreoBaseDevice):
         val_rgbbri = self.get_server_update_key_value(message, RGB_BRI)
         if isinstance(val_rgbbri, int):
             self._rgbbri = val_rgbbri
+
+        val_rgbcolor = self.get_server_update_key_value(message, RGB_COLOR)
+        if isinstance(val_rgbcolor, int):
+            self._rgbcolor = val_rgbcolor
 
         val_winopenon = self.get_server_update_key_value(message, WINOPENON_KEY)
         if isinstance(val_winopenon, bool):
