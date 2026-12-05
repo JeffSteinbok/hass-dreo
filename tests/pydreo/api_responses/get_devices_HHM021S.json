@@ -1,0 +1,26 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 100,
+    "totalNum": 1,
+    "totalPage": 1,
+    "familyRooms": null,
+    "list": [
+      {
+        "brand": "Dreo",
+        "model": "DR-HHM021S",
+        "productName": "Humidifier",
+        "deviceName": "Humidifier",
+        "shared": false,
+        "series": null,
+        "seriesName": "311S (2nd. Gen.)",
+        "controlsConf": {},
+        "deviceId": "1020000000000000001",
+        "sn": "HHM021S_1",
+        "productId": "**REDACTED**"
+      }
+    ]
+  }
+}

@@ -106,8 +106,9 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         self._filteron = None
         self._suspend = None
         self._warm_mist = None
+        self._ambient_light_on_key = device_definition.ambient_light_on_key or AMBIENT_SWITCH_KEY
         # Newer firmware uses atm* keys instead of rgb* keys for the ambient light ring.
-        self._atm_on = None       # ambient_switch (bool): on/off
+        self._atm_on = None       # Boolean on/off, normally ambient_switch
         self._atm_mode = None     # atmmode (str): mode name e.g. "Breath", "Circle"
         self._atm_color = None    # atmcolor (int): 24-bit packed RGB
         self._atm_brightness = None  # atmbri (int): brightness level
@@ -398,8 +399,8 @@ class PyDreoHumidifier(PyDreoBaseDevice):
     def ambient_light(self) -> bool | None:
         """Return ambient light on/off state.
 
-        For newer firmware (atm* keys) uses ``ambient_switch``; falls back to
-        the legacy ``rgblevel`` for older firmware.
+        Uses the model's boolean light state if available, or the legacy
+        ``rgblevel`` for older firmware.
         """
         if self._atm_on is not None:
             return self._atm_on
@@ -411,16 +412,11 @@ class PyDreoHumidifier(PyDreoBaseDevice):
     def ambient_light(self, value: bool) -> None:
         """Set ambient light on/off.
 
-        For newer firmware sends ``ambient_switch``; for older firmware sends
-        ``rgblevel`` (2=on, 0=off).
+        Uses the model's boolean light command or ``rgblevel`` (2=on, 0=off).
         """
         _LOGGER.debug("ambient_light: ambient_light.setter(%s) --> %s", self.name, value)
-        if self._atm_on is not None:
-            if self._atm_on == value:
-                _LOGGER.debug("ambient_light: value already %s, skipping command", value)
-                return
-            self._atm_on = value  # optimistic update
-            self._send_command(AMBIENT_SWITCH_KEY, value)
+        if self._atm_on is not None or self.device_definition.ambient_light_on_key is not None:
+            self.atm_on = value
         else:
             desired = 2 if value else 0
             if self._rgblevel == desired:
@@ -431,18 +427,18 @@ class PyDreoHumidifier(PyDreoBaseDevice):
 
     @property
     def atm_on(self) -> bool | None:
-        """Return ambient light on/off state for newer firmware (ambient_switch key)."""
+        """Return the ambient ring's boolean on/off state."""
         return self._atm_on
 
     @atm_on.setter
     def atm_on(self, value: bool) -> None:
-        """Set ambient light on/off using the ambient_switch key (newer firmware)."""
+        """Set ambient light on/off using the model's boolean command key."""
         _LOGGER.debug("atm_on: atm_on.setter(%s) --> %s", self.name, value)
         if self._atm_on == value:
             _LOGGER.debug("atm_on: value already %s, skipping command", value)
             return
         self._atm_on = value  # optimistic update
-        self._send_command(AMBIENT_SWITCH_KEY, value)
+        self._send_command(self._ambient_light_on_key, value)
 
     @property
     def atm_mode(self) -> str | None:
@@ -625,8 +621,8 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         self._filteron = self.get_state_update_value(state, FILTERON_KEY)
         self._suspend = self.get_state_update_value(state, SUSPEND_KEY)
         self._warm_mist = self.get_state_update_value(state, HOTFOGON_KEY)
-        # Newer firmware ambient light (atm* keys).
-        self._atm_on = self.get_state_update_value(state, AMBIENT_SWITCH_KEY)
+        # Boolean ambient light and optional atm* settings.
+        self._atm_on = self.get_state_update_value(state, self._ambient_light_on_key)
         self._atm_mode = self.get_state_update_value(state, ATMMODE_KEY)
         self._atm_color = self.get_state_update_value(state, ATMCOLOR_KEY)
         self._atm_brightness = self.get_state_update_value(state, ATMBRI_KEY)
@@ -737,8 +733,8 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         if isinstance(val_warm_mist, bool):
             self._warm_mist = val_warm_mist
 
-        # Newer firmware ambient light keys (atm* / ambient_switch).
-        val_atm_on = self.get_server_update_key_value(message, AMBIENT_SWITCH_KEY)
+        # Boolean ambient light and optional atm* settings.
+        val_atm_on = self.get_server_update_key_value(message, self._ambient_light_on_key)
         if isinstance(val_atm_on, bool):
             self._atm_on = val_atm_on
 

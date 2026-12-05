@@ -26,6 +26,7 @@ from .constant import (
     DreoACFanMode,
     POWERON_KEY,
     RGB_MODE_RANGE,
+    RGBON_KEY,
     FIXEDCONF_SETTLE_SECONDS_KEY,
 )
 
@@ -84,6 +85,9 @@ class DreoDeviceDetails:
     """Valid rgblevel values for the ambient light ring. None = not set (use default).
     Examples: (0, 2) = off/full only, (0, 1, 2) = off/low/full."""
 
+    ambient_light_on_key: str | None
+    """Override the humidifier's boolean ambient light state and command key."""
+
     filter_life_percent: bool
     """True if the "lifetime" state key is the remaining filter life in percent. Opt-in per
     model: other models report it in other units (e.g. hours on the DR-HAP002S/HAP003S)."""
@@ -124,6 +128,7 @@ class DreoDeviceDetails:
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
         sensor_light_themes: tuple | None = None,
+        ambient_light_on_key: str | None = None,
     ):
         if device_type is None:
             raise ValueError("device_type is required")
@@ -140,6 +145,7 @@ class DreoDeviceDetails:
         self.cooking_range = cooking_range
         self.override_fn = override_fn
         self.ambient_light_levels = ambient_light_levels
+        self.ambient_light_on_key = ambient_light_on_key
         self.filter_life_percent = filter_life_percent
         self.supports_rgbic_effect_api = supports_rgbic_effect_api
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
@@ -786,6 +792,10 @@ SUPPORTED_DEVICES = {
             ("auto", 1),
             ("sleep", 2),
         ],
+    ),
+    "DR-HHM021S": DreoDeviceDetails(
+        device_type=DreoDeviceType.HUMIDIFIER,
+        ambient_light_on_key=RGBON_KEY,
     ),
     # Dehumidifiers
     "DR-HDH001S": DreoDeviceDetails(device_type=DreoDeviceType.DEHUMIDIFIER, device_ranges={HUMIDITY_RANGE: (30, 85), SPEED_RANGE: (1, 3)}),
