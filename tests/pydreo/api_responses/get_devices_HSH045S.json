@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "list": [
+      {
+        "brand": "Dreo",
+        "model": "DR-HSH045S",
+        "productName": "Heater",
+        "series": null,
+        "seriesName": "315S",
+        "controlsConf": {},
+        "deviceId": "100045",
+        "sn": "HSH045S_1",
+        "deviceName": "315S Test Heater"
+      }
+    ]
+  }
+}

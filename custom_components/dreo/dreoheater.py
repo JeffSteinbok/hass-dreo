@@ -407,6 +407,9 @@ class DreoHeaterHA(DreoBaseDeviceHA, NativeClimateTemperatureCompat, ClimateEnti
             # Don't send mode="off" - "off" is not a real device mode and sending it
             # can introduce state-sync issues when the device powers back on.
             self._attr_hvac_mode = HVACMode.OFF
+        elif hvac_mode == HVACMode.HEAT and self.device.device_definition.use_eco_for_heat:
+            self.device.turn_on_in_eco()
+            self._attr_hvac_mode = HVACMode.HEAT
         else:
             # Map HVAC mode to Dreo mode
             self.device.poweron = True

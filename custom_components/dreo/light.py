@@ -14,6 +14,7 @@ from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.pydreoceilingfan import PyDreoCeilingFan
 from .pydreo.pydreoairpurifier import PyDreoAirPurifier
+from .pydreo.pydreoheater import PyDreoHeater
 from .pydreo.constant import DreoDeviceType  # pylint: disable=C0415
 from .dreobasedevice import DreoBaseDeviceHA
 
@@ -82,7 +83,9 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoLightHA]:
 
         # Check if device has an ambient light ring (humidifiers, evaporative coolers, some heaters).
         # Older firmware exposes rgblevel; newer firmware exposes atm_on (ambient_switch key).
-        if pydreo_device.is_feature_supported("rgblevel") or pydreo_device.is_feature_supported("atm_on"):
+        if isinstance(pydreo_device, PyDreoHeater) and pydreo_device.rgblevel is not None and pydreo_device.rgbcolor is not None:
+            light_ha_collection.append(DreoHeaterRGBLightHA(pydreo_device))
+        elif pydreo_device.is_feature_supported("rgblevel") or pydreo_device.is_feature_supported("atm_on"):
             _LOGGER.debug("get_entries: Adding Ambient Light for %s", pydreo_device.name)
             light_ha_collection.append(DreoHumidifierLightHA(pydreo_device))
 
@@ -848,3 +851,17 @@ class DreoHumidifierLightHA(DreoBaseDeviceHA, LightEntity):  # pylint: disable=a
             self.device.atm_on = False
         else:
             self.device.rgblevel = 0
+
+
+class DreoHeaterRGBLightHA(DreoHumidifierLightHA):
+    """Ambient RGB light with separate power, brightness, and color on a Dreo heater."""
+
+    def turn_on(self, **kwargs: Any) -> None:
+        """Turn on the light, retaining its level and mode unless explicitly changed."""
+        brightness = kwargs.get(ATTR_BRIGHTNESS)
+        level = max(1, math.ceil(brightness * max(self._levels) / 255)) if brightness is not None else None
+        self.device.set_rgb_ambient_light(True, level, kwargs.get(ATTR_RGB_COLOR))
+
+    def turn_off(self, **kwargs: Any) -> None:
+        """Turn off only the ambient light."""
+        self.device.set_rgb_ambient_light(False)

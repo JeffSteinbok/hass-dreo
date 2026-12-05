@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 import pytest
 from custom_components.dreo import binary_sensor
+from custom_components.dreo import climate
 from custom_components.dreo import dreoheater
 from custom_components.dreo import light
 from custom_components.dreo import sensor
@@ -15,7 +16,7 @@ from custom_components.dreo import switch
 from custom_components.dreo import select
 
 from homeassistant.components.climate import ATTR_TEMPERATURE, PRESET_ECO, PRESET_NONE, SWING_OFF, ClimateEntityFeature, HVACMode
-from homeassistant.components.light import ATTR_BRIGHTNESS, ColorMode
+from homeassistant.components.light import ATTR_BRIGHTNESS, ATTR_RGB_COLOR, ColorMode
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EntityCategory, UnitOfTemperature
@@ -910,6 +911,110 @@ class TestDreoHeater(IntegrationTestBase):
             expected_hvac, expected_preset = expected.get(mode_before, (HVACMode.HEAT, f"h{level_before}"))
             assert heater_ha.hvac_mode == expected_hvac
             assert heater_ha.preset_mode == expected_preset
+
+    def test_HSH045S(self):  # pylint: disable=invalid-name
+        """Discover the 315S and exercise its climate entity with a mocked transport."""
+        self.get_devices_file_name = "get_devices_HSH045S.json"
+        with patch(PATCH_SEND_COMMAND) as send_command:
+            self.pydreo_manager.load_devices()
+            (device,) = self.pydreo_manager.devices
+            (heater,) = climate.get_entries([device])
+            assert device.model == "DR-HSH045S"
+            assert device.series_name == "315S"
+            assert heater.temperature_unit == UnitOfTemperature.FAHRENHEIT
+            assert heater.hvac_mode == HVACMode.HEAT
+            assert set(heater.hvac_modes) == {HVACMode.OFF, HVACMode.HEAT, HVACMode.FAN_ONLY}
+            assert heater.preset_mode == PRESET_ECO
+            assert set(heater.preset_modes) == {PRESET_ECO, "h1", "h2", "h3"}
+            assert heater.native_current_temperature == heater.native_target_temperature == 67
+            assert (heater.min_temp, heater.max_temp) == (41, 95)
+            assert heater.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
+            assert not heater.supported_features & ClimateEntityFeature.SWING_MODE
+
+            heating = self.get_entity_by_key(binary_sensor.get_entries([device]), "heating")
+            assert heating.is_on is False
+            assert self.get_entity_by_key(switch.get_entries([device]), "PTC") is None
+            send_command.assert_not_called()
+
+            with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+                heater.set_temperature(**{ATTR_TEMPERATURE: 68})
+                send_command.assert_called_once_with(device, {ECOLEVEL_KEY: 68})
+                device.handle_server_update({REPORTED_KEY: {ECOLEVEL_KEY: 68, PTCON_KEY: True}})
+                assert heater.native_target_temperature == 68
+                assert heating.is_on is True
+
+                send_command.reset_mock()
+                heater.set_hvac_mode(HVACMode.OFF)
+                send_command.assert_called_once_with(device, {POWERON_KEY: False})
+                device.handle_server_update_base({REPORTED_KEY: {POWERON_KEY: False, PTCON_KEY: False}})
+                assert heater.hvac_mode == HVACMode.OFF
+                assert heating.is_on is False
+
+    def test_HSH045S_ambient_light(self):  # pylint: disable=invalid-name
+        """Read and change 315S ambient RGB independently of heater power and HVAC mode."""
+        self.get_devices_file_name = "get_devices_HSH045S.json"
+        self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        (ambient,) = light.get_entries([device])
+        assert ambient.translation_key == "ambient_light"
+        assert ambient.supported_color_modes == {ColorMode.RGB}
+        assert ambient.is_on is True
+        assert ambient.brightness == 255
+        assert ambient.rgb_color == (0, 119, 255)
+
+        with patch(PATCH_SEND_COMMAND) as send_command:
+            ambient.turn_off()
+            send_command.assert_called_once_with(device, {RGBON_KEY: False})
+            device.handle_server_update({REPORTED_KEY: {RGBON_KEY: False}})
+            assert ambient.is_on is False
+
+            send_command.reset_mock()
+            ambient.turn_on()
+            send_command.assert_called_once_with(device, {RGBON_KEY: True})
+
+            send_command.reset_mock()
+            ambient.turn_on(**{ATTR_BRIGHTNESS: 100, ATTR_RGB_COLOR: (255, 0, 0)})
+            expected = {RGBON_KEY: True, RGB_BRI: 2, "rgbmode": 4, "rgbcolor": 0xFF0000}
+            send_command.assert_called_once_with(device, expected)
+            device.handle_server_update({REPORTED_KEY: expected})
+            assert ambient.is_on is True
+            assert ambient.brightness == 170
+            assert ambient.rgb_color == (255, 0, 0)
+
+            send_command.reset_mock()
+            ambient.turn_on(**{ATTR_RGB_COLOR: (0, 255, 0)})
+            send_command.assert_called_once_with(device, {RGBON_KEY: True, "rgbmode": 4, "rgbcolor": 0x00FF00})
+
+    @pytest.mark.parametrize("previous_mode", ["hotair", "coolair", "eco"])
+    def test_HSH045S_heat_selects_eco(self, previous_mode):  # pylint: disable=invalid-name
+        """Selecting Heat resumes the 315S in ECO, including after Power Heat or Fan Only."""
+        self.get_devices_file_name = "get_devices_HSH045S.json"
+        self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        (heater,) = climate.get_entries([device])
+        device.handle_server_update_base({REPORTED_KEY: {POWERON_KEY: False, MODE_KEY: previous_mode}})
+        assert heater.hvac_mode == HVACMode.OFF
+
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE), patch(PATCH_SEND_COMMAND) as send_command:
+            heater.set_hvac_mode(HVACMode.HEAT)
+            heat_command = {POWERON_KEY: True}
+            if previous_mode != "eco":
+                heat_command[MODE_KEY] = "eco"
+            send_command.assert_called_once_with(device, heat_command)
+
+            device.handle_server_update_base({REPORTED_KEY: {MODE_KEY: "eco", POWERON_KEY: True}})
+            assert heater.preset_mode == PRESET_ECO
+
+            send_command.reset_mock()
+            heater.set_temperature(**{ATTR_TEMPERATURE: 68})
+            send_command.assert_called_once_with(device, {ECOLEVEL_KEY: 68})
+            device.handle_server_update({REPORTED_KEY: {ECOLEVEL_KEY: 68}})
+            assert heater.native_target_temperature == 68
+
+            send_command.reset_mock()
+            heater.set_preset_mode("h1")
+            send_command.assert_any_call(device, {MODE_KEY: "hotair"})
+            send_command.assert_any_call(device, {HTALEVEL_KEY: 1})
 
     def test_HSH041S(self):  # pylint: disable=invalid-name
         """Load DR-HSH041S (711S) convection heater and test HA entities (issue #928)."""

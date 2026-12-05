@@ -183,6 +183,8 @@ class DreoHeaterDeviceDetails(DreoDeviceDetails):
         ambient_light_levels: tuple | None = None,
         axis_oscillation: bool = False,
         uses_integer_mode: bool = False,
+        use_eco_for_heat: bool = False,
+        has_ambient_light_color: bool = False,
     ):
         # Set default ranges if not provided
         if device_ranges is None:
@@ -213,6 +215,8 @@ class DreoHeaterDeviceDetails(DreoDeviceDetails):
         # and angle selects, and the climate swing modes are off/horizontal/vertical/both.
         self.axis_oscillation = axis_oscillation
         self.uses_integer_mode = uses_integer_mode
+        self.use_eco_for_heat = use_eco_for_heat
+        self.has_ambient_light_color = has_ambient_light_color
         if self.modes is None:
             self.modes = [
                 DreoHeaterMode.COOLAIR,
@@ -690,6 +694,14 @@ SUPPORTED_DEVICES = {
     # DR-HSH041S (Convection Heater 711S) reports an empty controlsConf; its state keys match the
     # HSH011S (heat levels, ECO target in °F, PTC, window-open detection), so the defaults apply (issue #928).
     "DR-HSH041S": DreoHeaterDeviceDetails(),
+    # DR-HSH045S (315S) reports empty controlsConf. Its manual confirms the default heat
+    # levels and ECO range. In ECO at its setpoint, poweron stays true while ptcon is false.
+    "DR-HSH045S": DreoHeaterDeviceDetails(
+        ptc_read_only=True,
+        use_eco_for_heat=True,
+        ambient_light_levels=(0, 1, 2, 3),
+        has_ambient_light_color=True,
+    ),
     # Are these even used?  They don't show up as model numbers.  Should they be a DR prefix?
     # "WH714S" is the series name the Dreo app gives the DR-HSH034S, so it shares that definition.
     "WH714S": DreoHeaterDeviceDetails(
