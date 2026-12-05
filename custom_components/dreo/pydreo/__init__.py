@@ -49,9 +49,12 @@ def _normalize_catalog_language(language: str | None) -> str:
     return language.split("-", maxsplit=1)[0].lower()
 
 
-def _rgbic_catalog_has_effects(catalog: dict) -> bool:
-    """Return whether a DREO catalog contains selectable basic or scene effects."""
-    for key, effect_type in (("basicEffects", 0), ("sceneEffects", 3)):
+def _rgbic_catalog_has_effects(catalog: dict, *, include_remote: bool = False) -> bool:
+    """Return whether a DREO catalog contains selectable effects."""
+    sections = [("basicEffects", 0), ("sceneEffects", 3)]
+    if include_remote:
+        sections.append(("remoteEffects", 2))
+    for key, effect_type in sections:
         effects = catalog.get(key)
         if not isinstance(effects, list):
             continue
@@ -531,13 +534,21 @@ class PyDreo:  # pylint: disable=function-redefined
                 return response["data"]
             return None
 
+        include_remote = isinstance(device, PyDreoAirCirculator)
         catalog = _request(language)
+        if include_remote and _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug(
+                "RGBIC effect catalog for %s status=%s response=%s",
+                device.name,
+                status_code,
+                Helpers.api_log_json(response).replace(device.serial_number, "##_REDACTED_##"),
+            )
         # Unknown catalog languages already receive English from Dreo. Retry only
         # after a successful API response that contains no usable effects.
-        if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+        if catalog is not None and not _rgbic_catalog_has_effects(catalog, include_remote=include_remote):
             if language != "en":
                 catalog = _request("en")
-                if catalog is not None and not _rgbic_catalog_has_effects(catalog):
+                if catalog is not None and not _rgbic_catalog_has_effects(catalog, include_remote=include_remote):
                     catalog = None
             else:
                 catalog = None
@@ -546,7 +557,7 @@ class PyDreo:  # pylint: disable=function-redefined
                 "get_rgbic_effect_catalog: no usable catalog for %s status=%s response=%s",
                 device.name,
                 status_code,
-                Helpers.redactor(json.dumps(response)),
+                Helpers.api_log_json(response),
             )
             return None
         return catalog
@@ -561,6 +572,8 @@ class PyDreo:  # pylint: disable=function-redefined
         current_selected: str | None = None,
     ) -> dict | None:
         """Build one ``/api/device/rgb-effect/edit/batch`` item from a catalog entry."""
+        if effect.get("effectType") == 2:
+            return None
         layouts = json.loads(json.dumps(effect.get("layouts") or []))
         if current_selected is not None:
             for layout in layouts:
@@ -605,7 +618,7 @@ class PyDreo:  # pylint: disable=function-redefined
             )
             return None
 
-        entry = {
+        return {
             "applyToDevice": True,
             "devicesn": device.serial_number,
             "effectType": effect.get("effectType", 0),
@@ -617,9 +630,6 @@ class PyDreo:  # pylint: disable=function-redefined
                 "layouts": layouts,
             }],
         }
-        if effect.get("subRemoteEffect") is not None:
-            entry["subRemoteEffect"] = effect.get("subRemoteEffect")
-        return entry
 
     def _post_rgbic_edit_batch(self, device: PyDreoBaseDevice, payload: list) -> bool:
         """POST a prepared edit/batch payload using the existing authenticated client."""
@@ -650,7 +660,7 @@ class PyDreo:  # pylint: disable=function-redefined
             return False
 
         effect = next(
-            (item for item in (catalog.get("basicEffects") or []) if item.get("name") == effect_name),
+            (item for item in (catalog.get("basicEffects") or []) if isinstance(item, dict) and item.get("name") == effect_name),
             None,
         )
         if effect is None:
@@ -729,16 +739,14 @@ class PyDreo:  # pylint: disable=function-redefined
             (
                 item
                 for item in (catalog.get("sceneEffects") or [])
-                if item.get("name") == effect_name and item.get("effectType") == 3
+                if isinstance(item, dict)
+                and item.get("name") == effect_name
+                and item.get("effectType") == 3
             ),
             None,
         )
         if effect is None:
-            _LOGGER.warning(
-                "set_rgbic_scene_effect: scene %s not found for %s",
-                effect_name,
-                device.name,
-            )
+            _LOGGER.warning("RGBIC scene effect %s not found for %s", effect_name, device.name)
             return False
 
         entry = self._prepare_rgbic_edit_batch_entry(device, effect, effect_name=effect_name)
@@ -935,7 +943,8 @@ class PyDreo:  # pylint: disable=function-redefined
         self._transport.testonly_interrupt_transport()
 
     def _transport_consume_message(self, message):
-        _LOGGER.debug("_transport_consume_message: %s", message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("_transport_consume_message: %s", Helpers.api_log_json(message))
 
         message_device_sn = message.get("devicesn")
         message_method = message.get("method")
@@ -960,12 +969,7 @@ class PyDreo:  # pylint: disable=function-redefined
             device = self._device_list_by_sn[message_device_sn]
             device.handle_server_update_base(message)
         else:
-            # Message is to an unknown device, log it out just in case...
-            _LOGGER.debug(
-                "_transport_consume_message: Received message for unknown or unsupported device. SN: %s",
-                message_device_sn,
-            )
-            _LOGGER.debug("_transport_consume_message: Message: %s", message)
+            _LOGGER.debug("_transport_consume_message: Received message for unknown or unsupported device")
 
     def send_command(self, device: PyDreoBaseDevice, params) -> None:
         """Send a command to Dreo servers via the WebSocket."""
@@ -985,8 +989,8 @@ class PyDreo:  # pylint: disable=function-redefined
 
             if attempt > 0:
                 _LOGGER.info("send_command: Retry %d for %s: %s", attempt, device.name, params)
-            else:
-                _LOGGER.debug("send_command: %s", content)
+            elif _LOGGER.isEnabledFor(logging.DEBUG):
+                _LOGGER.debug("send_command: %s", Helpers.api_log_json(full_params))
 
             self._reserve_command_slot(device.serial_number, params)
 
@@ -1012,16 +1016,16 @@ class PyDreo:  # pylint: disable=function-redefined
 
     def _reserve_command_slot(self, device_sn: str, params: dict) -> None:
         """Wait until no other command is in-flight, then reserve slot."""
-        _LOGGER.debug("_reserve_command_slot: Waiting for slot, pending=%s", self._pending_command_device)
+        _LOGGER.debug("_reserve_command_slot: Waiting for slot")
         with self._command_condition:
             while self._pending_command_device is not None:
-                _LOGGER.debug("_reserve_command_slot: Slot busy (pending=%s), waiting...", self._pending_command_device)
+                _LOGGER.debug("_reserve_command_slot: Slot busy, waiting...")
                 self._command_condition.wait()
             self._pending_command_device = device_sn
             self._pending_command_params = params
             self._ack_received = False
             self._command_rejection = None
-            _LOGGER.debug("_reserve_command_slot: Acquired slot for %s with params %s", device_sn, params)
+            _LOGGER.debug("_reserve_command_slot: Acquired slot")
 
     def _release_command_slot(self) -> None:
         """Release command slot after error."""
@@ -1059,16 +1063,16 @@ class PyDreo:  # pylint: disable=function-redefined
         """
         if device_sn is None or method not in _ACK_METHOD_NAMES:
             return
-        _LOGGER.debug("_handle_command_ack: Got %s for %s, pending=%s, reported=%s", method, device_sn, self._pending_command_device, reported)
         with self._command_condition:
             if self._pending_command_device != device_sn:
-                _LOGGER.debug("_handle_command_ack: Ignoring, pending device is %s", self._pending_command_device)
+                _LOGGER.debug("_handle_command_ack: Ignoring %s for a device without a pending command", method)
                 return
             # Accept any control-reply/control-report for the correct device as an ACK.
             # A reply carrying error_code is still an answer (stop waiting), but a rejection.
             if isinstance(reported, dict) and "error_code" in reported:
                 self._command_rejection = (reported.get("error_code"), reported.get("error_msg"))
-            _LOGGER.debug("_handle_command_ack: Signaling ack for %s, reported=%s", device_sn, reported)
+            if _LOGGER.isEnabledFor(logging.DEBUG):
+                _LOGGER.debug("_handle_command_ack: Signaling ack for %s, reported=%s", method, Helpers.api_log_json(reported))
             self._ack_received = True
             self._command_condition.notify_all()
 
