@@ -632,7 +632,8 @@ class PyDreoHumidifier(PyDreoBaseDevice):
 
     def handle_server_update(self, message):
         """Process a websocket update"""
-        _LOGGER.debug("handle_server_update: handle_server_update(%s): %s", self.name, message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("handle_server_update: %s received %s", self.name, Helpers.api_log_json(message))
 
         val_poweron = self.get_server_update_key_value(message, POWERON_KEY)
         if isinstance(val_poweron, bool):

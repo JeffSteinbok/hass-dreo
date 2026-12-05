@@ -5,6 +5,7 @@ import logging
 import pytest
 from unittest.mock import patch, MagicMock
 
+from . import call_json
 from .imports import *  # pylint: disable=W0401,W0614
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
@@ -411,6 +412,53 @@ class TestPyDreoTransportConsumeMessage:
 
         assert "unknown or unsupported device" in caplog.text
         assert message["devicesn"] not in caplog.text
+
+
+class TestPyDreoDeviceReportLogs(TestBase):
+    """Exercise WebSocket logs through real device handlers."""
+
+    @pytest.mark.parametrize("model", ["HSH009S", "HPF008S"])
+    def test_device_report_logs_mask_identifiers(self, model, caplog):
+        """Route a report to the heater or X3 without logging its identifiers."""
+        self.get_devices_file_name = f"get_devices_{model}.json"
+        load_response = call_json.get_response_from_file
+
+        def load_fixture(filename):
+            if filename == "get_device_state_HPF008S_1.json":
+                filename = "get_device_state_HPF008S_X3.json"
+            return load_response(filename)
+
+        with patch.object(call_json, "get_response_from_file", side_effect=load_fixture):
+            self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        if model == "HPF008S":
+            assert device.is_feature_supported("rgbic_effect_api")
+
+        connected = not device.connected
+        report = {
+            "method": "report",
+            "devicesn": device.serial_number,
+            "reported": {
+                "connected": connected,
+                "module_hardware_mac": "00:11:22:33:44:55",
+                "wifi_ssid": "private-network",
+            },
+        }
+        caplog.clear()
+        with caplog.at_level(logging.DEBUG):
+            self.pydreo_manager._transport_consume_message(report)
+
+        assert device.connected is connected
+        assert report["devicesn"] == device.serial_number
+        assert report["reported"]["wifi_ssid"] == "private-network"
+        assert "_transport_consume_message:" in caplog.text
+        assert "handle_server_update_base:" in caplog.text
+        if model == "HSH009S":
+            assert "handle_server_update:" in caplog.text
+        assert "##_REDACTED_##" in caplog.text
+        assert device.serial_number not in caplog.text
+        assert "00:11:22:33:44:55" not in caplog.text
+        assert "private-network" not in caplog.text
 
 
 class TestPyDreoHandleCommandAck:

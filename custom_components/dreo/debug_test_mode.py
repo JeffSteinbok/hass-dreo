@@ -6,6 +6,7 @@ import os
 import glob
 
 from .const import DEBUG_TEST_MODE_DIRECTORY_NAME, DEBUG_TEST_MODE_DEVICES_FILE_NAME
+from .pydreo.helpers import Helpers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -21,7 +22,8 @@ def get_debug_test_mode_payload(base_dir: str) -> dict:
         _LOGGER.error("DEBUG_TEST_MODE: Failed to load devices payload from file.")
         return None
     debug_test_mode_payload["get_devices"] = get_devices_payload
-    _LOGGER.debug("DEBUG_TEST_MODE: GetDevices Payload: %s", get_devices_payload)
+    if _LOGGER.isEnabledFor(logging.DEBUG):
+        _LOGGER.debug("DEBUG_TEST_MODE: GetDevices Payload: %s", Helpers.api_log_json(get_devices_payload))
 
     # Iterate over all devices and verify uniqueness of serial number and device id
     seen_serial_numbers = set()
@@ -61,7 +63,8 @@ def get_debug_test_mode_payload(base_dir: str) -> dict:
             _LOGGER.error("DEBUG_TEST_MODE: Failed to load device state for serial number %s", serial_number)
             continue
 
-        _LOGGER.debug("get_debug_test_mode_payload: Loaded data for serial number %s: %s", serial_number, device_state)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("get_debug_test_mode_payload: Loaded device state: %s", Helpers.api_log_json(device_state))
         debug_test_mode_payload[serial_number] = device_state
 
         # Load all device setting files for this serial number
@@ -83,7 +86,7 @@ def get_debug_test_mode_payload(base_dir: str) -> dict:
                     # Store with key format: {serial_number}_{settingName}
                     setting_key = f"{serial_number}_{setting_name}"
                     debug_test_mode_payload[setting_key] = setting_data
-                    _LOGGER.debug("DEBUG_TEST_MODE: Loaded device setting %s for %s", setting_name, serial_number)
+                    _LOGGER.debug("DEBUG_TEST_MODE: Loaded device setting %s", setting_name)
                 else:
                     _LOGGER.error("DEBUG_TEST_MODE: Failed to load device setting file: %s", filename)
 
@@ -95,11 +98,9 @@ def load_test_file(base_dir, filename: str) -> dict:
 
     returned_data: dict = None
 
-    _LOGGER.debug("DEBUG_TEST_MODE: Attempting to load response from file: %s", filename)
     full_path = f"{base_dir}/{DEBUG_TEST_MODE_DIRECTORY_NAME}/{filename}"
     try:
         with open(full_path, "r", encoding="utf-8") as file:
-            _LOGGER.debug("DEBUG_TEST_MODE: Successfully loaded file: %s", full_path)
             returned_data = json.load(file)
     except FileNotFoundError:
         _LOGGER.error("DEBUG_TEST_MODE: File not found: %s", full_path)

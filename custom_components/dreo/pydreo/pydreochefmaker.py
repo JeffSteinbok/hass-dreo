@@ -7,6 +7,7 @@ from typing import Dict, TYPE_CHECKING
 from .constant import (
     POWERON_KEY,
 )
+from .helpers import Helpers
 from .models import DreoDeviceDetails
 
 from .pydreobasedevice import PyDreoBaseDevice
@@ -135,7 +136,8 @@ class PyDreoChefMaker(PyDreoBaseDevice):
 
     def handle_server_update(self, message):
         """Process a websocket update"""
-        _LOGGER.debug("handle_server_update: %s", message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("handle_server_update: %s", Helpers.api_log_json(message))
 
         val_poweron = self.get_server_update_key_value(message, POWERON_KEY)
         if isinstance(val_poweron, bool):

@@ -51,6 +51,7 @@ from .constant import (
 )
 
 from .pydreobasedevice import PyDreoBaseDevice
+from .helpers import Helpers
 from .models import DreoHeaterDeviceDetails, HEAT_RANGE, ECOLEVEL_RANGE, TEMPERATURE_OFFSET_RANGE, COOL_RANGE
 
 _LOGGER = logging.getLogger(__name__)
@@ -921,7 +922,8 @@ class PyDreoHeater(PyDreoBaseDevice):
 
     def handle_server_update(self, message):
         """Process a websocket update"""
-        _LOGGER.debug("handle_server_update: handle_server_update(%s): %s", self.name, message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("handle_server_update: %s received %s", self.name, Helpers.api_log_json(message))
 
         val_htalevel = self.get_server_update_key_value(message, HTALEVEL_KEY)
         if isinstance(val_htalevel, int):

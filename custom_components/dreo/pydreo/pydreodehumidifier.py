@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Dict
 from .constant import MODE_KEY, MUTEON_KEY, POWERON_KEY, HUMIDITY_KEY, WINDLEVEL_KEY, CHILDLOCKON_KEY, LIGHTON_KEY, SPEED_RANGE, TEMPERATURE_KEY, TemperatureUnit
 
 from .pydreobasedevice import PyDreoBaseDevice
+from .helpers import Helpers
 from .models import DreoDeviceDetails
 
 _LOGGER = logging.getLogger(__name__)
@@ -286,7 +287,8 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
 
     def handle_server_update(self, message):
         """Process a websocket update"""
-        _LOGGER.debug("handle_server_update: handle_server_update(%s): %s", self.name, message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("handle_server_update: %s received %s", self.name, Helpers.api_log_json(message))
 
         val_poweron = self.get_server_update_key_value(message, POWERON_KEY)
         if isinstance(val_poweron, bool):

@@ -97,7 +97,7 @@ class PyDreoBaseDevice:
 
     def __repr__(self):
         # Representation string of object.
-        return f"<{self.__class__.__name__}:{self._sn}:{self._name}>"
+        return f"<{self.__class__.__name__}:{self._name}>"
 
     def get_server_update_key_value(self, message: dict, key: str):
         """Helper method to get values from a WebSocket update in a safe way."""
@@ -148,7 +148,8 @@ class PyDreoBaseDevice:
 
     def handle_server_update_base(self, message):
         """Initial method called when we get a WebSocket message."""
-        _LOGGER.debug("handle_server_update_base: {%s}: got {%s} message **", self.name, message)
+        if _LOGGER.isEnabledFor(logging.DEBUG):
+            _LOGGER.debug("handle_server_update_base: %s received %s", self.name, Helpers.api_log_json(message))
 
         val_connected = self.get_server_update_key_value(message, CONNECTED_KEY)
         if isinstance(val_connected, bool):
