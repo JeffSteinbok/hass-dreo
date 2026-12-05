@@ -80,6 +80,7 @@ This document lists all Dreo device models that have been tested and confirmed t
   - Use the Dreo app to reset the cleaning counter.
 - DR-HHM014S (HM774S)
 - DR-HHM015S (HM755S)
+- DR-HHM021S (311S 2nd Gen) — ambient ring on/off
 
 ## Dehumidifiers(DR-HDH Series)
 

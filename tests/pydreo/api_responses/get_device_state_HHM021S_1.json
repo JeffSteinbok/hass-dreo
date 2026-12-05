@@ -1,0 +1,158 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "wifi_rssi": {
+        "state": -23,
+        "timestamp": 1796053356
+      },
+      "ledlevel": {
+        "state": 2,
+        "timestamp": 1796391245
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 1796178770
+      },
+      "rgbcycleseq": {
+        "state": "ff4d4d,ffb84d,fff34d,4dffa0,4de9ff,4dafff,d74dff",
+        "timestamp": 1796053356
+      },
+      "scheid": {
+        "state": 698472088,
+        "timestamp": 1796053356
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 1796053355
+        },
+        "timestamp": null
+      },
+      "rhoffset": {
+        "state": 0,
+        "timestamp": 1796053356
+      },
+      "scheon": {
+        "state": false,
+        "timestamp": 1796053356
+      },
+      "rgbbri": {
+        "state": 100,
+        "timestamp": 1796053356
+      },
+      "rhsleeplevel": {
+        "state": 51,
+        "timestamp": 1796133623
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1796053356
+      },
+      "mode": {
+        "state": 1,
+        "timestamp": 1796053356
+      },
+      "network_latency": {
+        "state": 49,
+        "timestamp": 1796053359
+      },
+      "rgbmode": {
+        "state": 4,
+        "timestamp": 1796412272
+      },
+      "module_hardware_model": {
+        "state": "X1",
+        "timestamp": 1796053356
+      },
+      "mcu_firmware_version": {
+        "state": "1.0.6",
+        "timestamp": 1796053356
+      },
+      "filteron": {
+        "state": false,
+        "timestamp": 1796053356
+      },
+      "rgbbreathspeed": {
+        "state": 6,
+        "timestamp": 1796053356
+      },
+      "rgbon": {
+        "state": true,
+        "timestamp": 1796408381
+      },
+      "rgbcyclespeed": {
+        "state": 3000,
+        "timestamp": 1796053356
+      },
+      "rhautolevel": {
+        "state": 47,
+        "timestamp": 1796053356
+      },
+      "muteon": {
+        "state": true,
+        "timestamp": 1796053356
+      },
+      "suspend": {
+        "state": true,
+        "timestamp": 1796179670
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B-HS/GL",
+        "timestamp": 1796053356
+      },
+      "module_firmware_version": {
+        "state": "1.0.7",
+        "timestamp": 1796053356
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1796053356
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1796053356
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 1796053355
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 0,
+        "timestamp": 1796053356
+      },
+      "rh": {
+        "state": 63,
+        "timestamp": 1796411071
+      },
+      "foglevel": {
+        "state": 1,
+        "timestamp": 1796088621
+      },
+      "rgbth": {
+        "state": "30,60",
+        "timestamp": 1796053356
+      },
+      "filtertime": {
+        "state": 100,
+        "timestamp": 1796053356
+      },
+      "worktime": {
+        "state": 5,
+        "timestamp": 1796409371
+      },
+      "rgbcolor": {
+        "state": 7012605,
+        "timestamp": 1796053356
+      }
+    },
+    "sn": "HHM021S_1",
+    "productId": "**REDACTED**",
+    "region": "us-east-2/emq",
+    "deviceInfo": null
+  }
+}
