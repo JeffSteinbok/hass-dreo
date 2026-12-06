@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Selecciona la región de la nube de Dreo para tu cuenta. La detección automática funciona para la mayoría de usuarios."
         }
+      },
+      "reauth_confirm": {
+        "title": "Introduce tu nueva contraseña de Dreo",
+        "data": {
+          "password": "Contraseña"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Error de autenticación."
+      "invalid_auth": "Error de autenticación.",
+      "cannot_connect": "No se ha podido conectar con Dreo."
     },
     "abort": {
-      "single_instance_allowed": "Solo se permite una instancia."
+      "single_instance_allowed": "Solo se permite una instancia.",
+      "reauth_successful": "Nueva autenticación completada."
     }
   },
   "options": {

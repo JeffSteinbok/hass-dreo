@@ -471,7 +471,10 @@ class PyDreo:  # pylint: disable=function-redefined
             return True
 
         if raise_on_rejection:
-            if isinstance(response, dict) and str(response.get("msg", "")).strip().casefold() == "invalid credentials":
+            if isinstance(response, dict) and (
+                response.get("code") in (100021, "100021")
+                or str(response.get("msg", "")).strip().casefold() == "invalid credentials"
+            ):
                 raise LoginRejected
             return False
 

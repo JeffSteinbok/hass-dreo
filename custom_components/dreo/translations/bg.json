@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Изберете облачния регион на Dreo за вашия акаунт. Автоматичното откриване работи за повечето потребители."
         }
+      },
+      "reauth_confirm": {
+        "title": "Въведете новата си парола за Dreo",
+        "data": {
+          "password": "Парола"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Неуспешно удостоверяване."
+      "invalid_auth": "Неуспешно удостоверяване.",
+      "cannot_connect": "Неуспешно свързване с Dreo."
     },
     "abort": {
-      "single_instance_allowed": "Разрешена е само една инстанция."
+      "single_instance_allowed": "Разрешена е само една инстанция.",
+      "reauth_successful": "Удостоверяването е успешно."
     }
   },
   "options": {
