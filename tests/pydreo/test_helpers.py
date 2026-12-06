@@ -306,6 +306,18 @@ class TestHelpers:
         assert response == {"code": 0}
         mock_get.assert_called_once()
 
+    @patch("custom_components.dreo.pydreo.helpers.requests.get")
+    def test_call_api_invalid_json_preserves_status(self, mock_get, caplog):
+        """An HTTP 200 HTML page fails without logging its contents."""
+        response = requests.Response()
+        response.status_code = 200
+        response._content = b"<html>private proxy error</html>"
+        mock_get.return_value = response
+
+        assert Helpers.call_api("https://api.test.com", "/path", "get", {}, {}) == (None, 200)
+        assert "Invalid JSON response" in caplog.text
+        assert "private proxy error" not in caplog.text
+
     @patch("custom_components.dreo.pydreo.helpers.requests.post")
     def test_call_api_post(self, mock_post):
         """Test call_api with POST method."""
