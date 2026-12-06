@@ -77,8 +77,8 @@ class TestDreoFlowHandler:
         assert result == "abort_result"
         flow.async_abort.assert_called_once_with(reason="single_instance_allowed")
 
-    def test_async_step_user_login_success(self):
-        """Test async_step_user with valid credentials creates entry with username title."""
+    def test_async_step_user_login_success_trims_username(self):
+        """Use the trimmed username for login, the entry title, and saved data."""
         flow = DreoFlowHandler()
         flow._async_current_entries = MagicMock(return_value=[])
         flow.async_create_entry = MagicMock(return_value="entry_result")
@@ -87,7 +87,8 @@ class TestDreoFlowHandler:
         mock_hass.async_add_executor_job = AsyncMock(return_value=True)
         flow.hass = mock_hass
 
-        user_input = {"username": "test@example.com", "password": "testpass123"}
+        password = " testpass123 "
+        user_input = {"username": " \tTest@example.com\n ", "password": password}
 
         with patch("custom_components.dreo.config_flow.PyDreo") as mock_pydreo:
             mock_manager = MagicMock()
@@ -96,19 +97,19 @@ class TestDreoFlowHandler:
             result = asyncio.run(flow.async_step_user(user_input=user_input))
 
         assert result == "entry_result"
-        assert flow._username == "test@example.com"
-        assert flow._password == "testpass123"
+        assert flow._username == "Test@example.com"
+        assert flow._password == password
 
         # Verify PyDreo was instantiated correctly
-        mock_pydreo.assert_called_once_with("test@example.com", "testpass123", region=None)
+        mock_pydreo.assert_called_once_with("Test@example.com", password, region=None)
 
         # Verify login was called
         mock_hass.async_add_executor_job.assert_called_once_with(mock_manager.login)
 
         # Verify entry was created
         flow.async_create_entry.assert_called_once_with(
-            title="test@example.com",
-            data={"username": "test@example.com", "password": "testpass123", "region": "auto"},
+            title="Test@example.com",
+            data={"username": "Test@example.com", "password": password, "region": "auto"},
         )
 
     def test_async_step_user_login_success_with_eu_region(self):
