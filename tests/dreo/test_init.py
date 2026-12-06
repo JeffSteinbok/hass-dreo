@@ -42,10 +42,12 @@ class TestInit:
         assert "model: DR-HAP010S" in services
         assert "serial_number" not in services
 
-    def test_rgbic_segment_service_validates_calls_and_unloads(self, tmp_path, caplog):
+    def test_rgbic_segment_service_validates_calls_and_unloads(self, tmp_path, caplog, monkeypatch):
         from homeassistant.core import HomeAssistant
         from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
         from homeassistant.config_entries import ConfigEntry, ConfigEntryState, SOURCE_USER
+        from homeassistant.helpers import frame
+        from homeassistant.loader import DATA_CUSTOM_COMPONENTS
         from types import MappingProxyType
         import custom_components.dreo as dreo_integration
         from custom_components.dreo import async_setup_entry
@@ -167,7 +169,11 @@ class TestInit:
             assert hass.services.has_service(DOMAIN, "set_rgbic_segments")
             integration = MagicMock()
             integration.domain = DOMAIN
+            integration.is_built_in = False
             integration.async_get_component = AsyncMock(return_value=dreo_integration)
+            # Recreate the bootstrap state HA uses to recognize custom integrations on unload.
+            hass.data[DATA_CUSTOM_COMPONENTS] = {DOMAIN: integration}
+            monkeypatch.setattr(frame._hass, "hass", hass)
             async with config_entry.setup_lock:
                 assert await config_entry.async_unload(hass, integration=integration)
             assert not hass.services.has_service(DOMAIN, "set_rgbic_segments")
