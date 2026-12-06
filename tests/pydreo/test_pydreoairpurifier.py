@@ -1380,8 +1380,8 @@ class TestPyDreoAirPurifier(TestBase):
         first_catalog.assert_not_called()
         second_catalog.assert_called_once_with()
         second_callbacks.assert_called_once_with()
-        assert f"RGBIC state refresh failed for {first_device.name}" in caplog.text
-        assert "simulated first-device recovery failure" in caplog.text
+        assert f"State refresh failed for {first_device.name} (RuntimeError)" in caplog.text
+        assert "simulated first-device recovery failure" not in caplog.text
 
     @pytest.mark.parametrize(
         ("state_applied", "catalog_applied", "should_notify"),
@@ -1419,17 +1419,6 @@ class TestPyDreoAirPurifier(TestBase):
         )
         fetch_catalog.assert_called_once_with()
         assert callbacks.call_count == int(should_notify)
-
-    def test_non_rgbic_purifier_reconnect_does_not_schedule_rgbic_recovery(self):
-        """Purifiers without RGBIC mode lighting do not trigger extra recovery calls."""
-        self.get_devices_file_name = "get_devices_HAP009S.json"
-        self.pydreo_manager.load_devices()
-        scheduler = MagicMock()
-        self.pydreo_manager.set_schedule_call_later(scheduler)
-
-        self.pydreo_manager._transport_reconnected()
-
-        scheduler.assert_not_called()
 
     def test_pending_reconnect_recovery_is_ignored_after_unload(self):
         """A queued recovery becomes inert once transport teardown advances its generation."""

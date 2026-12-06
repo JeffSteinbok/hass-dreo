@@ -152,6 +152,7 @@ class PyDreo:  # pylint: disable=function-redefined
         )
         self._transport_reconnect_generation = 0
         self._transport_reconnect_lock = threading.Lock()
+        self._device_report_generations: dict[str, int] = {}
 
         if region in (DREO_AUTH_REGION_NA, DREO_AUTH_REGION_EU):
             self.auth_region = region
@@ -360,46 +361,43 @@ class PyDreo:  # pylint: disable=function-redefined
         *,
         expected_transport_reconnect_generation: int | None = None,
     ) -> bool:
-        """Load device state from API. This is called once upon initialization for each supported device."""
+        """Load a REST state snapshot at initialization or after reconnect."""
         _LOGGER.debug("load_device_state: %s, enabled: %s", device.name, self.enabled)
         if not self.enabled:
             return False
 
+        serial_number = device.serial_number
+        with self._transport_reconnect_lock:
+            report_generation = self._device_report_generations.get(serial_number, 0)
+
         self.in_process = True
-        proc_return = False
-
-        response = None
-
-        if self.debug_test_mode:
-            _LOGGER.debug("load_device_state: Debug Test Mode is enabled.  Using test payload.")
-            response = self.debug_test_mode_payload.get(device.serial_number, None)
-        else:
-            response, _ = self.call_dreo_api(DREO_API_DEVICESTATE, {DEVICESN_KEY: device.serial_number})
-
-        # stash the raw return value from the devicestate api call
-        device.raw_state = response
-
-        if response and Helpers.code_check(response):
-            if DATA_KEY in response and MIXED_KEY in response[DATA_KEY]:
-                device_state = response[DATA_KEY][MIXED_KEY]
-                if expected_transport_reconnect_generation is None:
-                    device.update_state(device_state)
-                    proc_return = True
-                else:
-                    with self._transport_reconnect_lock:
-                        if expected_transport_reconnect_generation == self._transport_reconnect_generation:
-                            device.update_state(device_state)
-                            proc_return = True
-                        else:
-                            _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshot for %s", device.name)
+        try:
+            if self.debug_test_mode:
+                _LOGGER.debug("load_device_state: Debug Test Mode is enabled.  Using test payload.")
+                response = self.debug_test_mode_payload.get(serial_number)
             else:
-                _LOGGER.error("load_device_state: Mixed state in response not found: %s", device.name)
-        else:
-            _LOGGER.error("load_device_state: Error retrieving device state: %s", device.name)
+                response, _ = self.call_dreo_api(DREO_API_DEVICESTATE, {DEVICESN_KEY: serial_number})
 
-        self.in_process = False
+            with self._transport_reconnect_lock:
+                if expected_transport_reconnect_generation is not None and (
+                    expected_transport_reconnect_generation != self._transport_reconnect_generation
+                    or report_generation != self._device_report_generations.get(serial_number, 0)
+                ):
+                    _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshot for %s", device.name)
+                    return False
 
-        return proc_return
+                device.raw_state = response
+                if not response or not Helpers.code_check(response):
+                    _LOGGER.error("load_device_state: Error retrieving device state: %s", device.name)
+                    return False
+                if DATA_KEY not in response or MIXED_KEY not in response[DATA_KEY]:
+                    _LOGGER.error("load_device_state: Mixed state in response not found: %s", device.name)
+                    return False
+
+                device.update_state(response[DATA_KEY][MIXED_KEY])
+                return True
+        finally:
+            self.in_process = False
 
     def login(self, *, raise_on_rejection: bool = False) -> bool:
         """Return login success, optionally raising on a credential failure."""
@@ -915,20 +913,22 @@ class PyDreo:  # pylint: disable=function-redefined
             self._transport.start_transport(self.api_server_region, self.token)
 
     def _transport_reconnected(self) -> None:
-        """Refresh RGBIC state after an established WebSocket reconnects."""
-        devices = [
-            device for device in self.devices
+        """Refresh device state after an established WebSocket reconnects."""
+        devices = list(self.devices)
+        rgbic_devices = {
+            device for device in devices
             if isinstance(device, PyDreoAirPurifier) and device.device_definition.supports_rgbic_mode_light
-        ]
+        }
         with self._transport_reconnect_lock:
             self._transport_reconnect_generation += 1
             reconnect_generation = self._transport_reconnect_generation
-            for device in devices:
+            for device in rgbic_devices:
                 device.handle_websocket_reconnect()
         if not devices:
             return
 
         def _refresh() -> None:
+            # Run one device at a time using the existing REST request timeout.
             for device in devices:
                 if reconnect_generation != self._transport_reconnect_generation:
                     return
@@ -939,19 +939,26 @@ class PyDreo:  # pylint: disable=function-redefined
                     )
                     if reconnect_generation != self._transport_reconnect_generation:
                         return
-                    catalog_applied = device.fetch_rgbic_catalog()
-                    if state_applied or catalog_applied:
-                        device._do_callbacks()
-                except Exception:  # pylint: disable=broad-except
-                    _LOGGER.exception(
-                        "_transport_reconnected: RGBIC state refresh failed for %s",
+                    catalog_applied = False
+                    try:
+                        if device in rgbic_devices:
+                            catalog_applied = device.fetch_rgbic_catalog()
+                    finally:
+                        if (state_applied or catalog_applied) and (
+                            reconnect_generation == self._transport_reconnect_generation
+                        ):
+                            device._do_callbacks()
+                except Exception as error:  # pylint: disable=broad-except
+                    _LOGGER.warning(
+                        "_transport_reconnected: State refresh failed for %s (%s)",
                         device.name,
+                        type(error).__name__,
                     )
 
         try:
             self.schedule_call_later(0, _refresh)
-        except Exception:  # pylint: disable=broad-except
-            _LOGGER.exception("_transport_reconnected: Could not schedule RGBIC state refresh")
+        except Exception as error:  # pylint: disable=broad-except
+            _LOGGER.warning("_transport_reconnected: Could not schedule state refresh (%s)", type(error).__name__)
 
     def stop_transport(self) -> None:
         """Close down the transport socket and dispose device resources."""
@@ -983,23 +990,28 @@ class PyDreo:  # pylint: disable=function-redefined
         # Check for command acknowledgment (pass reported params for matching)
         self._handle_command_ack(message_device_sn, message_method, message_reported)
 
-        # Existing device update handling
-        if message_device_sn in self._device_list_by_sn:
-            if message_method == _DEVICE_OFFLINE_METHOD:
-                self._device_list_by_sn[message_device_sn].set_connected(False)
-                return
-            if message_method == _DEVICE_ONLINE_METHOD:
-                # The snapshot doesn't necessarily include "connected", so mark it explicitly.
-                self._device_list_by_sn[message_device_sn].set_connected(True, notify=False)
-            if message_method is not None and message_method not in _STATE_METHOD_NAMES:
-                # control-reply (and any other non-state method) feeds the ack
-                # machinery above but must never be applied as device state.
-                _LOGGER.debug("_transport_consume_message: %s is not a state method; not applying as state", message_method)
-                return
-            device = self._device_list_by_sn[message_device_sn]
-            device.handle_server_update_base(message)
-        else:
+        device = self._device_list_by_sn.get(message_device_sn)
+        if device is None:
             _LOGGER.debug("_transport_consume_message: Received message for unknown or unsupported device")
+            return
+
+        if message_method not in (None, _DEVICE_OFFLINE_METHOD) and message_method not in _STATE_METHOD_NAMES:
+            # Control replies feed the ack machinery above without applying device state.
+            _LOGGER.debug("_transport_consume_message: %s is not a state method; not applying as state", message_method)
+            return
+
+        with self._transport_reconnect_lock:
+            self._device_report_generations[message_device_sn] = (
+                self._device_report_generations.get(message_device_sn, 0) + 1
+            )
+
+        if message_method == _DEVICE_OFFLINE_METHOD:
+            device.set_connected(False)
+            return
+        if message_method == _DEVICE_ONLINE_METHOD:
+            # The snapshot doesn't necessarily include "connected", so mark it explicitly.
+            device.set_connected(True, notify=False)
+        device.handle_server_update_base(message)
 
     def send_command(self, device: PyDreoBaseDevice, params) -> None:
         """Send a command to Dreo servers via the WebSocket."""
