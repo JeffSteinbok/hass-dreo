@@ -178,7 +178,7 @@ class TestInit:
         """Test that DEBUG_TEST_MODE is set to False."""
         assert DEBUG_TEST_MODE is False, "DEBUG_TEST_MODE should be False to merge changes."
 
-    def test_login_failure_raises_config_entry_not_ready(self):
+    def test_login_failure_raises_config_entry_not_ready(self, caplog):
         """Test that a login failure raises ConfigEntryNotReady instead of returning False."""
         from custom_components.dreo import async_setup_entry
 
@@ -191,8 +191,10 @@ class TestInit:
         mock_entry.data = {"username": "test@example.com", "password": "password"}
         mock_entry.options = {}
 
-        with pytest.raises(ConfigEntryNotReady):
+        with caplog.at_level("DEBUG"), pytest.raises(ConfigEntryNotReady):
             asyncio.run(async_setup_entry(mock_hass, mock_entry))
+
+        assert "test@example.com" not in caplog.text
 
     def test_load_devices_failure_raises_config_entry_not_ready(self):
         """Test that a load_devices failure raises ConfigEntryNotReady instead of returning False."""

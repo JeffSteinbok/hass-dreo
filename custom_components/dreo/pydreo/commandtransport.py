@@ -18,6 +18,9 @@ from .helpers import Helpers
 from .models import *  # pylint: disable=W0401,W0614
 
 _LOGGER = logging.getLogger(__name__)
+_WEBSOCKET_LOGGER = logging.getLogger(f"{__name__}.websockets")
+# The library includes the authenticated request URL in its handshake trace.
+_WEBSOCKET_LOGGER.addFilter(lambda record: record.levelno >= logging.INFO and "accesstoken=" not in record.getMessage().lower())
 
 WEBSOCKET_PING_INTERVAL = 15  # seconds between keepalive pings
 WEBSOCKET_PING_MESSAGE = "2"  # Dreo WebSocket keepalive message
@@ -115,7 +118,7 @@ class CommandTransport:
                 # Rebuild URL each attempt so a refreshed token is always used
                 url = f"wss://wsb-{self._api_server_region}.dreo-tech.com/websocket?accessToken={self._token}&timestamp={Helpers.api_timestamp()}"
                 try:
-                    async for ws in websockets.connect(url):
+                    async for ws in websockets.connect(url, logger=_WEBSOCKET_LOGGER):
                         if self._signal_close:
                             _LOGGER.info("_start_websocket: Transport has been stopped")
                             break
@@ -142,7 +145,7 @@ class CommandTransport:
                         break
 
                 except Exception as ex:  # pylint: disable=broad-except
-                    _LOGGER.error("_start_websocket: WebSocket connection failed: %s", ex)
+                    _LOGGER.error("_start_websocket: WebSocket connection failed: %s", type(ex).__name__)
                     if not self._auto_reconnect or self._signal_close:
                         break
                     await asyncio.sleep(RETRY_DELAY)

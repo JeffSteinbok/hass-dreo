@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import threading
 from unittest.mock import MagicMock, AsyncMock, patch, call
 import pytest
@@ -576,7 +577,7 @@ class TestCommandTransport:
             # Mock websockets.connect to yield once
             mock_ws = AsyncMock()
 
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger):
                 yield mock_ws
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect):
@@ -603,7 +604,7 @@ class TestCommandTransport:
 
             iteration_count = [0]
 
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger):
                 iteration_count[0] += 1
                 if iteration_count[0] == 1:
                     yield mock_ws
@@ -655,7 +656,7 @@ class TestCommandTransport:
                         return mock_ws
                     raise StopAsyncIteration
 
-            def mock_connect_factory(url):
+            def mock_connect_factory(url, *, logger):
                 return MockWebSocketConnect(url)
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect_factory):
@@ -680,7 +681,7 @@ class TestCommandTransport:
 
         asyncio.run(_test())
 
-    def test_start_websocket_url_format(self):
+    def test_start_websocket_url_format(self, caplog):
         """Test _start_websocket constructs the correct WebSocket URL."""
 
         async def _test():
@@ -691,7 +692,11 @@ class TestCommandTransport:
 
             captured_url = [None]
 
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger=None):
+                logger = logger or logging.getLogger("websockets.client")
+                logger.debug("WebSocket handshake: %s", url)
+                logger.info("WebSocket connection detail: %s", url)
+                logger.info("WebSocket connected")
                 captured_url[0] = url
                 # Signal close after capturing URL so the loop exits
                 transport._signal_close = True
@@ -710,7 +715,11 @@ class TestCommandTransport:
             assert "accessToken=my_token_123" in url
             assert "timestamp=" in url
 
-        asyncio.run(_test())
+        with caplog.at_level(logging.DEBUG):
+            asyncio.run(_test())
+
+        assert "WebSocket connected" in caplog.text
+        assert "my_token_123" not in caplog.text
 
     def test_send_message_with_lock(self):
         """Test that send_message uses the lock correctly."""
@@ -859,7 +868,7 @@ class TestCommandTransport:
             captured_urls = []
             call_count = [0]
 
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger):
                 captured_urls.append(url)
                 call_count[0] += 1
                 if call_count[0] == 1:
@@ -894,7 +903,7 @@ class TestCommandTransport:
             transport._token = "test_token"
             transport._signal_close = True  # Exit immediately
 
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger):
                 yield AsyncMock()
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect):
@@ -916,7 +925,7 @@ class TestCommandTransport:
             transport._auto_reconnect = True
 
             # Simulate an unhandled BaseException (not caught by except Exception)
-            async def mock_connect(url):
+            async def mock_connect(url, *, logger):
                 raise BaseException("simulated crash")  # noqa: TRY301 - intentional
                 yield  # pylint: disable=unreachable
 

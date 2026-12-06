@@ -10,6 +10,7 @@ import logging
 from typing import Any
 
 from .pydreo import PyDreo
+from .pydreo.helpers import Helpers
 from .haimports import *  # pylint: disable=W0401,W0614
 from .const import DOMAIN, PYDREO_MANAGER
 
@@ -67,8 +68,11 @@ def _is_json_serializable(value) -> bool:
     return isinstance(value, (str, int, float, bool, type(None)))
 
 
-def _redact_values(data) -> dict:
-    """Rebuild and redact values of a dictionary, recursively."""
+def _redact_values(data) -> Any:
+    """Rebuild diagnostic data and redact sensitive keys recursively."""
+
+    if isinstance(data, list):
+        return [_redact_values(item) for item in data if _is_json_serializable(item) or isinstance(item, (dict, list))]
 
     if not isinstance(data, dict):
         return data
@@ -78,14 +82,10 @@ def _redact_values(data) -> dict:
     for key, item in data.items():
         if key in KEYS_TO_EXCLUDE:
             continue
-        if key in KEYS_TO_REDACT or (key.startswith("_") and key[1:] in KEYS_TO_REDACT):
+        if key in KEYS_TO_REDACT or key.removeprefix("_") in KEYS_TO_REDACT or Helpers.is_sensitive_account_key(key):
             new_data[key] = REDACTED
-        elif isinstance(item, dict):
+        elif isinstance(item, (dict, list)):
             new_data[key] = _redact_values(item)
-        elif isinstance(item, list):
-            new_data[key] = [
-                _redact_values(li) if isinstance(li, dict) else li for li in item if _is_json_serializable(li) or isinstance(li, (dict, list))
-            ]
         elif _is_json_serializable(item):
             new_data[key] = item
         # Skip non-serializable values (objects, locks, callbacks, etc.)
