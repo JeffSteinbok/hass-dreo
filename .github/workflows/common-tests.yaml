@@ -8,21 +8,38 @@ permissions:
 
 jobs:
   test:
-    name: PyTest and Ruff
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: PyTest and Ruff
+            python-version: "3.14"
+            minimum-ha: false
+          - name: PyTest and Ruff (minimum Home Assistant)
+            python-version: "3.13"
+            minimum-ha: true
 
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Set up Python 3.13
+    - name: Set up Python
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        python-version: "3.13"
+        python-version: ${{ matrix.python-version }}
     - name: Install dependencies
+      env:
+        MINIMUM_HA: ${{ matrix.minimum-ha }}
       run: |
         python -m pip install --upgrade pip
-        pip install pytest ruff
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-        if [ -f requirements.test.txt ]; then pip install -r requirements.test.txt; fi
+        requirements=(-r requirements.txt -r requirements.test.txt)
+        if [[ "$MINIMUM_HA" == "true" ]]; then
+          minimum_version=$(python -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')
+          # The minimum HA's aiodns 3.5.0 uses the pycares 4 API.
+          requirements+=("homeassistant==$minimum_version" "pycares<5")
+        fi
+        python -m pip install pytest ruff "${requirements[@]}"
+        python -c 'from importlib.metadata import version; print("Home Assistant", version("homeassistant"))'
     - name: Lint with Ruff
       run: |
         ruff check .
