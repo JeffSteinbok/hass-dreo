@@ -6,42 +6,112 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  publish-pypi:
+  verify-package:
     runs-on: ubuntu-latest
-    environment: pypi
+    permissions:
+      contents: read
+      attestations: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
+    - name: Check out main and fetch tags
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: refs/heads/main
+        fetch-depth: 0
+        persist-credentials: false
+
+    - name: Verify release tag
+      env:
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
+      run: |
+        if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::Expected a release tag in vMAJOR.MINOR.PATCH format."
+          exit 1
+        fi
+
+        tag_commit=$(git rev-parse --verify "refs/tags/$RELEASE_TAG^{commit}")
+        test "$tag_commit" = "$GITHUB_SHA"
+        git merge-base --is-ancestor "$tag_commit" HEAD
+
     - name: Set up Python 3.13
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
         python-version: "3.13"
 
-    - name: Install twine
-      run: python -m pip install --upgrade twine
-
-    - name: Download release assets
+    - name: Download and verify release assets
       env:
         GH_TOKEN: ${{ github.token }}
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
       run: |
-        mkdir -p dist
-        gh release download "${{ github.event.release.tag_name }}" \
-          --repo "${{ github.repository }}" \
-          --pattern "*.whl" \
-          --pattern "*.tar.gz" \
-          --dir dist
+        mkdir dist
+        gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+          --pattern '*.whl' --pattern '*.tar.gz' \
+          --pattern 'release-provenance.txt' --dir dist
 
-    - name: Verify package artifacts
-      run: |
-        echo "Contents of dist/:"
-        ls -la dist/
-        WHL_COUNT=$(find dist -name '*.whl' | wc -l)
-        SDIST_COUNT=$(find dist -name '*.tar.gz' | wc -l)
-        echo "Found $WHL_COUNT wheel(s) and $SDIST_COUNT sdist(s)"
-        test "$WHL_COUNT" -eq 1 || { echo "::error::Expected exactly 1 wheel, found $WHL_COUNT"; exit 1; }
-        test "$SDIST_COUNT" -eq 1 || { echo "::error::Expected exactly 1 sdist, found $SDIST_COUNT"; exit 1; }
-        twine check dist/*
+        cd dist
+        gh attestation verify release-provenance.txt --repo "$GITHUB_REPOSITORY" \
+          --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yaml@refs/heads/main" \
+          --source-ref refs/heads/main --deny-self-hosted-runners
+
+        shopt -s nullglob
+        wheels=(./*.whl)
+        sdists=(./*.tar.gz)
+        if [[ ${#wheels[@]} -ne 1 || ${#sdists[@]} -ne 1 ]]; then
+          echo "::error::Expected exactly one wheel and one source distribution."
+          exit 1
+        fi
+
+        {
+          printf 'tag %s\ncommit %s\n' "$RELEASE_TAG" "$GITHUB_SHA"
+          sha256sum -- "${wheels[0]}" "${sdists[0]}"
+        } | cmp - release-provenance.txt
+
+        python - "${wheels[0]}" "${RELEASE_TAG#v}" <<'PY'
+        import sys
+        from email.parser import BytesParser
+        from zipfile import ZipFile
+
+        wheel, expected_version = sys.argv[1:]
+        with ZipFile(wheel) as archive:
+            metadata_name, = (
+                name for name in archive.namelist()
+                if name.endswith(".dist-info/METADATA") and name.count("/") == 1
+            )
+            metadata = BytesParser().parsebytes(archive.read(metadata_name))
+
+        if metadata.get_all("Version") != [expected_version]:
+            sys.exit(f"Wheel version does not match release tag v{expected_version}")
+        PY
+
+        python -m pip install twine==7.0.0
+        python -m twine check "${wheels[0]}" "${sdists[0]}"
+
+    - name: Upload verified packages
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: verified-python-package
+        path: |
+          dist/*.whl
+          dist/*.tar.gz
+        if-no-files-found: error
+        overwrite: true
+
+  publish-pypi:
+    needs: verify-package
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+    - name: Download verified packages
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        artifact-ids: ${{ needs.verify-package.outputs.artifact-id }}
+        path: dist/
 
     - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
+      uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
