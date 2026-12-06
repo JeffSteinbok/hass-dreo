@@ -173,7 +173,8 @@ class TestDreoFlowHandler:
         flow.flow_id = "flow-id"
         flow.context = {"source": "reauth", "entry_id": "entry-id"}
         flow.hass = MagicMock(async_add_executor_job=AsyncMock(side_effect=asyncio.to_thread))
-        entry = MagicMock(entry_id="entry-id")
+        # Login fails before setup registers its reload listener.
+        entry = MagicMock(entry_id="entry-id", update_listeners=())
         entry.data = {"username": "account@example.com", "password": "old password", "region": "EU"}
         flow.hass.config_entries.async_get_known_entry.return_value = entry
 
