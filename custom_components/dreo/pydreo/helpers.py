@@ -165,7 +165,11 @@ class Helpers:
         else:
             if r.status_code == 200:
                 if r.content:
-                    response = r.json()
+                    try:
+                        response = r.json()
+                    except ValueError:
+                        _LOGGER.error("call_api: Invalid JSON response from %s%s", url, api)
+                        return None, r.status_code
                     _LOGGER.debug(
                         "call_api: API response: \n\n  %s \n ",
                         Helpers.api_log_json(response),

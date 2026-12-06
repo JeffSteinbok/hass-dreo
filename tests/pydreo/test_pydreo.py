@@ -161,10 +161,34 @@ class TestPyDreoProcessDevices(TestBase):
         yield
         self.mock_api_call.stop()
 
-    def test_empty_device_list_returns_false(self):
-        """Test empty device list returns False."""
-        result = self.pydreo_manager._process_devices([])
-        assert result is False
+    def test_empty_device_list_loads_successfully(self):
+        """A successful cloud response with zero devices completes discovery."""
+        self.mock_api.side_effect = None
+        self.mock_api.return_value = ({"code": 0, "data": {"list": []}}, 200)
+        assert self.pydreo_manager.load_devices() is True
+        assert self.pydreo_manager.devices == []
+
+    def test_device_errors_do_not_abort_discovery(self):
+        """Malformed records and state update failures leave other devices usable."""
+        devices = [
+            None,
+            {"deviceId": "bad-model", "sn": "SN1", "model": 1},
+            {"deviceId": "bad-state", "sn": "SN2", "model": "DR-HTF001S"},
+            {"deviceId": "good", "sn": "SN3", "model": "DR-HTF001S"},
+        ]
+
+        with patch.object(PyDreoTowerFan, "update_state", side_effect=[ValueError("bad state"), None]):
+            self.mock_api.side_effect = [
+                ({"code": 0, "data": {"list": devices}}, 200),
+                ({"code": 0, "data": {"mixed": {}}}, 200),
+                ({"code": 0, "data": {"mixed": {}}}, 200),
+            ]
+            assert self.pydreo_manager.load_devices() is True
+
+        assert [device.serial_number for device in self.pydreo_manager.devices] == ["SN3"]
+        assert set(self.pydreo_manager._device_list_by_sn) == {"SN3"}
+        assert any("bad-model" in record.message and record.exc_info for record in self.caplog.records)
+        assert any("bad-state" in record.message and record.exc_info for record in self.caplog.records)
 
     def test_devices_without_device_id_filtered(self):
         """Test devices without deviceId are filtered and result is False."""
@@ -322,6 +346,31 @@ class TestPyDreoLogin:
         payload = mock_api.call_args.args[3]
         assert payload["email"] == "Test@example.com"
         assert payload["password"] == Helpers.hash_password(password)
+
+    @pytest.mark.parametrize("data", [None, {}, {"region": "AP"}, {"region": "NA"}, {"region": "NA", "access_token": ""}])
+    def test_invalid_successful_login_response(self, data):
+        """Reject malformed successful responses without changing auth state."""
+        pydreo = PyDreo("user", "pass", region="NA")
+        with patch.object(pydreo, "call_dreo_api", return_value=({"code": 0, "data": data}, 200)) as mock_api:
+            assert pydreo.login(raise_on_rejection=True) is False
+        mock_api.assert_called_once()
+        assert pydreo.auth_region == "NA"
+        assert pydreo.token is None
+        assert pydreo.enabled is False
+
+    @pytest.mark.parametrize("second_region", ["EU", "NA"])
+    def test_region_redirect_retries_once(self, second_region):
+        """Follow a valid region redirect and reject a second redirect."""
+        pydreo = PyDreo("user", "pass", region="NA")
+        responses = [
+            ({"code": 0, "data": {"region": "EU"}}, 200),
+            ({"code": 0, "data": {"region": second_region, "access_token": "token"}}, 200),
+        ]
+        with patch.object(pydreo, "call_dreo_api", side_effect=responses) as mock_api:
+            assert pydreo.login() is (second_region == "EU")
+        assert mock_api.call_count == 2
+        assert pydreo.auth_region == "EU"
+        assert pydreo.token == ("token" if second_region == "EU" else None)
 
     def test_empty_password(self, caplog):
         """Test login with empty password."""
