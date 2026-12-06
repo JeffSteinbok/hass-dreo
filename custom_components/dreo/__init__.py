@@ -239,7 +239,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         platforms.add(Platform.SWITCH)
         platforms.add(Platform.NUMBER)
 
-    if DreoDeviceType.CEILING_FAN in device_types or DreoDeviceType.AIR_CIRCULATOR in device_types:
+    if (
+        DreoDeviceType.CEILING_FAN in device_types
+        or DreoDeviceType.AIR_CIRCULATOR in device_types
+        or DreoDeviceType.AIR_PURIFIER in device_types
+    ):
         platforms.add(Platform.LIGHT)
     if DreoDeviceType.CEILING_FAN in device_types:
         # Diagnostic main-power sensor; see binary_sensor.py.
@@ -275,6 +279,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     if DreoDeviceType.DEHUMIDIFIER in device_types:
         platforms.add(Platform.HUMIDIFIER)
         platforms.add(Platform.FAN)
+        platforms.add(Platform.BINARY_SENSOR)
         platforms.add(Platform.SENSOR)
         platforms.add(Platform.SWITCH)
         platforms.add(Platform.NUMBER)

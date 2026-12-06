@@ -256,6 +256,9 @@
           "empty": "Vide"
         }
       },
+      "energy": {
+        "name": "Énergie"
+      },
       "use_hours_hm": {
         "name": "Utilisation depuis le nettoyage"
       },

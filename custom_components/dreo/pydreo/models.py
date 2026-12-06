@@ -26,6 +26,7 @@ from .constant import (
     DreoACFanMode,
     POWERON_KEY,
     RGB_MODE_RANGE,
+    RGBON_KEY,
     FIXEDCONF_SETTLE_SECONDS_KEY,
 )
 
@@ -84,6 +85,9 @@ class DreoDeviceDetails:
     """Valid rgblevel values for the ambient light ring. None = not set (use default).
     Examples: (0, 2) = off/full only, (0, 1, 2) = off/low/full."""
 
+    ambient_light_on_key: str | None
+    """Override the humidifier's boolean ambient light state and command key."""
+
     filter_life_percent: bool
     """True if the "lifetime" state key is the remaining filter life in percent. Opt-in per
     model: other models report it in other units (e.g. hours on the DR-HAP002S/HAP003S)."""
@@ -124,6 +128,7 @@ class DreoDeviceDetails:
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
         sensor_light_themes: tuple | None = None,
+        ambient_light_on_key: str | None = None,
     ):
         if device_type is None:
             raise ValueError("device_type is required")
@@ -140,6 +145,7 @@ class DreoDeviceDetails:
         self.cooking_range = cooking_range
         self.override_fn = override_fn
         self.ambient_light_levels = ambient_light_levels
+        self.ambient_light_on_key = ambient_light_on_key
         self.filter_life_percent = filter_life_percent
         self.supports_rgbic_effect_api = supports_rgbic_effect_api
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
@@ -183,6 +189,8 @@ class DreoHeaterDeviceDetails(DreoDeviceDetails):
         ambient_light_levels: tuple | None = None,
         axis_oscillation: bool = False,
         uses_integer_mode: bool = False,
+        use_eco_for_heat: bool = False,
+        has_ambient_light_color: bool = False,
     ):
         # Set default ranges if not provided
         if device_ranges is None:
@@ -213,6 +221,8 @@ class DreoHeaterDeviceDetails(DreoDeviceDetails):
         # and angle selects, and the climate swing modes are off/horizontal/vertical/both.
         self.axis_oscillation = axis_oscillation
         self.uses_integer_mode = uses_integer_mode
+        self.use_eco_for_heat = use_eco_for_heat
+        self.has_ambient_light_color = has_ambient_light_color
         if self.modes is None:
             self.modes = [
                 DreoHeaterMode.COOLAIR,
@@ -690,6 +700,14 @@ SUPPORTED_DEVICES = {
     # DR-HSH041S (Convection Heater 711S) reports an empty controlsConf; its state keys match the
     # HSH011S (heat levels, ECO target in °F, PTC, window-open detection), so the defaults apply (issue #928).
     "DR-HSH041S": DreoHeaterDeviceDetails(),
+    # DR-HSH045S (315S) reports empty controlsConf. Its manual confirms the default heat
+    # levels and ECO range. In ECO at its setpoint, poweron stays true while ptcon is false.
+    "DR-HSH045S": DreoHeaterDeviceDetails(
+        ptc_read_only=True,
+        use_eco_for_heat=True,
+        ambient_light_levels=(0, 1, 2, 3),
+        has_ambient_light_color=True,
+    ),
     # Are these even used?  They don't show up as model numbers.  Should they be a DR prefix?
     # "WH714S" is the series name the Dreo app gives the DR-HSH034S, so it shares that definition.
     "WH714S": DreoHeaterDeviceDetails(
@@ -774,6 +792,10 @@ SUPPORTED_DEVICES = {
             ("auto", 1),
             ("sleep", 2),
         ],
+    ),
+    "DR-HHM021S": DreoDeviceDetails(
+        device_type=DreoDeviceType.HUMIDIFIER,
+        ambient_light_on_key=RGBON_KEY,
     ),
     # Dehumidifiers
     "DR-HDH001S": DreoDeviceDetails(device_type=DreoDeviceType.DEHUMIDIFIER, device_ranges={HUMIDITY_RANGE: (30, 85), SPEED_RANGE: (1, 3)}),

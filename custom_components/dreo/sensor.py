@@ -132,6 +132,16 @@ SENSORS: tuple[DreoSensorEntityDescription, ...] = (
         exists_fn=lambda device: (device.type != DreoDeviceType.HUMIDIFIER) and device.is_feature_supported(WATER_LEVEL_STATUS_KEY),
     ),
     DreoSensorEntityDescription(
+        # Cumulative watt-hours reported by the device ("wh"). total_increasing lets Home Assistant treat a counter that starts over as a new cycle.
+        key="Energy",
+        translation_key="energy",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        value_fn=lambda device: device.energy_wh,
+        exists_fn=lambda device: (device.type == DreoDeviceType.DEHUMIDIFIER) and device.is_feature_supported("energy_wh"),
+    ),
+    DreoSensorEntityDescription(
         key="Use since cleaning HM",
         translation_key="use_hours_hm",
         device_class=SensorDeviceClass.DURATION,

@@ -11,6 +11,7 @@ from custom_components.dreo import sensor
 from custom_components.dreo import switch
 from custom_components.dreo import light
 from homeassistant.components.humidifier import HumidifierEntityFeature
+from homeassistant.components.light import ColorMode
 
 from .imports import *  # pylint: disable=W0401,W0614
 from . import call_json
@@ -25,6 +26,36 @@ logger.setLevel(logging.DEBUG)
 
 class TestDreoHumidifier(IntegrationTestBase):
     """Test Dreo Humidifers class and PyDreo together."""
+
+    def test_hhm021s_ambient_ring_toggle(self):
+        """Expose the second-generation 311S ring as an on/off light."""
+        self.get_devices_file_name = "get_devices_HHM021S.json"
+        self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        assert device.model == "DR-HHM021S"
+
+        (ring,) = light.get_entries([device])
+        assert ring.translation_key == "ambient_light"
+        assert ring.supported_color_modes == {ColorMode.ONOFF}
+        assert ring.is_on is True
+
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE), patch(PATCH_SEND_COMMAND) as send_command:
+            ring.turn_off()
+            send_command.assert_called_once_with(device, {"rgbon": False})
+            send_command.reset_mock()
+
+            device.handle_server_update_base({"method": "control-report", "reported": {"rgbon": False}})
+            assert ring.is_on is False
+            (off_ring,) = light.get_entries([device])
+            assert off_ring.unique_id == ring.unique_id
+
+            ring.turn_on()
+            send_command.assert_called_once_with(device, {"rgbon": True})
+
+            device.handle_server_update_base({"method": "control-report", "reported": {"rgbon": False}})
+            assert ring.is_on is False
+            device.handle_server_update_base({"method": "control-report", "reported": {"rgbon": True}})
+            assert ring.is_on is True
 
     def test_HHM001S(self):  # pylint: disable=invalid-name
         """Load air conditioner and test sending commands."""

@@ -1,6 +1,6 @@
 # Dreo Smart Device Integration for Home Assistant (Community)
 
-[![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
+[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
 
 [![CI Validation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml)
 [![Release Automation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/release.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/release.yaml)
@@ -21,9 +21,6 @@
   <img src="custom_components/dreo/brand/logo@2x.png" alt="Dreo" width="300">
 </p>
 
-> [!NOTE]
-> I have turned off the "Discussion" feature in GitHub. I now have automation based on Issues to help diagnose/fix issues, so please use that as a means of communications.
-
 Community HomeAssistant integration for Dreo brand smart devices.Currently supports most models of Fans, Air Conditioners, Humidifiers, Dehumidifiers and Space Heaters as well as ChefMaker. I do not work for Dreo; just something I'm doing for fun.
 
 > [!IMPORTANT]
@@ -32,23 +29,21 @@ Community HomeAssistant integration for Dreo brand smart devices.Currently suppo
 
 ## hass-dreo vs. the Official Dreo Integration (hass-dreoverse)
 
-Dreo also maintains an [official Home Assistant integration](https://github.com/dreo-team/hass-dreoverse). Here's the short version of how they differ:
+Dreo also maintains an [official Home Assistant integration](https://github.com/dreo-team/hass-dreoverse). Available entities and controls depend on the model.
 
-| | **hass-dreo** (this project) | **hass-dreoverse** (official) |
+| | **hass-dreo** (community) | **hass-dreoverse** (official) |
 |---|---|---|
-| Maintainer | Community ([@JeffSteinbok](https://github.com/JeffSteinbok)) | Dreo engineering team |
-| API | Mobile app API | Dreo Open API (`pydreo-cloud`) |
-| State updates | WebSocket (real-time push) | Cloud polling (every 15 s) |
-| Device types | Fans, Heaters, ACs, Humidifiers, Dehumidifiers, Air Purifiers, Cookers, Evaporative Coolers | Fans, Heaters, ACs, Humidifiers, Dehumidifiers, Air Purifiers, Evaporative Coolers |
-| Only in this integration | ChefMaker (cooker) support | — |
-| Sensors & diagnostics | PM2.5, filter life, work time, water level, PTC status, target-reached indicators (~11 sensor types) | Temperature and humidity sensors only |
-| Switches & controls | 14 toggle types (oscillation, child lock, display, misting, schedule, …) | 5 toggle types (LED, light sensor, mute, child lock, heater fan-on-temp) |
-| RGB lighting | Basic RGB color support | Full RGB with effects (Breath, Circle), animation speed selector, brightness |
-| Oscillation angles | Angle range numbers for horizontal & vertical | More granular angle controls (pair/single/both modes, 4-boundary ranges) |
-| Timers & schedules | Auto on/off timer numbers and auto-schedule switches | Not available |
-| Support model | Community-maintained; fast iteration on new models | Officially maintained by Dreo; working toward HA core acceptance |
+| API and state updates | Dreo mobile app API with WebSocket push | Dreo Open API (`pydreo-cloud`) with 15-second cloud polling |
+| Device families | Fans (tower, ceiling and air circulators), heaters, ACs, humidifiers, dehumidifiers, air purifiers, evaporative coolers and ChefMaker | Fans (tower, ceiling and air circulators), heaters, ACs, humidifiers, dehumidifiers, air purifiers and evaporative coolers |
+| Home Assistant entity platforms | 10, including binary sensors and buttons | 8 |
+| Sensors and diagnostics | 18 sensor and 5 binary-sensor definitions, including PM2.5, filter life, energy, water level and heater faults | Model-configured sensors, including temperature and humidity |
+| Switches and timers | 20 feature switch definitions plus a ChefMaker switch. Examples include warm mist, oscillation and schedules. Also exposes auto-on and auto-off timers. | Model-configured switches, with explicit handling for LED, light sensor and mute controls |
+| Lighting | Ceiling-fan RGB and RGBIC effects, color-temperature main lights, ambient rings on humidifiers and evaporative coolers, 315S heater RGB, DR-HPF008S (X3) atmosphere light on/off and brightness, and 530S whole-ring RGB with effects and editable segment colors | RGB with brightness on supported air circulators, ceiling fans, humidifiers and evaporative coolers, with Breath and Circle effects and animation speed where available. Also supports color-temperature ceiling-fan lights. |
+| Fan angles | Fixed horizontal/vertical angles, four-edge oscillation boundaries, 3D angle presets and pan/tilt buttons on supported models | Fixed angles and oscillation ranges with separate controls for each device angle mode (single, paired, four-edge and combined) on supported models |
 
-**tl;dr** — Both integrations now cover most Dreo device types. This project exposes more sensors, diagnostics, and controls per device and uses real-time WebSocket updates. The official integration has richer RGB lighting support and is backed by Dreo's engineering team. Choose whichever fits your priorities.
+Compared against hass-dreoverse v2.2.1 and hass-dreo main as of December 5, 2026.
+
+**tl;dr** — Both cover the same major device families, with ChefMaker also available in hass-dreo. The community integration offers WebSocket updates, more entity platforms, timers and 530S RGBIC segment control. The official integration offers per-mode fan angle controls and RGB animation speed on supported models.
 
 You can purchase these devices from Amazon: [Dreo Fans on Amazon](https://www.amazon.com/gp/search?ie=UTF8&tag=jeffsteinbok-20&linkCode=ur2&linkId=264bf9285db76a172f81bad93760d162&camp=1789&creative=9325&index=hpc&keywords=Dreo%20Smart%20Fan)
 
@@ -150,16 +145,22 @@ See
 
 ## Installation
 
-### HACS (Recommended)
+### Marketplace (Recommended)
 
-Dreo is now part of the default [HACS](https://hacs.xyz) store. If you're not interested in development branches this is the easiest way to install.
+Use these steps on Home Assistant 2026.11 or newer.
 
-#### Installing Dreo Smart Device Integration
+1. Open **Settings → Marketplace**. The first time, read the notice and select **I understand the risks and agree**.
+2. Search for **Dreo** and select **Dreo Smart Device Integration** from `JeffSteinbok/hass-dreo`.
+3. Select **Install** to open the Dreo setup flow immediately. See [Initial Configuration](#initial-configuration) if you need it later. Restart Home Assistant after updates.
 
-1. Open `HACS`
-2. Click `Integrations`
-3. Search `Dreo`
-4. Click the `Dreo Smart Device Integration` and install
+#### HACS (Home Assistant 2026.10 and older)
+
+[![Open in HACS](https://img.shields.io/badge/HACS-Open%20repository-41BDF5.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
+
+1. Open **HACS**.
+2. Search for **Dreo**.
+3. Select **Dreo Smart Device Integration** and select **Download**.
+4. Restart Home Assistant.
 
 ### Manually
 

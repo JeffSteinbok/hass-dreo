@@ -448,6 +448,7 @@ class TestDreoHeaterHA(TestDeviceBase):
         mock.device_definition.device_ranges = device_ranges
         mock.device_definition.swing_modes = swing_modes
         mock.device_definition.axis_oscillation = axis_oscillation
+        mock.device_definition.use_eco_for_heat = False
         mock.heat_range = device_ranges.get(HEAT_RANGE, (1, 3))
         return mock, climate.DreoHeaterHA(mock)
 

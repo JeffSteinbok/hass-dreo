@@ -256,6 +256,9 @@
           "empty": "Prázdná"
         }
       },
+      "energy": {
+        "name": "Energie"
+      },
       "use_hours_hm": {
         "name": "Doba provozu od čištění"
       },

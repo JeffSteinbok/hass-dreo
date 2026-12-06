@@ -85,6 +85,7 @@ from homeassistant.const import (
     PRECISION_WHOLE,
     STATE_OFF,
     STATE_ON,
+    UnitOfEnergy,
     UnitOfTemperature,
     UnitOfTime,
 )
