@@ -301,13 +301,27 @@ class TestPyDreoLogin:
         assert result is True
         assert pydreo.token == "simpletoken"
 
-    def test_empty_username(self, caplog):
+    @pytest.mark.parametrize("username", ["", " \t\n", None])
+    def test_empty_username(self, username, caplog):
         """Test login with empty username."""
         caplog.set_level(logging.DEBUG)
-        pydreo = PyDreo("", "pass", redact=False)
+        pydreo = PyDreo(username, "pass", redact=False)
         result = pydreo.login()
         assert result is False
         assert "Username invalid" in caplog.text
+
+    def test_login_trims_email_and_preserves_password(self):
+        """Send the trimmed email and hash the original password."""
+        password = " pass "
+        pydreo = PyDreo(" \tTest@example.com\n ", password, redact=False)
+        response = {"code": 0, "data": {"region": pydreo.auth_region, "access_token": "token"}}
+
+        with patch.object(Helpers, "call_api", return_value=(response, 200)) as mock_api:
+            assert pydreo.login() is True
+
+        payload = mock_api.call_args.args[3]
+        assert payload["email"] == "Test@example.com"
+        assert payload["password"] == Helpers.hash_password(password)
 
     def test_empty_password(self, caplog):
         """Test login with empty password."""

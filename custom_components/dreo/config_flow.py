@@ -83,7 +83,7 @@ class DreoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if not user_input:
             return self._show_form()
 
-        self._username = user_input[CONF_USERNAME]
+        self._username = user_input[CONF_USERNAME].strip()
         self._password = user_input[CONF_PASSWORD]
         region = user_input.get(CONF_REGION, CONF_REGION_AUTO)
         normalized_region = None if region == CONF_REGION_AUTO else region

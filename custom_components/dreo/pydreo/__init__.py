@@ -159,7 +159,7 @@ class PyDreo:  # pylint: disable=function-redefined
         if redact:
             self.redact = redact
         self.raw_response = None
-        self.username: str = username
+        self.username: str = username.strip() if isinstance(username, str) else username
         self.password: str = password
         self.token = token
         self.account_id = None
