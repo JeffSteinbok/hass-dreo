@@ -138,9 +138,8 @@ class Helpers:
         json_object: Optional[dict] = None,
         headers: Optional[dict] = None,
     ) -> tuple:
-        """Make API calls by passing endpoint, header and body."""
+        """Return the decoded HTTP 200 body and the status of any available HTTP response."""
         response = None
-        status_code = None
         r = None  # Response object
         try:
             _LOGGER.debug("call_api: =======call_api=============================")
@@ -167,9 +166,9 @@ class Helpers:
                 r = requests.put(url + api, json=json_object, headers=headers, timeout=API_TIMEOUT)
         except requests.exceptions.RequestException as exception:
             _LOGGER.error("call_api: Request failed - %s", exception)
+            r = exception.response
         else:
             if r.status_code == 200:
-                status_code = 200
                 if r.content:
                     response = r.json()
                     _LOGGER.debug(
@@ -177,9 +176,8 @@ class Helpers:
                         Helpers.api_log_json(response),
                     )
             else:
-                status_code = r.status_code
                 _LOGGER.error("call_api: API request failed with status code %s for %s%s", r.status_code, url, api)
-        return response, status_code
+        return response, r.status_code if r is not None else None
 
     @staticmethod
     def code_check(response_dict: dict) -> bool:

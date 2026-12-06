@@ -2,6 +2,8 @@
 
 import time
 from unittest.mock import patch, MagicMock
+
+import pytest
 import requests
 from .imports import Helpers
 
@@ -314,6 +316,19 @@ class TestHelpers:
         response, status = Helpers.call_api("https://api.test.com", "/path", "get", {}, {})
         assert response is None
         assert status is None
+
+    @pytest.mark.parametrize(
+        ("error_type", "status_code"),
+        [(requests.exceptions.TooManyRedirects, 302), (requests.exceptions.HTTPError, 401)],
+    )
+    @patch("custom_components.dreo.pydreo.helpers.requests.get")
+    def test_call_api_preserves_status_from_exception_response(self, mock_get, error_type, status_code):
+        """Keep the HTTP status when the request raises with an attached response."""
+        http_response = requests.Response()
+        http_response.status_code = status_code
+        mock_get.side_effect = error_type(response=http_response)
+
+        assert Helpers.call_api("https://api.test.com", "/path", "get", {}, {}) == (None, status_code)
 
     @patch("custom_components.dreo.pydreo.helpers.requests.get")
     def test_call_api_non_200_status(self, mock_get):
