@@ -1,6 +1,7 @@
 """Init tests for the Dreo integration."""
 
 import asyncio
+import threading
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from homeassistant.exceptions import ConfigEntryNotReady
@@ -603,27 +604,37 @@ class TestInit:
         assert result is True
         assert mock_pydreo.auto_reconnect is False
 
-    def test_unload_entry(self):
-        """Test async_unload_entry."""
+    @pytest.mark.parametrize("unload_ok", [True, False])
+    def test_unload_entry(self, unload_ok):
+        """Stop the transport in the executor after a successful platform unload."""
         from custom_components.dreo import async_unload_entry
         from homeassistant.const import Platform
 
+        event_loop_thread = threading.get_ident()
+
+        def stop_transport():
+            assert threading.get_ident() != event_loop_thread
+
         mock_hass = MagicMock()
         mock_pydreo = MagicMock()
-        mock_pydreo.stop_transport = MagicMock()
-
-        mock_hass.data = {"dreo": {"pydreo_manager": mock_pydreo, "platforms": {Platform.FAN, Platform.SENSOR}}}
-        mock_hass.config_entries = MagicMock()
-        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
-
+        mock_pydreo.stop_transport = MagicMock(side_effect=stop_transport)
+        mock_hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
+        platforms = {Platform.FAN, Platform.SENSOR}
+        domain_data = {"pydreo_manager": mock_pydreo, "platforms": platforms}
+        mock_hass.data = {"dreo": domain_data}
+        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=unload_ok)
         mock_entry = MagicMock()
 
-        result = asyncio.run(async_unload_entry(mock_hass, mock_entry))
-
-        assert result is True
-        mock_pydreo.stop_transport.assert_called_once()
-        assert "dreo" not in mock_hass.data
-        mock_hass.config_entries.async_unload_platforms.assert_called_once()
+        assert asyncio.run(async_unload_entry(mock_hass, mock_entry)) is unload_ok
+        mock_hass.config_entries.async_unload_platforms.assert_awaited_once_with(mock_entry, platforms)
+        if unload_ok:
+            mock_hass.async_add_executor_job.assert_awaited_once_with(mock_pydreo.stop_transport)
+            mock_pydreo.stop_transport.assert_called_once_with()
+            assert "dreo" not in mock_hass.data
+        else:
+            mock_hass.async_add_executor_job.assert_not_called()
+            mock_pydreo.stop_transport.assert_not_called()
+            assert mock_hass.data["dreo"] is domain_data
 
     def test_ha_call_later_scheduler_does_not_shadow_callback_decorator(self):
         """HA schedule_call_later must not name-shadow @callback; work must run via executor."""
