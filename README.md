@@ -21,7 +21,7 @@
   <img src="custom_components/dreo/brand/logo@2x.png" alt="Dreo" width="300">
 </p>
 
-Community HomeAssistant integration for Dreo brand smart devices.Currently supports most models of Fans, Air Conditioners, Humidifiers, Dehumidifiers and Space Heaters as well as ChefMaker. I do not work for Dreo; just something I'm doing for fun.
+Community Home Assistant integration for Dreo brand smart devices. Currently supports most models of fans, air conditioners, humidifiers, dehumidifiers, space heaters, air purifiers, and evaporative coolers, as well as ChefMaker. I do not work for Dreo; just something I'm doing for fun.
 
 > [!IMPORTANT]
 > I only personally own 2 Dreo devices; a tower fan and an air circulator. You'll notice that this project supports way more devices than that. The only way I can continue to do that is if people provide logs and diagnostics when they report issues. Please do your best to fill out the issue template so I can debug.
@@ -63,11 +63,14 @@ Want to help test a bug fix before it's officially released? See **[Testing Unre
 
 - [Compatibility](#compatibility)
 - [Installation](#installation)
+- [Troubleshooting login and setup](#troubleshooting-login-and-setup)
 - [Options](#options)
 - [Debugging](#debugging)
 - [Adding Support for New Devices](#adding-support-for-new-devices)
 
 ## Compatibility
+
+Home Assistant 2025.10.0 or newer is required.
 
 This integration supports the following device types:
 
@@ -175,16 +178,22 @@ Copy the `dreo` directory into your `/config/custom_components` directory, then 
 5. Enter your `Dreo` username & password (same login you use on the Dreo app)
 6. If your Dreo account is registered in Europe, pick **Europe** from the Region dropdown. Most users can leave this on **Auto-detect**.
 
-Once the Dreo app has been installed,
+## Troubleshooting login and setup
+
+If you can't sign in or finish setup, check the following:
+
+1. Select the region where your Dreo account is registered. Start with **Auto-detect**, or choose **Europe** for a European account and **North America** for a North American account.
+2. Verify that you can sign in to the Dreo app with the same email and password. If you normally sign in with Apple or Google, the integration requires a Dreo account password. If you haven't set one, try the Dreo app's password reset with the email registered to your Dreo account.
+3. If setup still fails, enable [Dreo debug logging](#debugging), restart Home Assistant, and retry setup. You can [download the full Home Assistant log](#download-the-full-logs) even when setup fails before diagnostics are available. Remove sensitive information before sharing the log.
 
 ## Options
 
 This plugin supports configuration from the HomeAssistant UX. The following options are available.
 |Option|Description|Default|
 |------|-----------|-------|
-|Auto-Reconnect WebSocket|Should the integration try to reconnect if the websocket connection fails. This should not need to be unchecked, but there have been occasional reports of crashes and we think this may be the cause.|True|
+|Auto-Reconnect WebSocket|Automatically reconnects if the Dreo WebSocket drops. If disabled, a dropped WebSocket stays disconnected until you reload the integration or restart Home Assistant.|True|
 
-Note that at present you need to restart HA when you change an option for it to take effect.
+The Dreo integration reloads automatically when you save an option change.
 
 ## Device Management
 
@@ -242,13 +251,7 @@ Note that these may contain sensitive information, so do always check before sen
 
 #### Enable WebSocket debugging
 
-In some cases, you may need to enable WebSocket debugging. You can do that by adding the following to your `configuration.yaml` file.
-
-```
-logger:
-    logs:
-        homeassistant.components.websocket_api: debug
-```
+Dreo cloud WebSocket messages appear under `custom_components.dreo` at debug level with the logging configuration above.
 
 ## Adding Support for New Devices
 
