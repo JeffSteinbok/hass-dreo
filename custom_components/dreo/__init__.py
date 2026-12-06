@@ -353,9 +353,9 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> 
         config_entry,
         hass.data[DOMAIN][DREO_PLATFORMS],
     ):
+        await hass.async_add_executor_job(pydreo_manager.stop_transport)
         hass.data.pop(DOMAIN)
 
-    pydreo_manager.stop_transport()
     return unload_ok
 
 
