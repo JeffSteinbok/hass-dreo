@@ -21,6 +21,5 @@ ignore = ["F403", "F405", "E501"]
 
 # Shared imports are re-exported for wildcard importers.
 "custom_components/dreo/haimports.py" = ["F401"]
-"custom_components/dreo/pydreo/__init__.py" = ["F401"]
 "tests/dreo/integrationtests/imports.py" = ["F401"]
 "tests/pydreo/imports.py" = ["F401"]
