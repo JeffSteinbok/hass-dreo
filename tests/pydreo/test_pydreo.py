@@ -476,6 +476,70 @@ class TestPyDreoSendCommand:
         assert call_args["reported"] == {"poweron": True}
 
 
+class TestPyDreoReconnect(TestBase):
+    @pytest.mark.parametrize(
+        "model",
+        [
+            "HTF007S", "HPF002S", "HAP009S", "HAP010S", "HCF001S", "HSH003S",
+            "HAC005S", "KCM001S", "HHM001S", "HDH002S", "HEC002S", "UNKNOWN",
+        ],
+    )
+    def test_reconnect_reloads_device_state_and_notifies(self, model):
+        self.get_devices_file_name = f"get_devices_{model}.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        scheduler = self.install_manual_scheduler()
+        notify = MagicMock()
+        device.add_attr_callback(notify)
+        self.mock_api.reset_mock()
+
+        with patch.object(PyDreoAirPurifier, "fetch_rgbic_catalog", return_value=False) as fetch_catalog:
+            self.pydreo_manager._transport_reconnected()
+            self.mock_api.assert_not_called()
+            notify.assert_not_called()
+            self.fire_last_scheduled(scheduler)
+
+        assert self.mock_api.call_args_list[0].args == (
+            DREO_API_DEVICESTATE, {DEVICESN_KEY: device.serial_number}
+        )
+        assert fetch_catalog.call_count == int(model == "HAP010S")
+        notify.assert_called_once_with()
+
+    @pytest.mark.parametrize("report_on_retry", [False, True])
+    def test_reconnect_retries_when_fan_reports_during_snapshot(self, report_on_retry):
+        self.get_devices_file_name = "get_devices_HTF007S.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        initial_speed = device.fan_speed
+        restored_speed = 2 if initial_speed == 1 else 1
+        scheduler = self.install_manual_scheduler()
+        observed_states = []
+        device.add_attr_callback(lambda: observed_states.append((device.is_on, device.fan_speed)))
+
+        def push_power_report():
+            self.pydreo_manager._transport_consume_message({
+                "devicesn": device.serial_number, "method": "report", "reported": {"poweron": True},
+            })
+
+        def request_state(*_args):
+            live_report = fetch_state.call_count == 1 or report_on_retry
+            if live_report:
+                push_power_report()
+            return {"code": 0, "data": {"mixed": {
+                "poweron": {"state": not live_report}, "windlevel": {"state": restored_speed},
+            }}}, 200
+
+        with patch.object(self.pydreo_manager, "call_dreo_api", side_effect=request_state) as fetch_state:
+            self.pydreo_manager._transport_reconnected()
+            self.fire_last_scheduled(scheduler)
+
+        assert fetch_state.call_count == 2
+        assert observed_states == [
+            (True, initial_speed),
+            (True, initial_speed if report_on_retry else restored_speed),
+        ]
+
+
 class TestPyDreoTransportConsumeMessage:
     """Test _transport_consume_message method."""
 
