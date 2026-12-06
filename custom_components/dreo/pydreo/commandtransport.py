@@ -47,6 +47,8 @@ class CommandTransport:
     ):
 
         self._event_thread = None
+        # Command-triggered restart calls start_transport while holding this lock.
+        self._lifecycle_lock = threading.RLock()
         self._ws = None
         self._ws_send_lock = None  # asyncio.Lock, created on the WS event loop
         self._transport_enabled = False
@@ -76,39 +78,42 @@ class CommandTransport:
     def start_transport(self, api_server_region: str, token: str) -> None:
         """Initialize the websocket and start monitoring"""
 
-        if self._event_thread is not None and self._event_thread.is_alive():
-            _LOGGER.warning("start_transport: Transport already started")
-            return
+        with self._lifecycle_lock:
+            if self._event_thread is not None and self._event_thread.is_alive():
+                _LOGGER.warning("start_transport: Transport already started")
+                return
 
-        self._api_server_region = api_server_region
-        self._token = token
-        self._transport_enabled = True
-        self._signal_close = False
+            self._api_server_region = api_server_region
+            self._token = token
+            self._transport_enabled = True
+            self._signal_close = False
 
-        def start_ws_wrapper():
-            asyncio.run(self._start_websocket())
+            def start_ws_wrapper():
+                asyncio.run(self._start_websocket())
 
-        self._event_thread = threading.Thread(name="DreoWebSocketStream", target=start_ws_wrapper, args=())
-        self._event_thread.daemon = True
-        self._event_thread.start()
+            self._event_thread = threading.Thread(name="DreoWebSocketStream", target=start_ws_wrapper, args=())
+            self._event_thread.daemon = True
+            self._event_thread.start()
 
     def stop_transport(self) -> None:
         """Close down the monitoring socket"""
         _LOGGER.info("stop_transport: Stopping Transport")
-        self._signal_close = True
-        self._transport_enabled = False
+        with self._lifecycle_lock:
+            self._signal_close = True
+            self._transport_enabled = False
+            thread = self._event_thread
 
-        loop, task = self._loop, self._websocket_task
-        if loop is not None and task is not None:
-            try:
-                loop.call_soon_threadsafe(task.cancel)
-            except RuntimeError:
-                pass  # The WebSocket loop has already exited.
+            loop, task = self._loop, self._websocket_task
+            if loop is not None and task is not None:
+                try:
+                    loop.call_soon_threadsafe(task.cancel)
+                except RuntimeError:
+                    pass  # The WebSocket loop has already exited.
 
         # Wait for the thread to finish
-        if self._event_thread and self._event_thread.is_alive():
-            self._event_thread.join(timeout=20)
-            if self._event_thread.is_alive():
+        if thread and thread.is_alive():
+            thread.join(timeout=20)
+            if thread.is_alive():
                 _LOGGER.warning("stop_transport: WebSocket thread did not stop within timeout")
 
     def update_token(self, token: str) -> None:
@@ -282,8 +287,11 @@ class CommandTransport:
             # Detect this and try to restart the thread automatically.
             thread_dead = self._event_thread is not None and not self._event_thread.is_alive()
             if thread_dead:
-                _LOGGER.warning("send_message: Transport thread has died unexpectedly. Restarting.")
-                self.start_transport(self._api_server_region, self._token)
+                with self._lifecycle_lock:
+                    if not self._transport_enabled:
+                        raise RuntimeError("Command transport disabled. Run start_transport first.")
+                    _LOGGER.warning("send_message: Transport thread has died unexpectedly. Restarting.")
+                    self.start_transport(self._api_server_region, self._token)
                 # Poll briefly for the event loop to be initialized by the new thread
                 deadline = time.monotonic() + 5.0
                 while (self._loop is None or self._loop.is_closed()) and time.monotonic() < deadline:

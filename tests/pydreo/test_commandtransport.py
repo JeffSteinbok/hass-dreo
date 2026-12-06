@@ -13,6 +13,8 @@ from websockets.datastructures import Headers
 from websockets.exceptions import InvalidStatus
 from websockets.http11 import Response
 
+from custom_components.dreo.pydreo import commandtransport
+
 from .imports import CommandTransport, PyDreo
 
 
@@ -1193,15 +1195,17 @@ class TestCommandTransport:
             t.start()
             transport._event_thread = t
 
-        with patch.object(transport, "start_transport", side_effect=fake_start_transport):
-            transport.send_message({"command": "test"})
+        try:
+            with patch.object(transport, "start_transport", side_effect=fake_start_transport):
+                transport.send_message({"command": "test"})
 
-        assert restart_called[0] is True
-        mock_ws.send.assert_called_once_with({"command": "test"})
-
-        # Cleanup
-        if transport._loop:
-            transport._loop.call_soon_threadsafe(transport._loop.stop)
+            assert restart_called[0] is True
+            mock_ws.send.assert_called_once_with({"command": "test"})
+        finally:
+            if transport._loop:
+                transport._loop.call_soon_threadsafe(transport._loop.stop)
+                transport._event_thread.join(timeout=5)
+                transport._loop.close()
 
     def test_send_message_no_restart_when_transport_disabled(self):
         """Test that send_message does not try to restart when transport is disabled."""
@@ -1240,8 +1244,32 @@ class TestCommandTransport:
             # Simulate start_transport that doesn't actually initialize the loop
             pass
 
-        with patch.object(transport, "start_transport", side_effect=fake_start_transport):
-            with patch("time.sleep"):  # Skip sleep delay in test
-                with patch("time.monotonic", side_effect=[0, 10]):  # Immediately expire deadline
-                    with pytest.raises(RuntimeError, match="WebSocket event loop not available"):
-                        transport.send_message({"command": "test"})
+        with (
+            patch.object(transport, "start_transport", side_effect=fake_start_transport),
+            patch.object(commandtransport, "time") as clock,
+        ):
+            clock.monotonic.side_effect = [0, 10]
+            with pytest.raises(RuntimeError, match="WebSocket event loop not available"):
+                transport.send_message({"command": "test"})
+
+    def test_send_message_cannot_restart_after_stop(self):
+        """A send that observed a dead thread must respect a concurrent stop."""
+        transport = CommandTransport(MagicMock())
+        transport._transport_enabled = True
+        dead_thread = MagicMock()
+        transport._event_thread = dead_thread
+
+        def is_alive():
+            dead_thread.is_alive.side_effect = None
+            dead_thread.is_alive.return_value = False
+            transport.stop_transport()
+            return False
+
+        # Stop after send_message's initial enabled check and before it restarts.
+        dead_thread.is_alive.side_effect = is_alive
+        with patch.object(transport, "start_transport", side_effect=RuntimeError("Unexpected restart")) as start:
+            with pytest.raises(RuntimeError, match="Command transport disabled"):
+                transport.send_message({"command": "test"})
+
+        start.assert_not_called()
+        assert transport._signal_close
