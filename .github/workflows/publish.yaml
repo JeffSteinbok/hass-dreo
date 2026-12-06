@@ -53,7 +53,7 @@ jobs:
 
         cd dist
         gh attestation verify release-provenance.txt --repo "$GITHUB_REPOSITORY" \
-          --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yaml" \
+          --cert-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/release.yaml@refs/heads/main" \
           --source-ref refs/heads/main --deny-self-hosted-runners
 
         shopt -s nullglob
