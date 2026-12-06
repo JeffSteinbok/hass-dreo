@@ -220,6 +220,7 @@ The device will be removed from Home Assistant but will remain in your Dreo acco
 > This has changed in v1.6.3 to use HA/Python standard loggers.  Please review the below.
 
 Use the **Diagnostics** feature in HomeAssistant to get diagnostics from the integration. Sensitive info should be redacted automatically.
+If login or setup prevents you from downloading diagnostics, select **No** for **Can the integration be set up?** in the bug report and include debug logs from the failed attempt.
 
 In your `configuration.yaml` file, add this:
 
