@@ -641,30 +641,10 @@ class TestCommandTransport:
 
             connect_count = [0]
 
-            # Create an async context manager mock that yields a websocket each time
-            class MockWebSocketConnect:
-                def __init__(self, url):
-                    self.url = url
-
-                async def __aenter__(self):
+            async def mock_connect_factory(url, *, logger, **kwargs):
+                if connect_count[0] < 3:
                     connect_count[0] += 1
-                    return mock_ws
-
-                async def __aexit__(self, *args):
-                    pass
-
-                def __aiter__(self):
-                    return self
-
-                async def __anext__(self):
-                    # Yield websocket once, then stop iteration
-                    if connect_count[0] < 3:  # Allow up to 3 connections
-                        connect_count[0] += 1
-                        return mock_ws
-                    raise StopAsyncIteration
-
-            def mock_connect_factory(url, *, logger, **kwargs):
-                return MockWebSocketConnect(url)
+                    yield mock_ws
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect_factory):
                 # Handler raises exception first time to trigger reconnect
@@ -925,22 +905,17 @@ class TestCommandTransport:
         async def handle(ws):
             transport._signal_close = True
 
-        async def wait_for_retry(wait, *, timeout):
-            wait.close()
-            assert timeout == 5
-            raise TimeoutError
-
         with (
             patch.object(manager, "login", side_effect=login) as mock_login,
             patch.object(transport, "_ws_handler", side_effect=handle),
             patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=connect),
-            patch("asyncio.wait_for", side_effect=wait_for_retry) as wait_for,
+            patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
         ):
             asyncio.run(transport._start_websocket())
 
         mock_login.assert_called_once_with(raise_on_rejection=True)
         assert tokens == ["expired-token", "refreshed-token"]
-        assert wait_for.await_count == 1
+        mock_sleep.assert_awaited_once_with(5)
 
     def test_websocket_backoff_caps_and_resets(self, caplog):
         """Consecutive failures cap the delay, and a connection resets it."""
@@ -960,10 +935,8 @@ class TestCommandTransport:
                 raise InvalidStatus(Response(status, "Server Error", Headers()))
             yield AsyncMock()
 
-        async def wait_for(wait, *, timeout):
-            wait.close()
-            delays.append(timeout)
-            raise TimeoutError
+        async def sleep(delay):
+            delays.append(delay)
 
         async def handle(ws):
             if delays[-1] == 5:
@@ -973,7 +946,7 @@ class TestCommandTransport:
             caplog.at_level(logging.DEBUG),
             patch.object(transport, "_ws_handler", side_effect=handle),
             patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=connect),
-            patch("asyncio.wait_for", side_effect=wait_for),
+            patch("asyncio.sleep", side_effect=sleep),
         ):
             asyncio.run(transport._start_websocket())
 
@@ -1002,20 +975,19 @@ class TestCommandTransport:
             raise InvalidStatus(Response(401, "Unauthorized", Headers()))
             yield
 
-        async def stop_if_retry(wait, *, timeout):
-            wait.close()
+        async def stop_if_retry(delay):
             transport._signal_close = True
 
         with (
             patch.object(manager, "call_dreo_api", return_value=response) as login_api,
             patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=connect) as mock_connect,
-            patch("asyncio.wait_for", side_effect=stop_if_retry) as wait_for,
+            patch("asyncio.sleep", side_effect=stop_if_retry) as mock_sleep,
         ):
             asyncio.run(transport._start_websocket())
 
         mock_connect.assert_called_once()
         assert login_api.call_count == (1 if password else 0)
-        wait_for.assert_not_called()
+        mock_sleep.assert_not_called()
         assert "WebSocket reconnect stopped" in caplog.text
         with pytest.raises(RuntimeError, match="Command transport disabled"):
             transport.send_message({})
@@ -1037,16 +1009,14 @@ class TestCommandTransport:
             transport._signal_close = True
             yield AsyncMock()
 
-        async def wait_for_retry(wait, *, timeout):
-            wait.close()
-            delays.append(timeout)
-            raise TimeoutError
+        async def sleep(delay):
+            delays.append(delay)
 
         success = ({"code": 0, "data": {"region": manager.auth_region, "access_token": "refreshed-token"}}, 200)
         with (
             patch.object(manager, "call_dreo_api", side_effect=[failure] * 7 + [success]) as login_api,
             patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=connect),
-            patch("asyncio.wait_for", side_effect=wait_for_retry),
+            patch("asyncio.sleep", side_effect=sleep),
         ):
             asyncio.run(transport._start_websocket())
 
@@ -1056,34 +1026,60 @@ class TestCommandTransport:
         assert delays == [5, 10, 20, 40, 80, 160, 300, 300]
         assert "secret-token" not in caplog.text
 
-    def test_stop_transport_interrupts_reconnect_backoff(self):
-        """Stopping the real transport thread wakes a pending reconnect wait."""
+    @pytest.mark.parametrize("phase", ["handshake", "backoff", "connected"])
+    def test_stop_transport_interrupts_websocket_task(self, phase):
+        """Stop the WebSocket thread from each of its long-running waits."""
         transport = CommandTransport(MagicMock())
-        backoff_started = threading.Event()
-        original_wait = asyncio.Event.wait
+        waiting = threading.Event()
+        cleaned_up = threading.Event()
+        socket_closed = threading.Event()
+
+        async def wait_until_cancelled():
+            waiting.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cleaned_up.set()
 
         async def connect(url, **kwargs):
-            raise InvalidStatus(Response(503, "Unavailable", Headers()))
-            yield
+            if phase == "backoff":
+                raise InvalidStatus(Response(503, "Unavailable", Headers()))
+            if phase == "handshake":
+                await wait_until_cancelled()
+                return
+            try:
+                yield AsyncMock()
+            finally:
+                socket_closed.set()
 
-        async def observe_wait(event):
-            if event is transport._stop_event:
-                backoff_started.set()
-            return await original_wait(event)
+        async def sleep(delay):
+            if phase == "backoff":
+                await wait_until_cancelled()
+
+        async def consume(ws):
+            await wait_until_cancelled()
+
+        async def ping(ws):
+            await asyncio.Future()
 
         with (
             patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=connect) as mock_connect,
-            patch.object(asyncio.Event, "wait", observe_wait),
+            patch("asyncio.sleep", side_effect=sleep),
+            patch.object(transport, "_ws_consumer_handler", side_effect=consume),
+            patch.object(transport, "_ws_ping_handler", side_effect=ping),
         ):
             transport.start_transport("us", "test-token")
             try:
-                assert backoff_started.wait(timeout=2)
+                assert waiting.wait(timeout=2)
             finally:
                 start = time.monotonic()
                 transport.stop_transport()
 
             assert time.monotonic() - start < 2
+            assert cleaned_up.is_set()
+            assert socket_closed.is_set() == (phase == "connected")
             assert not transport._event_thread.is_alive()
+            assert transport._websocket_task is None
             mock_connect.assert_called_once()
 
     def test_start_websocket_clears_loop_on_normal_exit(self):
