@@ -1,87 +1,20 @@
 # Release Process
 
-This document describes how to create a new release using the automated GitHub Actions workflow.
+## Start the release from `main`
 
-## Overview
+Merge the changes you want to release into `main`. On GitHub, open **Actions → Release Automation → Run workflow**, select `main`, and choose a `bump_type` of `patch`, `minor`, or `major`. The default is `patch`. Click **Run workflow** to start the release. [Release workflow](.github/workflows/release.yaml)
 
-The release automation workflow handles the entire release process, including:
-- Running tests to ensure code quality
-- Bumping the version number
-- Creating a Git tag
-- Publishing a GitHub release with artifacts
+The workflow runs pytest and Ruff on Python 3.13 with the minimum supported Home Assistant version and on Python 3.14 with the latest stable version. After the tests pass, the build job uses Python 3.13 and `bump-my-version` to update the version in `custom_components/dreo/manifest.json` and `pyproject.toml`. The tool uses the configuration in `pyproject.toml` to create the bump commit and tag it `vMAJOR.MINOR.PATCH`. [Test workflow](.github/workflows/common-tests.yaml)
 
-## Prerequisites
+The build job creates the `pydreo-community` wheel and source distribution and attests a `release-provenance.txt` file that records the tag, commit, and SHA-256 checksums of both packages. The release job verifies the version bump, pushes the commit and tag atomically, and creates a GitHub draft with generated release notes and all three files.
 
-1. Ensure all changes for the release are merged into the target branch (e.g., `release/v1.4.0`)
-2. Ensure all tests pass locally
-3. Have appropriate permissions to trigger workflows and create releases
+## Review and publish the draft
 
-## Creating a Release
-
-### Step 1: Trigger the Workflow
-
-1. Navigate to the repository on GitHub
-2. Go to **Actions** → **Release Automation**
-3. Click **Run workflow**
-4. Select the branch you want to release from (e.g., `release/v1.4.0`)
-5. Enter the version number (e.g., `1.4.0`) - without the 'v' prefix
-6. Click **Run workflow**
-
-### Step 2: Monitor the Workflow
-
-The workflow will automatically:
-
-1. **Run Tests**: Execute all tests using Python 3.9 to ensure code quality
-2. **Bump Version**: Update the version in `custom_components/dreo/manifest.json` using bump2version
-3. **Commit Changes**: Commit the version bump with an automated message
-4. **Create Tag**: Tag the commit with the version (e.g., `v1.4.0`)
-5. **Build Artifact**: Create a ZIP file of the custom component
-6. **Create Release**: Publish a GitHub release with release notes and the artifact
-
-### Step 3: Verify the Release
-
-After the workflow completes:
-
-1. Check the **Releases** page to verify the new release is published
-2. Download the artifact to verify it contains the correct files
-3. Verify the version in `manifest.json` is updated correctly
-4. Check that the tag was created
-
-## Version Bumping
-
-The workflow uses `bump2version` to manage version numbers. The configuration is in `.bumpversion.cfg`.
-
-### Configuration
-
-- **Current version**: Stored in `custom_components/dreo/manifest.json`
-- **Version format**: `MAJOR.MINOR.PATCH` (e.g., `1.4.0`)
-- **Auto-commit**: Enabled
-- **Auto-tag**: Enabled
-
-### How It Works
-
-1. The workflow reads the current version from `manifest.json`
-2. If the target version is different, it runs `bump2version` to update the file
-3. The change is committed with message: `Bump version: {old} → {new}`
-4. A Git tag is created automatically
-
-## Release Artifacts
-
-Each release includes:
-
-- **dreo-v{version}.zip**: A ZIP archive containing the custom component
-  - Contains the entire `custom_components/dreo/` directory
-  - Can be extracted directly to Home Assistant's `custom_components` directory
-
-## Release Notes
-
-The workflow automatically generates release notes with:
-
-- Version information
-- Installation instructions
-- Link to the README
-
-You can manually edit the release notes after creation if needed.
+1. Open the draft under **Releases**. Confirm that its tag points to the version-bump commit on `main` and that both version files match the tag.
+2. Review the generated release notes and add any pending notes that apply.
+3. Confirm the draft has one wheel (`.whl`), one source distribution (`.tar.gz`), and `release-provenance.txt` from the same successful build. Check that the filenames match the release version and that the provenance file lists the tag, commit, and matching checksums.
+4. Click **Publish release** when ready to publish both the GitHub release and the Python package. Publishing the draft triggers **Publish to PyPI**. PyPI distribution filenames cannot be reused, even after deletion. [Publish workflow](.github/workflows/publish.yaml), [PyPI upload rules](https://docs.pypi.org/publishing/troubleshooting/#why-am-i-getting-a-filename-or-contents-already-exists-or-filename-has-been-previously-used-error)
+5. In **Actions**, check that **Publish to PyPI** successfully verified the tag and assets and uploaded the wheel and source distribution. Then confirm that the expected version and both files appear on PyPI. [pydreo-community on PyPI](https://pypi.org/project/pydreo-community/#history)
 
 ### Pending Release Notes
 
@@ -94,43 +27,8 @@ Add this entry to the generated GitHub draft for the first release that includes
 
 See the [heater automation migration guide](HEATERS.md#breaking-change-for-automations).
 
-## Troubleshooting
+## Recover from a failed release
 
-### Workflow Fails on Tests
-
-If tests fail, the workflow will stop and the release will not be created. Fix the failing tests and trigger the workflow again.
-
-### Version Already Exists
-
-If the version already exists, the workflow will skip the version bump step but will still create the release and artifacts.
-
-### Permission Issues
-
-Ensure the workflow has `contents: write` permission (already configured) and that your branch protection rules allow the workflow to push commits and tags.
-
-## Manual Release Process
-
-If you need to create a release manually:
-
-```bash
-# 1. Update version
-bump2version --new-version 1.4.0 patch
-
-# 2. Push changes and tags
-git push origin your-branch
-git push origin --tags
-
-# 3. Create artifact
-cd custom_components
-zip -r ../dreo-v1.4.0.zip dreo/
-
-# 4. Create release on GitHub manually
-# Upload the ZIP file as an artifact
-```
-
-## Additional Notes
-
-- The workflow is configured to run on **any branch** via manual trigger
-- Only **manual triggers** are supported (no automatic triggers)
-- Python 3.9 is used for consistency with testing requirements
-- All tests must pass before a release is created
+- **The bump commit and tag were never pushed.** Check the run logs and remote refs to confirm where the failure occurred. Fix the failure and dispatch from the current tip of `main`. If the tag already exists, inspect its commit and release status before retrying.
+- **The bump commit and tag were pushed, but the draft is missing or incomplete.** Use the existing tag and download the `python-package` artifact from the original build. Create or repair the draft with the generated release notes and all three original files, then review it before publishing. A new release dispatch calculates another bump. If the original artifact is unavailable, leave the incomplete version unpublished and use a new release version to generate a fresh set of attested assets.
+- **The draft was published, but the PyPI workflow failed.** Check the workflow logs and which files are already on PyPI. For missing or incorrect GitHub attachments, restore the original files and rerun the entire publish workflow so it downloads and verifies them again. For a transient upload failure, rerun the failed jobs if PyPI shows neither file. If PyPI already has both expected files, confirm their checksums against the original build. If only one file is present, a retry with both files can fail on the duplicate. Use a new release version if the published version cannot be completed through the workflow or contains an incorrect file.
