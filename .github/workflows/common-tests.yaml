@@ -37,6 +37,11 @@ jobs:
           minimum_version=$(python -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')
           # The minimum HA's aiodns 3.5.0 uses the pycares 4 API.
           requirements+=("homeassistant==$minimum_version" "pycares<5")
+        else
+          # Fail if the newest stable HA cannot install on this job's Python.
+          latest_version=$(python -m pip index versions --ignore-requires-python --json homeassistant |
+            python -c 'import json, sys; print(json.load(sys.stdin)["latest"])')
+          requirements+=("homeassistant==$latest_version")
         fi
         python -m pip install pytest ruff "${requirements[@]}"
         python -c 'from importlib.metadata import version; print("Home Assistant", version("homeassistant"))'
