@@ -13,7 +13,8 @@ class TestDeviceBase:
     """Base class for Dreo Device Tests."""
 
     @pytest.fixture(autouse=True, scope="class")
-    def mock_update_ha_state(self):
+    @classmethod
+    def mock_update_ha_state(cls):
         """Mock the update ha state method."""
         with patch(PATCH_UPDATE_HA_STATE) as mock_method:
             mock_method.return_value = True

@@ -43,7 +43,7 @@ jobs:
             python -c 'import json, sys; print(json.load(sys.stdin)["latest"])')
           requirements+=("homeassistant==$latest_version")
         fi
-        python -m pip install pytest ruff "${requirements[@]}"
+        python -m pip install "${requirements[@]}"
         python -c 'from importlib.metadata import version; print("Home Assistant", version("homeassistant"))'
     - name: Lint with Ruff
       run: |
