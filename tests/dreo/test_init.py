@@ -187,6 +187,7 @@ class TestInit:
 
     @pytest.mark.parametrize(("response", "exception"), [
         (({"code": 100021}, 200), ConfigEntryAuthFailed),
+        ((None, 403), ConfigEntryNotReady),
         ((None, 503), ConfigEntryNotReady),
     ])
     def test_login_failure_raises_config_entry_error(self, response, exception, caplog):

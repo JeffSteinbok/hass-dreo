@@ -434,13 +434,9 @@ class PyDreo:  # pylint: disable=function-redefined
         for allow_redirect in (True, False):
             response, status_code = self.call_dreo_api(DREO_API_LOGIN)
 
-            if raise_on_rejection and status_code in (401, 403):
-                raise LoginRejected
-
             if response is None:
-                if not raise_on_rejection:
-                    status_msg = f"status: {status_code}" if status_code else "no status code"
-                    _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
+                status_msg = f"status: {status_code}" if status_code else "no status code"
+                _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
                 return False
 
             if not Helpers.code_check(response):
@@ -470,19 +466,17 @@ class PyDreo:  # pylint: disable=function-redefined
             _LOGGER.debug("login: Login successful")
             return True
 
-        if raise_on_rejection:
-            if isinstance(response, dict) and (
-                response.get("code") in (100021, "100021")
-                or str(response.get("msg", "")).strip().casefold() == "invalid credentials"
-            ):
-                raise LoginRejected
-            return False
-
-        # Provide more detailed error information
         if response and isinstance(response, dict):
             error_code = response.get("code", "unknown")
-            error_msg = response.get("msg", "no message")
-            _LOGGER.error("login: Authentication failed - API returned code: %s, message: %s", error_code, error_msg)
+            error_msg = str(response.get("msg", "no message"))
+            detail = f"code: {error_code}, message: {error_msg}"
+            for credential in (self.username, self.password, Helpers.hash_password(self.password)):
+                detail = detail.replace(credential, "[redacted]")
+            _LOGGER.error("login: Authentication failed - API returned %s", detail)
+            if raise_on_rejection and status_code == 200 and (
+                error_code in (100021, "100021") or error_msg.strip().casefold() == "invalid credentials"
+            ):
+                raise LoginRejected
         else:
             _LOGGER.error("login: Error logging in with username and password - invalid response format")
         return False

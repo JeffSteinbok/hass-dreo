@@ -6,7 +6,6 @@ from unittest.mock import MagicMock, AsyncMock, patch
 from collections import OrderedDict
 
 from custom_components.dreo.config_flow import DreoFlowHandler, OptionsFlowHandler, OPTIONS_SCHEMA
-from custom_components.dreo.pydreo import LoginRejected
 
 
 class TestDreoFlowHandler:
@@ -139,8 +138,12 @@ class TestDreoFlowHandler:
             data={"username": "test@example.com", "password": "testpass123", "region": "EU"},
         )
 
-    @pytest.mark.parametrize(("rejection", "error"), [(LoginRejected, "invalid_auth"), (None, "cannot_connect")])
-    def test_async_step_user_login_failure(self, rejection, error):
+    @pytest.mark.parametrize(("response", "error"), [
+        (({"code": 100021}, 200), "invalid_auth"),
+        ((None, 403), "cannot_connect"),
+        ((None, 503), "cannot_connect"),
+    ])
+    def test_async_step_user_login_failure(self, response, error):
         """Report rejected credentials and connection errors separately."""
         flow = DreoFlowHandler()
         flow._async_current_entries = MagicMock(return_value=[])
@@ -152,25 +155,10 @@ class TestDreoFlowHandler:
 
         user_input = {"username": "test@example.com", "password": "wrongpassword"}
 
-        with patch("custom_components.dreo.config_flow.PyDreo") as mock_pydreo:
-            mock_manager = MagicMock()
-            mock_manager.login.return_value = False
-            mock_manager.login.side_effect = rejection
-            mock_pydreo.return_value = mock_manager
-
+        with patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api", return_value=response):
             result = asyncio.run(flow.async_step_user(user_input=user_input))
 
         assert result == "form_with_error"
-        assert flow._username == "test@example.com"
-        assert flow._password == "wrongpassword"
-
-        # Verify PyDreo was instantiated
-        mock_pydreo.assert_called_once_with("test@example.com", "wrongpassword", region=None)
-
-        # Verify login was attempted
-        mock_manager.login.assert_called_once_with(raise_on_rejection=True)
-
-        # Verify error form was shown
         flow._show_form.assert_called_once_with(errors={"base": error})
 
     @pytest.mark.parametrize(("response", "error"), [
