@@ -311,7 +311,7 @@ class PyDreo:  # pylint: disable=function-redefined
                 self._device_list_by_sn[device.serial_number] = device
             except UnknownModelError as ume:
                 _LOGGER.warning("_process_devices: Unknown device model: %s", ume)
-                _LOGGER.debug("_process_devices: %s", dev)
+                _LOGGER.debug("_process_devices: %s", Helpers.api_log_json(dev))
 
         return True
 
@@ -473,7 +473,11 @@ class PyDreo:  # pylint: disable=function-redefined
                 if DREO_API_SETTING_DATA_VALUE in data_node:
                     setting_value = data_node[DREO_API_SETTING_DATA_VALUE]
                 else:
-                    _LOGGER.error("get_device_setting: %s key not found in returned data. %s", DREO_API_SETTING_DATA_VALUE, data_node)
+                    _LOGGER.error(
+                        "get_device_setting: %s key not found in returned data. %s",
+                        DREO_API_SETTING_DATA_VALUE,
+                        Helpers.api_log_json(data_node),
+                    )
         else:
             _LOGGER.error("get_device_setting: Error retrieving device setting: %s:%s", device.name, setting.name)
 
@@ -541,7 +545,7 @@ class PyDreo:  # pylint: disable=function-redefined
                 "RGBIC effect catalog for %s status=%s response=%s",
                 device.name,
                 status_code,
-                Helpers.api_log_json(response).replace(device.serial_number, "##_REDACTED_##"),
+                Helpers.api_log_json(response),
             )
         # Unknown catalog languages already receive English from Dreo. Retry only
         # after a successful API response that contains no usable effects.

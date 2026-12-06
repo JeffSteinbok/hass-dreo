@@ -220,6 +220,8 @@ logger:
         custom_components.dreo: debug
 ```
 
+Enable debug logging only for the specific loggers you need. Avoid global debug (`logger: default: debug`) when collecting logs to share, since other libraries may log sensitive request data.
+
 Now restart HomeAssistant. Perform the actions needed to generate some debugging info.
 
 ##### Download the full logs
@@ -270,6 +272,6 @@ Depending on answers, I may reach out and need you to pull some debug logs.
 3. Go look at the logs, you should see something like the below. Create an [issue](https://github.com/JeffSteinbok/hass-dreo/issues) and include the lines related to `pydreo`, the diagnostics `json` file, and if possible, what actions you performed in the app.
 
 ```
-2023-06-29 01:02:25,312 - pydreo - DEBUG - Received message for unknown or unsupported device. SN: XXX341964289-77f2977b24191a4a:001:0000000000b
-2023-06-29 01:02:25,312 - pydreo - DEBUG - Message: {'method': 'control-report', 'devicesn': 'XXX0393341964289-77f2977b24191a4a:001:0000000000b', 'messageid': 'bdf23a1f-c8e1-4e22-8ad3-dc0cd5dfdc7c', 'timestamp': 1688025746, 'reported': {'windtype': 1}}
+2023-06-29 01:02:25,312 - custom_components.dreo.pydreo - DEBUG - _transport_consume_message: {"method": "control-report", "devicesn": "EXAMPLE-SERIAL", "reported": {"windtype": 1}}
+2023-06-29 01:02:25,312 - custom_components.dreo.pydreo - DEBUG - _transport_consume_message: Received message for unknown or unsupported device
 ```
