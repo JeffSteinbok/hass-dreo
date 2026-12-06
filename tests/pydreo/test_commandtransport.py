@@ -957,8 +957,7 @@ class TestCommandTransport:
     @pytest.mark.parametrize(
         ("password", "response"),
         [
-            ("password", (None, 401)),
-            ("password", (None, 403)),
+            ("password", ({"code": 100021, "msg": "Incorrect account or password"}, 200)),
             ("password", ({"code": 1, "msg": "Invalid credentials"}, 200)),
             (None, None),
         ],
@@ -991,7 +990,7 @@ class TestCommandTransport:
         with pytest.raises(RuntimeError, match="Command transport disabled"):
             transport.send_message({})
 
-    @pytest.mark.parametrize("failure", [(None, None), (None, 503), RuntimeError("secret-token")])
+    @pytest.mark.parametrize("failure", [(None, None), (None, 401), (None, 403), (None, 503), RuntimeError("secret-token")])
     def test_websocket_retries_transient_relogin_failures(self, failure, caplog):
         """Transient login errors use capped reconnect backoff until the service recovers."""
         manager = PyDreo("test@example.com", "password", token="expired-token")

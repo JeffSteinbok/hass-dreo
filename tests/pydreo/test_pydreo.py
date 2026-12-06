@@ -3,6 +3,7 @@
 import json
 import logging
 import pytest
+from contextlib import nullcontext
 from unittest.mock import patch, MagicMock
 
 from . import call_json
@@ -396,25 +397,34 @@ class TestPyDreoLogin:
         assert result is False
         assert "Password invalid" in caplog.text
 
+    @pytest.mark.parametrize("raise_on_rejection", [False, True])
     @patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api")
-    def test_no_response_from_api(self, mock_api, caplog):
+    def test_no_response_from_api(self, mock_api, caplog, raise_on_rejection):
         """Test login with no response from API."""
         caplog.set_level(logging.DEBUG)
         mock_api.return_value = (None, 500)
         pydreo = PyDreo("user", "pass", redact=False)
-        result = pydreo.login()
+        result = pydreo.login(raise_on_rejection=raise_on_rejection)
         assert result is False
-        assert "No response from Dreo API" in caplog.text
+        assert "No response from Dreo API (status: 500)" in caplog.text
 
+    @pytest.mark.parametrize("raise_on_rejection", [False, True])
     @patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api")
-    def test_failed_auth_non_zero_code(self, mock_api, caplog):
-        """Test login with non-zero code in response."""
-        caplog.set_level(logging.DEBUG)
-        mock_api.return_value = ({"code": 1, "msg": "Invalid credentials"}, 200)
-        pydreo = PyDreo("user", "pass", redact=False)
-        result = pydreo.login()
-        assert result is False
-        assert "Authentication failed" in caplog.text
+    def test_failed_auth_non_zero_code(self, mock_api, caplog, raise_on_rejection):
+        """Keep the API diagnostic while masking credentials echoed in the message."""
+        username, password = "private@example.com", "private-password"
+        password_hash = Helpers.hash_password(password)
+        mock_api.return_value = (
+            {"code": 100021, "msg": f"Incorrect account or password: {username} {password} {password_hash}"},
+            200,
+        )
+        pydreo = PyDreo(username, password)
+        with pytest.raises(LoginRejected) if raise_on_rejection else nullcontext():
+            assert pydreo.login(raise_on_rejection=raise_on_rejection) is False
+        assert "Authentication failed - API returned code: 100021, message: Incorrect account or password" in caplog.text
+        assert username not in caplog.text
+        assert password not in caplog.text
+        assert password_hash not in caplog.text
 
 
 class TestPyDreoSendCommand:

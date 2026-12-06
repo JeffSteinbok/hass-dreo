@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Choisissez la région cloud Dreo de votre compte. La détection automatique convient à la plupart des utilisateurs."
         }
+      },
+      "reauth_confirm": {
+        "title": "Saisissez votre nouveau mot de passe Dreo",
+        "data": {
+          "password": "Mot de passe"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Échec de l'authentification."
+      "invalid_auth": "Échec de l'authentification.",
+      "cannot_connect": "Impossible de se connecter à Dreo."
     },
     "abort": {
-      "single_instance_allowed": "Une seule instance est autorisée."
+      "single_instance_allowed": "Une seule instance est autorisée.",
+      "reauth_successful": "Réauthentification réussie."
     }
   },
   "options": {
