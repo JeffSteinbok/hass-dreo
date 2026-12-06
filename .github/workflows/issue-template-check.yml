@@ -186,7 +186,9 @@ jobs:
             // Bug reports use "Debug Logs", feature requests use "Log Files"
             const logs = getSectionContent('Debug Logs') || getSectionContent('Log Files');
 
-            const missingDiagnostics = !isDiagnosticsValid(diagnostics);
+            const setupFailed =
+              isBugReport && getSectionContent('Can the integration be set up?').toLowerCase() === 'no';
+            const missingDiagnostics = !setupFailed && !isDiagnosticsValid(diagnostics);
             const missingLogs = isMissing(logs);
 
             if (!missingDiagnostics && !missingLogs) {
@@ -226,7 +228,12 @@ jobs:
             }
 
             const missing = [];
-            if (missingDiagnostics) missing.push('**Diagnostics JSON** — download from Settings → Devices → Dreo → ⋮ → Download diagnostics');
+            if (missingDiagnostics) {
+              missing.push('**Diagnostics JSON** — download from Settings → Devices & Services → Dreo → ⋮ → Download diagnostics');
+              if (isBugReport) {
+                missing.push('If login or setup prevents you from downloading diagnostics, answer **No** under **Can the integration be set up?**');
+              }
+            }
             if (missingLogs) missing.push('**Debug logs** — enable debug logging, reproduce the issue, then download full logs');
 
             await github.rest.issues.addLabels({
