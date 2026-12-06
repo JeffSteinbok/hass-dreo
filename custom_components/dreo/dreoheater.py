@@ -1,15 +1,10 @@
 """Supports Dreo heaters."""
-# Suppress warnings about DataClass constructors
-# pylint: disable=E1123
-
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
 
 from typing import Any
 import logging
 import math
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .dreobasedevice import DreoBaseDeviceHA
 from .climatecompat import NativeClimateTemperatureCompat
 from .pydreo import (

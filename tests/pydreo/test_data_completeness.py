@@ -6,7 +6,6 @@ get_device_state_*_1.json file.
 """
 
 import json
-import os
 from pathlib import Path
 import pytest
 

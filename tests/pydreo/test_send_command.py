@@ -3,14 +3,13 @@
 import logging
 import threading
 import time
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND, PATCH_BASE_PATH, wait_for
 
-from custom_components.dreo.pydreo import PyDreo, DreoCommandRejectedError
+from custom_components.dreo.pydreo import DreoCommandRejectedError
 from custom_components.dreo.pydreo.commandoutbox import OutboxTiming
-from custom_components.dreo.pydreo.pydreobasedevice import PyDreoBaseDevice
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)

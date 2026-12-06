@@ -1,14 +1,9 @@
 """Support climate control for some Dreo devices"""
-# Suppress warnings about DataClass constructors
-# pylint: disable=E1123
-
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
 
 from typing import Any
 import logging
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .dreobasedevice import DreoBaseDeviceHA
 from .climatecompat import NativeClimateTemperatureCompat
 
@@ -20,7 +15,6 @@ from .pydreo import (
     TARGET_TEMP_RANGE,
     TARGET_TEMP_RANGE_ECO,
     HUMIDITY_RANGE,
-    PRESET_SLEEP,
 )
 
 from .pydreo.pydreoairconditioner import DreoACMode, DreoACFanMode

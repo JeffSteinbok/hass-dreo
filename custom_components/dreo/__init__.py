@@ -8,7 +8,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .const import DOMAIN, PYDREO_MANAGER, DREO_PLATFORMS, CONF_AUTO_RECONNECT, DEBUG_TEST_MODE
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
@@ -64,8 +64,8 @@ def _install_ha_call_later_scheduler(
       returned cancel handles; ``config_entry.async_on_unload`` cancels any
       remaining handles and clears the host scheduler on integration unload.
     """
-    from homeassistant.core import callback as ha_callback  # pylint: disable=C0415
-    from homeassistant.helpers.event import async_call_later  # pylint: disable=C0415
+    from homeassistant.core import callback as ha_callback
+    from homeassistant.helpers.event import async_call_later
 
     # List (not set): async_call_later unsub callables are hashable, but a list
     # avoids any set/hash edge cases and keeps cancellation order stable. All
@@ -118,7 +118,7 @@ def _install_ha_call_later_scheduler(
                     return
                 try:
                     cancel_handle()
-                except Exception as ex:  # pylint: disable=broad-except
+                except Exception as ex:
                     # Teardown race: handle may already be invalid.
                     _LOGGER.debug("schedule_call_later.cancel: handle failed: %s", ex)
                 finally:
@@ -149,7 +149,7 @@ def _install_ha_call_later_scheduler(
         for cancel_handle in pending:
             try:
                 cancel_handle()
-            except Exception as ex:  # pylint: disable=broad-except
+            except Exception as ex:
                 # Unload must finish even if a handle is already dead; log and continue.
                 _LOGGER.debug(
                     "_cancel_all_pending: cancel_handle failed (%s): %s",
@@ -176,12 +176,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     if region == "auto":
         region = None
 
-    from .pydreo import PyDreo  # pylint: disable=C0415
-    from .pydreo.constant import DreoDeviceType  # pylint: disable=C0415
+    from .pydreo import PyDreo
+    from .pydreo.constant import DreoDeviceType
 
     if DEBUG_TEST_MODE:
         _LOGGER.error("async_setup_entry: DEBUG_TEST_MODE is True!")
-        from .debug_test_mode import get_debug_test_mode_payload  # pylint: disable=C0415
+        from .debug_test_mode import get_debug_test_mode_payload
 
         debug__test_mode_payload: dict = get_debug_test_mode_payload("custom_components/dreo")
         if debug__test_mode_payload is None:
@@ -198,7 +198,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         _LOGGER.debug(
             "async_setup_entry: installed HA async_call_later scheduler for PyDreo"
         )
-    except Exception as ex:  # pylint: disable=broad-except
+    except Exception as ex:
         # Integration continues with threading.Timer fallback; surface clearly.
         _LOGGER.warning(
             "async_setup_entry: failed to install HA call_later scheduler "
@@ -316,7 +316,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             )
         except RgbicSegmentColorValidationError as err:
             raise ServiceValidationError(str(err)) from None
-        except Exception as err:  # pylint: disable=broad-except
+        except Exception as err:
             _LOGGER.warning("RGBIC segment write failed for %s (%s)", device.name, type(err).__name__)
             raise HomeAssistantError("RGBIC segment color write failed; check integration logs") from None
         if not success:

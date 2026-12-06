@@ -1,6 +1,5 @@
 """Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 import threading
 import time
@@ -8,7 +7,7 @@ from unittest.mock import patch
 import pytest
 from custom_components.dreo.pydreo.commandoutbox import OutboxTiming
 from custom_components.dreo.pydreo.models import SUPPORTED_DEVICES
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .call_json import get_response_from_file
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
@@ -28,7 +27,7 @@ CEILING_FAN_EXHAUSTIVE_MODELS = [
 class TestPyDreoCeilingFan(TestBase):
     """Test PyDreoFan class."""
 
-    def test_HCF008S_capabilities(self):  # pylint: disable=invalid-name
+    def test_HCF008S_capabilities(self):
         """DR-HCF008S has the CF513S RGBIC ceiling-fan capabilities."""
         details = SUPPORTED_DEVICES["DR-HCF008S"]
         assert details.device_type == DreoDeviceType.CEILING_FAN
@@ -37,7 +36,7 @@ class TestPyDreoCeilingFan(TestBase):
         assert details.device_ranges["atm_brightness_range"] == (1, 100)
         assert details.device_ranges["supports_direct_rgb_color"] is True
 
-    def test_HCF008S_detects_rgbic_effect_api(self):  # pylint: disable=invalid-name
+    def test_HCF008S_detects_rgbic_effect_api(self):
         """The issue #969 unit (no atmcolor, rgbeffectid present) uses the RGBIC effect API."""
         self.get_devices_file_name = "get_devices_HCF008S.json"
         self.pydreo_manager.load_devices()
@@ -46,7 +45,7 @@ class TestPyDreoCeilingFan(TestBase):
         assert fan.atm_brightness == 100
         assert fan.atm_brightness_range == (1, 100)
 
-    def test_HCF010S_capabilities(self):  # pylint: disable=invalid-name
+    def test_HCF010S_capabilities(self):
         """DR-HCF010S has the CF510S RGBIC ceiling-fan capabilities."""
         details = SUPPORTED_DEVICES["DR-HCF010S"]
         assert details.device_type == DreoDeviceType.CEILING_FAN
@@ -153,7 +152,7 @@ class TestPyDreoCeilingFan(TestBase):
         with pytest.raises(NotImplementedError):
             fan.oscillating = True
 
-    def test_HCF001S(self):  # pylint: disable=invalid-name
+    def test_HCF001S(self):
         """Load fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HCF001S.json"
@@ -210,7 +209,7 @@ class TestPyDreoCeilingFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 13
 
-    def test_HCF002S(self):  # pylint: disable=invalid-name
+    def test_HCF002S(self):
         """Test DR-HCF002S ceiling fan with RGB atmosphere lights."""
         self.get_devices_file_name = "get_devices_HCF002S.json"
         self.pydreo_manager.load_devices()
@@ -255,7 +254,7 @@ class TestPyDreoCeilingFan(TestBase):
             mock_send_command.assert_called_once_with(fan, {ATMCOLOR_KEY: 16711680})  # 0xFF0000
         fan.handle_server_update({REPORTED_KEY: {ATMCOLOR_KEY: 16711680}})
 
-    def test_HCF002S_CFRGB(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB(self):
         """Test DR-HCF002S RGBIC variant that uses preset-based RGB instead of direct color.
 
         RGBIC ceiling fans have rgbpresetsel/rgbpresetnum instead of atmcolor.
@@ -324,7 +323,7 @@ class TestPyDreoCeilingFan(TestBase):
             mock_send_command.assert_called_once_with(fan, {COLORTEMP_KEY: 50})
         fan.handle_server_update({REPORTED_KEY: {COLORTEMP_KEY: 50}})
 
-    def test_HCF002S_CFRGB_detects_new_rgbic_effect_api(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB_detects_new_rgbic_effect_api(self):
         """Newer HCF002S/CF712S revisions latch the effect API and use 1-100 brightness."""
         self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
         self.pydreo_manager.load_devices()
@@ -338,12 +337,12 @@ class TestPyDreoCeilingFan(TestBase):
 
         # Capability is deliberately latched: a later partial REST payload may
         # omit rgbeffectid, but that must not make the HA entity lose support.
-        fan._rgb_effect_id = None  # pylint: disable=protected-access
-        fan._detect_rgbic_effect_api()  # pylint: disable=protected-access
+        fan._rgb_effect_id = None
+        fan._detect_rgbic_effect_api()
         assert fan.is_feature_supported("rgbic_effect_api") is True
         assert fan.atm_brightness_range == (1, 100)
 
-    def test_HCF002S_CFRGB_catalog_stays_english_and_selects_english_effect(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB_catalog_stays_english_and_selects_english_effect(self):
         """HCF002S uses its English effect names even with Spanish HA language."""
         self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
         self.pydreo_manager.load_devices()
@@ -366,7 +365,7 @@ class TestPyDreoCeilingFan(TestBase):
         payload = call_api.call_args_list[1].args[3]
         assert payload[0]["name"] == "Breath"
 
-    def test_HCF002S_CFRGB_empty_english_catalog_does_not_retry(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB_empty_english_catalog_does_not_retry(self):
         self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
         self.pydreo_manager.load_devices()
         self.pydreo_manager.catalog_language = "es"
@@ -382,7 +381,7 @@ class TestPyDreoCeilingFan(TestBase):
         call_api.assert_called_once()
         assert call_api.call_args.args[4]["lang"] == "en"
 
-    def test_HCF002S_CFRGB_schedules_effect_after_wake_delay(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB_schedules_effect_after_wake_delay(self):
         """RGBIC effect application is delayed 600 ms after enabling the atmosphere light."""
         self.get_devices_file_name = "get_devices_HCF002S_CFRGB.json"
         self.pydreo_manager.load_devices()
@@ -561,7 +560,7 @@ class TestPyDreoCeilingFan(TestBase):
         mock_relogin.assert_called_once()
         assert mock_call_api.call_count == 3
 
-    def test_HCF003S(self):  # pylint: disable=invalid-name
+    def test_HCF003S(self):
         """Load HCF003S and test core fan/light command paths."""
         self.get_devices_file_name = "get_devices_HCF003S.json"
         self.pydreo_manager.load_devices()
@@ -591,7 +590,7 @@ class TestPyDreoCeilingFan(TestBase):
                 fan.light_on = not fan.light_on
                 mock_send_command.assert_called_once()
 
-    def test_HCF521S(self):  # pylint: disable=invalid-name
+    def test_HCF521S(self):
         """Load HCF521S and test fan commands."""
         self.get_devices_file_name = "get_devices_HCF521S.json"
         self.pydreo_manager.load_devices()
@@ -649,7 +648,7 @@ class TestPyDreoCeilingFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 13
 
-    def test_HCF007S(self):  # pylint: disable=invalid-name
+    def test_HCF007S(self):
         """Load HCF007S (CF521S RGBIC) and verify RGBIC preset capabilities.
 
         HCF007S uses rgbpresetsel/rgbpresetnum for RGB LED control.  The
@@ -720,7 +719,7 @@ class TestPyDreoCeilingFan(TestBase):
             fan: PyDreoCeilingFan = device
             self._exercise_all_settable_properties(fan)
 
-    def test_poweron_false_overrides_fanon_true_via_state(self):  # pylint: disable=invalid-name
+    def test_poweron_false_overrides_fanon_true_via_state(self):
         """Regression test for issue #727: poweron=false must win over fanon=true in REST state.
 
         The DR-HCF002S (and similar ceiling fans) retains the last fanon value when the
@@ -736,7 +735,7 @@ class TestPyDreoCeilingFan(TestBase):
         # poweron=false in state despite fanon=true; device must report as off
         assert fan.is_on is False
 
-    def test_poweron_false_overrides_fanon_true_via_ws(self):  # pylint: disable=invalid-name
+    def test_poweron_false_overrides_fanon_true_via_ws(self):
         """Regression test for issue #727 under the gate model.
 
         The device retains load states across a gate close and re-energises them on
@@ -882,7 +881,7 @@ class TestPyDreoCeilingFan(TestBase):
         self.get_devices_file_name = "get_devices_HCF002S.json"
         self.pydreo_manager.load_devices()
         fan: PyDreoCeilingFan = self.pydreo_manager.devices[0]
-        fan._outbox.timing = OutboxTiming(quiet_period=0.03, max_wait=0.12, min_interval=0.0)  # pylint: disable=protected-access
+        fan._outbox.timing = OutboxTiming(quiet_period=0.03, max_wait=0.12, min_interval=0.0)
         return fan
 
     def test_wake_preserves_co_arriving_load(self):
@@ -943,7 +942,7 @@ class TestPyDreoCeilingFan(TestBase):
         fan.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
 
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
-            fan._send_command_batch({LIGHTON_KEY: True, POWERON_KEY: True})  # pylint: disable=protected-access
+            fan._send_command_batch({LIGHTON_KEY: True, POWERON_KEY: True})
             mock_send_command.assert_called_once_with(fan, {LIGHTON_KEY: True, POWERON_KEY: True})
 
     def test_concurrent_setters_serialize_last_load_decision(self):
@@ -994,7 +993,7 @@ class TestPyDreoCeilingFan(TestBase):
         fan: PyDreoCeilingFan = self.pydreo_manager.devices[0]
         # Fan running so neither command touches the gate; keeps sends single-key.
         fan.handle_server_update({REPORTED_KEY: {POWERON_KEY: True, FANON_KEY: True, LIGHTON_KEY: False, ATMON_KEY: False}})
-        fan._outbox.timing = OutboxTiming(quiet_period=0.02, max_wait=0.05, min_interval=0.2)  # pylint: disable=protected-access
+        fan._outbox.timing = OutboxTiming(quiet_period=0.02, max_wait=0.05, min_interval=0.2)
 
         send_times = []
         sends = []
@@ -1026,7 +1025,7 @@ class TestPyDreoCeilingFan(TestBase):
         with patch(PATCH_SEND_COMMAND):
             fan.light_on = True
             assert len(scheduled) == 1
-            assert scheduled[0]["delay"] == fan._STATE_VERIFY_DELAY  # pylint: disable=protected-access
+            assert scheduled[0]["delay"] == fan._STATE_VERIFY_DELAY
             fan.brightness = 42  # parameter commands are paced/verified too
 
         # Debounce: the second command replaced (not duplicated) the request.
@@ -1045,7 +1044,7 @@ class TestPyDreoCeilingFan(TestBase):
         assert not scheduled
         fan.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
         assert len(self.pending_scheduled(scheduled)) == 1
-        assert scheduled[0]["delay"] == fan._STATE_VERIFY_DELAY  # pylint: disable=protected-access
+        assert scheduled[0]["delay"] == fan._STATE_VERIFY_DELAY
 
         # Firing it pulls REST state and notifies HA entities.
         with patch.object(self.pydreo_manager, "load_device_state", return_value=True) as mock_load:
@@ -1090,16 +1089,16 @@ class TestPyDreoCeilingFan(TestBase):
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.light_on = False  # last load off -> closes the gate, stamps _last_local_write
             mock_send_command.assert_called_once_with(fan, {LIGHTON_KEY: False, POWERON_KEY: False})
-        assert fan._poweron is False  # pylint: disable=protected-access
+        assert fan._poweron is False
 
         # Cloud lag: REST still shows the PRE-close state with older timestamps.
         stale = self._rest_state(time.time() - 30, poweron=True, lighton=True, fanon=False, atmon=False)
         stale["windlevel"] = {"state": 5, "timestamp": time.time() - 30}
         fan.update_state(stale)
 
-        assert fan._poweron is False, "stale REST re-opened the gate in cache"  # pylint: disable=protected-access
-        assert fan._light_on is False  # pylint: disable=protected-access
-        assert fan._rest_readback_stale is True  # pylint: disable=protected-access
+        assert fan._poweron is False, "stale REST re-opened the gate in cache"
+        assert fan._light_on is False
+        assert fan._rest_readback_stale is True
 
         # The next wake must still derive gate keys from the (correct) closed-gate cache.
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
@@ -1120,9 +1119,9 @@ class TestPyDreoCeilingFan(TestBase):
         fresh["windlevel"] = {"state": 5, "timestamp": time.time() + 5}
         fan.update_state(fresh)
 
-        assert fan._rest_readback_stale is False  # pylint: disable=protected-access
-        assert fan._poweron is True  # pylint: disable=protected-access
-        assert fan._light_on is True  # pylint: disable=protected-access
+        assert fan._rest_readback_stale is False
+        assert fan._poweron is True
+        assert fan._light_on is True
 
     def test_rest_without_timestamps_applies_as_before(self):
         """Payloads without per-key timestamps (unusual models) keep old behavior."""
@@ -1135,8 +1134,8 @@ class TestPyDreoCeilingFan(TestBase):
             fan.light_on = False
 
         fan.update_state({"poweron": True, "lighton": True, "fanon": False, "atmon": False, "windlevel": 5})
-        assert fan._rest_readback_stale is False  # pylint: disable=protected-access
-        assert fan._poweron is True  # pylint: disable=protected-access
+        assert fan._rest_readback_stale is False
+        assert fan._poweron is True
 
     def test_stale_readback_retries_then_accepts(self):
         """The verification retries while REST lags, then lifts the guard and accepts REST
@@ -1161,18 +1160,18 @@ class TestPyDreoCeilingFan(TestBase):
 
         with patch.object(self.pydreo_manager, "load_device_state", side_effect=fake_load) as mock_load:
             for expected_retry in (1, 2, 3):
-                fan._verify_state()  # pylint: disable=protected-access
-                assert fan._stale_readback_retries == expected_retry  # pylint: disable=protected-access
-                assert fan._poweron is False, "stale retry must not apply REST"  # pylint: disable=protected-access
+                fan._verify_state()
+                assert fan._stale_readback_retries == expected_retry
+                assert fan._poweron is False, "stale retry must not apply REST"
                 # Each stale read must queue another attempt rather than give up.
                 assert len(self.pending_scheduled(scheduled)) == 1
                 self.pending_scheduled(scheduled)[0]["cancelled"] = True  # consume it
 
             # Retry cap reached: the guard lifts and this read accepts REST.
-            fan._verify_state()  # pylint: disable=protected-access
+            fan._verify_state()
 
-        assert fan._poweron is True  # pylint: disable=protected-access
-        assert fan._stale_readback_retries == 0  # pylint: disable=protected-access
+        assert fan._poweron is True
+        assert fan._stale_readback_retries == 0
         # 3 stale retries + the capped read + the guard-lifted accepting read.
         assert mock_load.call_count == 5
 
@@ -1194,8 +1193,8 @@ class TestPyDreoCeilingFan(TestBase):
         old["windlevel"] = {"state": 5, "timestamp": time.time() - 3600}
         fan.update_state(old)
 
-        assert fan._rest_readback_stale is False  # pylint: disable=protected-access
-        assert fan._poweron is True and fan._light_on is True  # pylint: disable=protected-access
+        assert fan._rest_readback_stale is False
+        assert fan._poweron is True and fan._light_on is True
 
     def test_mixed_readback_skips_only_contradicting_stale_keys(self):
         """Per-key granularity: agreeing keys apply even with old stamps, while a
@@ -1213,9 +1212,9 @@ class TestPyDreoCeilingFan(TestBase):
         mixed["windlevel"] = {"state": 5, "timestamp": time.time() - 30}
         fan.update_state(mixed)
 
-        assert fan._light_on is False, "stale contradicting key must stay optimistic"  # pylint: disable=protected-access
-        assert fan._poweron is True and fan._atm_light_on is True  # pylint: disable=protected-access
-        assert fan._rest_readback_stale is True  # pylint: disable=protected-access
+        assert fan._light_on is False, "stale contradicting key must stay optimistic"
+        assert fan._poweron is True and fan._atm_light_on is True
+        assert fan._rest_readback_stale is True
 
     def test_poweron_property_exposes_the_gate(self):
         """The gate is public read-only state: it is what distinguishes "light off"
@@ -1377,10 +1376,10 @@ class TestPyDreoCeilingFan(TestBase):
         self.pydreo_manager.load_devices()
         fan: PyDreoCeilingFan = self.pydreo_manager.devices[0]
         fan.handle_server_update({REPORTED_KEY: {POWERON_KEY: True, ATMON_KEY: True, LIGHTON_KEY: False, FANON_KEY: False}})
-        fan._atm_color = None  # pylint: disable=protected-access
+        fan._atm_color = None
 
         with patch(PATCH_SEND_COMMAND, side_effect=lambda _d, p: None):
             fan.turn_atm_on(color_rgb=(0, 255, 0))
 
-        assert fan._atm_color is None  # pylint: disable=protected-access
+        assert fan._atm_color is None
         assert fan.atm_color_rgb is None

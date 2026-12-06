@@ -1,7 +1,6 @@
 """Tests for the Dreo config flow."""
 
 import asyncio
-import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from collections import OrderedDict
 

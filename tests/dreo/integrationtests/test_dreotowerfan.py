@@ -1,11 +1,10 @@
 """Tests for Dreo Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
 from custom_components.dreo import fan, number, switch, sensor
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -18,7 +17,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoTowerFan(IntegrationTestBase):
     """Test PyDreoFan class."""
 
-    def test_HTF005S(self):  # pylint: disable=invalid-name
+    def test_HTF005S(self):
         """Load fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF005S.json"
@@ -94,7 +93,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: True})
         fan.handle_server_update({REPORTED_KEY: {SHAKEHORIZON_KEY: True}})
 
-    def test_HTF018S(self):  # pylint: disable=invalid-name
+    def test_HTF018S(self):
         """Load HTF018S fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF018S.json"
@@ -170,7 +169,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
         fan.handle_server_update({REPORTED_KEY: {SHAKEHORIZON_KEY: False}})
 
-    def test_HTF024S(self):  # pylint: disable=invalid-name
+    def test_HTF024S(self):
         """Load HTF024S fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF024S.json"
@@ -246,7 +245,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
         fan.handle_server_update({REPORTED_KEY: {SHAKEHORIZON_KEY: False}})
 
-    def test_HTF017S(self):  # pylint: disable=invalid-name
+    def test_HTF017S(self):
         """Load HTF017S fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF017S.json"
@@ -321,7 +320,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
         fan.handle_server_update({REPORTED_KEY: {SHAKEHORIZON_KEY: False}})
 
-    def test_HTF021S(self):  # pylint: disable=invalid-name
+    def test_HTF021S(self):
         """Load HTF021S fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF021S.json"
@@ -373,7 +372,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             misting.turn_off()
             mock_send_command.assert_called_once_with(fan, {MISTON_KEY: False})
 
-    def test_HTF021AS_hoscangle_fallback(self):  # pylint: disable=invalid-name
+    def test_HTF021AS_hoscangle_fallback(self):
         """Load HTF021AS fan and expose oscillation angle number entity."""
         self.get_devices_file_name = "get_devices_HTF021AS.json"
         self.pydreo_manager.load_devices()
@@ -397,7 +396,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             oscillation_angle.set_native_value(150)
             mock_send_command.assert_called_once_with(fan, {HORIZONTAL_OSCILLATION_ANGLE_KEY: "-75,75"})
 
-    def test_HTF007S(self):  # pylint: disable=invalid-name
+    def test_HTF007S(self):
         """Load HTF007S tower fan (old revision, CMS89F7518/EUR MCU) and test HA entity.
 
         The old hardware revision only supports 4 speed steps.  The override_fn detects
@@ -439,7 +438,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_fan])
             self.verify_expected_entities(sensors, ["Temperature"])
 
-    def test_HTF007S_old_rev(self):  # pylint: disable=invalid-name
+    def test_HTF007S_old_rev(self):
         """Test HTF007S old hardware revision (CMS89F7518/EUR MCU).
 
         The override_fn should clamp the speed range to (1, 4) since this
@@ -457,7 +456,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             ha_fan = fan.DreoFanHA(pydreo_fan)
             assert ha_fan.speed_count == 4
 
-    def test_HTF007S_new_rev(self):  # pylint: disable=invalid-name
+    def test_HTF007S_new_rev(self):
         """Test HTF007S new hardware revision.
 
         The override_fn should not fire; the full 8-step speed range from
@@ -480,7 +479,7 @@ class TestDreoTowerFan(IntegrationTestBase):
                 ha_fan.set_percentage(100)
                 mock_send_command.assert_any_call(pydreo_fan, {WINDLEVEL_KEY: 8})
 
-    def test_HTF008S(self):  # pylint: disable=invalid-name
+    def test_HTF008S(self):
         """Load HTF008S tower fan and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HTF008S.json"
@@ -509,7 +508,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_fan])
             self.verify_expected_entities(sensors, ["Temperature"])
 
-    def test_HTF009S(self):  # pylint: disable=invalid-name
+    def test_HTF009S(self):
         """Load HTF009S tower fan and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HTF009S.json"
@@ -547,7 +546,7 @@ class TestDreoTowerFan(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_fan])
             self.verify_expected_entities(sensors, ["Temperature"])
 
-    def test_HTF010S(self):  # pylint: disable=invalid-name
+    def test_HTF010S(self):
         """Load HTF010S tower fan and test HA entity.
 
         HTF010S differs from HTF005S: uses WIND_MODE_KEY for preset modes and

@@ -1,11 +1,10 @@
 """Integration Tests for Dreo Air Circulator Fans"""
 
-# pylint: disable=used-before-assignment
 import asyncio
 import logging
 from unittest.mock import AsyncMock, Mock, patch
 import pytest
-from homeassistant.components.fan import FanEntity, FanEntityFeature
+from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.light import ColorMode, LightEntityFeature
 from custom_components.dreo import fan
 from custom_components.dreo import switch
@@ -13,7 +12,7 @@ from custom_components.dreo import number
 from custom_components.dreo import light
 from custom_components.dreo import select
 from custom_components.dreo import button
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from . import call_json
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.constant import (
@@ -38,9 +37,9 @@ logger.setLevel(logging.DEBUG)
 class TestDreoAirCirculator(IntegrationTestBase):
     """Test Dreo Air Circulators and PyDreo together."""
 
-    def test_HAF001S(self):  # pylint: disable=invalid-name
+    def test_HAF001S(self):
         """Test HAF001S fan."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAF001S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -111,9 +110,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             pydreo_fan.handle_server_update_base({REPORTED_KEY: {TIMEROFF_KEY: {"du": 480, "ts": 1793141533}}})
             assert timer_off_number.native_value == 480
 
-    def test_HAF004S(self):  # pylint: disable=invalid-name
+    def test_HAF004S(self):
         """Test HAF004S fan."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAF004S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -175,7 +174,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             switches = switch.get_entries([pydreo_fan])
             self.verify_expected_entities(switches, ["Adaptive Brightness", "Child Lock", "Horizontally Oscillating", "Panel Sound", "Vertically Oscillating"])
 
-    def test_HAF004S_old_rev(self):  # pylint: disable=invalid-name
+    def test_HAF004S_old_rev(self):
         """Test HAF004S old hardware revision (SC95F8613B MCU).
 
         The override_fn should clamp the vertical angle range to (0, 90) since this
@@ -190,7 +189,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert pydreo_fan.model == "DR-HAF004S"
             assert pydreo_fan.vertical_angle_range == (0, 90)
 
-    def test_HAF004S_new_rev(self):  # pylint: disable=invalid-name
+    def test_HAF004S_new_rev(self):
         """Test HAF004S new hardware revision (SC95F8613B-2/US MCU).
 
         The override_fn should not fire; the vertical angle range comes directly
@@ -205,7 +204,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert pydreo_fan.model == "DR-HAF004S"
             assert pydreo_fan.vertical_angle_range == (-30, 90)
 
-    def test_HAF008S(self):  # pylint: disable=invalid-name
+    def test_HAF008S(self):
         """Test HAF008S air circulator (565S series)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAF008S.json"
@@ -296,9 +295,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             switches = switch.get_entries([pydreo_fan])
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Horizontally Oscillating", "Panel Sound", "Vertically Oscillating"])
 
-    def test_HPF007S(self):  # pylint: disable=invalid-name
+    def test_HPF007S(self):
         """Test test_HPF007S fan."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF007S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -333,7 +332,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 ["Child Lock", "Follow Me", "Horizontally Oscillating", "Panel Sound", "Presence Sensor", "Vertically Oscillating"],
             )
 
-    def test_HPF007S_display_mode_theme_and_offset_entities(self):  # pylint: disable=invalid-name
+    def test_HPF007S_display_mode_theme_and_offset_entities(self):
         """DR-HPF007S gets Display Mode, Sensor Light Theme and Temperature Offset."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF007S.json"
@@ -360,7 +359,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             offset = self.get_entity_by_key(numbers, "Temperature Offset")
             assert offset.native_value == 0
 
-    def test_HPF008S_has_no_display_mode_select(self):  # pylint: disable=invalid-name
+    def test_HPF008S_has_no_display_mode_select(self):
         """DR-HPF008S reports lightmode, but its values are unverified, so it gets no Display Mode select."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF008S.json"
@@ -372,9 +371,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert "Display Mode" not in keys
             assert "Sensor Light Theme" not in keys
 
-    def test_HPF008S(self):  # pylint: disable=invalid-name
+    def test_HPF008S(self):
         """Test HPF008S fan."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF008S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -719,7 +718,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             apply()
             request.assert_not_called()
 
-    def test_HPF015S(self):  # pylint: disable=invalid-name
+    def test_HPF015S(self):
         """Test HPF015S fan with empty controlsConf."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF015S.json"
@@ -754,7 +753,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 mock_send_command.assert_called_once_with(pydreo_fan, {WIND_MODE_KEY: 2})
             pydreo_fan.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: 2}})
 
-    def test_HPF015S_old_rev(self):  # pylint: disable=invalid-name
+    def test_HPF015S_old_rev(self):
         """Test HPF015S hardware revision with the bare SC95F8613B MCU.
 
         The override_fn should not fire; the vertical angle range stays at the
@@ -769,7 +768,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert pydreo_fan.model == "DR-HPF015S"
             assert pydreo_fan.vertical_angle_range == (0, 90)
 
-    def test_HPF015S_new_rev(self):  # pylint: disable=invalid-name
+    def test_HPF015S_new_rev(self):
         """Test HPF015S new hardware revision (SC95F8613B/GL MCU, Matter-capable).
 
         The override_fn should widen the vertical angle range to (-10, 90) since this
@@ -785,7 +784,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert pydreo_fan.model == "DR-HPF015S"
             assert pydreo_fan.vertical_angle_range == (-10, 90)
 
-    def test_HPF017S(self):  # pylint: disable=invalid-name
+    def test_HPF017S(self):
         """Test HPF017S fan uses fanon for on/off commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF017S.json"
@@ -814,9 +813,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             pydreo_fan.handle_server_update({REPORTED_KEY: {FANON_KEY: True}})
             assert ha_fan.is_on is True
 
-    def test_HAF003S_newer_firmware(self):  # pylint: disable=invalid-name
+    def test_HAF003S_newer_firmware(self):
         """Test HAF003S fan with newer firmware (Device 1 - with cruiseconf/fixedconf)."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAF003S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 2
@@ -848,9 +847,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert "Horizontal Oscillation Angle" not in number_names
             assert "Vertical Oscillation Angle" not in number_names
 
-    def test_HAF003S_older_firmware(self):  # pylint: disable=invalid-name
+    def test_HAF003S_older_firmware(self):
         """Test HAF003S fan with older firmware (Device 2 - with hoscon/voscon)."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAF003S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 2
@@ -920,9 +919,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 self.get_entity_by_key(buttons, "Tilt Down").press()
                 mock_send_command.assert_called_once_with(pydreo_fan, {VERTICAL_OSCILLATION_ADJ_KEY: -5})
 
-    def test_HPF020S(self):  # pylint: disable=invalid-name
+    def test_HPF020S(self):
         """Test HPF020S fan (Costco 350S pedestal fan)."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF020S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -1016,9 +1015,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             switches = switch.get_entries([pydreo_fan])
             self.verify_expected_entities(switches, ["Child Lock", "Display Light", "Horizontally Oscillating", "Panel Sound", "Vertically Oscillating"])
 
-    def test_HPF002S(self):  # pylint: disable=invalid-name
+    def test_HPF002S(self):
         """Test HPF002S fan."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF002S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -1092,9 +1091,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             switches = switch.get_entries([pydreo_fan])
             self.verify_expected_entities(switches, ["Child Lock", "Display Light", "Horizontally Oscillating", "Panel Sound", "Vertically Oscillating"])
 
-    def test_HPF005S(self):  # pylint: disable=invalid-name
+    def test_HPF005S(self):
         """Test HPF005S fan with hangleadj support and full preset mode coverage."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF005S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -1186,9 +1185,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             pydreo_fan.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: 1}})
             assert ha_fan.preset_mode == "normal"
 
-    def test_HPF025S(self):  # pylint: disable=invalid-name
+    def test_HPF025S(self):
         """Load HPF025S tall air circulator fan and test HA entity."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF025S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1
@@ -1265,9 +1264,9 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert vertical_top_number._attr_native_min_value == -30
             assert vertical_top_number._attr_native_max_value == 90
 
-    def test_HPF004S(self):  # pylint: disable=invalid-name
+    def test_HPF004S(self):
         """Test HPF004S TurboPoly 704S air circulator fan and HA entity."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF004S.json"
             self.pydreo_manager.load_devices()
             assert len(self.pydreo_manager.devices) == 1

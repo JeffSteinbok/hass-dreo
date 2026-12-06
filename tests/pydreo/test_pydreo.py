@@ -6,8 +6,8 @@ import pytest
 from unittest.mock import patch, MagicMock
 
 from . import call_json
-from .imports import *  # pylint: disable=W0401,W0614
-from .testbase import TestBase, PATCH_SEND_COMMAND
+from .imports import *
+from .testbase import TestBase
 
 
 class TestPyDreoApiServerRegion:
@@ -86,33 +86,6 @@ class TestPyDreoRedact:
         pydreo.redact = False
         assert Helpers.shouldredact is False
         assert pydreo.redact is False
-
-
-class TestPyDreoAddDevTest:
-    """Test add_dev_test method."""
-
-    def test_no_cid_returns_true(self):
-        """Test device without cid key always returns True."""
-        pydreo = PyDreo("user", "pass", redact=False)
-        assert pydreo.add_dev_test({"deviceId": "123"}) is True
-
-    def test_duplicate_device_returns_false(self):
-        """Test duplicate device with matching deviceId returns False."""
-        pydreo = PyDreo("user", "pass", redact=False)
-        mock_dev = MagicMock()
-        mock_dev.deviceId = "123"
-        pydreo._dev_list = {"fans": [mock_dev]}
-        new_dev = {"cid": "some_cid", "deviceid": "123"}
-        assert pydreo.add_dev_test(new_dev) is False
-
-    def test_non_duplicate_with_cid_returns_true(self):
-        """Test device with cid but no matching deviceId returns True."""
-        pydreo = PyDreo("user", "pass", redact=False)
-        mock_dev = MagicMock()
-        mock_dev.deviceId = "456"
-        pydreo._dev_list = {"fans": [mock_dev]}
-        new_dev = {"cid": "some_cid", "deviceid": "999"}
-        assert pydreo.add_dev_test(new_dev) is True
 
 
 class TestPyDreoSetDevId:
@@ -209,7 +182,6 @@ class TestPyDreoProcessDevices(TestBase):
 
         assert self.pydreo_manager.devices == []
         assert self.pydreo_manager._device_list_by_sn == {}
-        assert self.pydreo_manager.in_process is False
 
     def test_unknown_model_creates_unknown_device(self):
         """Test unknown model creates PyDreoUnknownDevice."""
@@ -666,7 +638,7 @@ class TestPyDreoScheduleCallLater:
     def test_timer_fallback_runs_work_and_cancel_is_callable(self):
         """Without a host scheduler, Timer fallback returns a cancel callable."""
         pydreo = PyDreo("user", "pass", redact=False)
-        assert pydreo._schedule_call_later is None  # pylint: disable=protected-access
+        assert pydreo._schedule_call_later is None
 
         work = MagicMock()
         with patch("custom_components.dreo.pydreo.threading.Timer") as mock_timer_cls:
@@ -678,7 +650,7 @@ class TestPyDreoScheduleCallLater:
             mock_timer.start.assert_called_once()
             assert callable(cancel)
             assert cancel is mock_timer.cancel
-            assert pydreo._logged_timer_fallback is True  # pylint: disable=protected-access
+            assert pydreo._logged_timer_fallback is True
 
             cancel()
             mock_timer.cancel.assert_called_once()

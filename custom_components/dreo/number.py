@@ -1,15 +1,11 @@
 """Support additional Numbers for some Dreo devices"""
-# Suppress warnings about DataClass constructors
-# pylint: disable=E1123
 
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
 from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 import logging
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType, TIMER_MAX_MINUTES
@@ -291,7 +287,7 @@ async def async_setup_entry(
     async_add_entities(get_entries(pydreo_manager.devices))
 
 
-class DreoNumberHA(DreoBaseDeviceHA, NumberEntity):  # pylint: disable=abstract-method
+class DreoNumberHA(DreoBaseDeviceHA, NumberEntity):
     """Representation of a Number describing a read-only property of a Dreo device."""
 
     def __init__(self, pyDreoDevice: PyDreoBaseDevice, description: DreoNumberEntityDescription) -> None:
@@ -333,7 +329,7 @@ class DreoNumberHA(DreoBaseDeviceHA, NumberEntity):  # pylint: disable=abstract-
         return setattr(self.device, self.entity_description.attr_name, value)
 
 
-class DreoTemperatureOffsetNumberHA(DreoNumberHA):  # pylint: disable=abstract-method
+class DreoTemperatureOffsetNumberHA(DreoNumberHA):
     """Temperature offset, shown in Home Assistant's temperature unit.
 
     The device stores the offset in °F. Like the Dreo app, Celsius users get 1°C per 2°F.

@@ -1,13 +1,12 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from datetime import datetime, timezone
 from unittest.mock import patch
 from custom_components.dreo import switch
 from custom_components.dreo import number
 from custom_components.dreo import sensor
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -20,7 +19,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoChefMaker(IntegrationTestBase):
     """Test Dreo Ceiling Fan class and PyDreo together."""
 
-    def test_KCM001S(self):  # pylint: disable=invalid-name
+    def test_KCM001S(self):
         """Load chef maker and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_KCM001S.json"

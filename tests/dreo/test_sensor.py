@@ -7,11 +7,9 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from custom_components.dreo import sensor
 from custom_components.dreo.haimports import MICROGRAMS_PER_CUBIC_METER, UnitOfEnergy
-from custom_components.dreo.sensor import DreoSensorHA, DreoSensorEntityDescription, SENSORS
 from custom_components.dreo.pydreo.constant import DreoDeviceType
 
 from .testdevicebase import TestDeviceBase
-from .custommocks import PyDreoDeviceMock
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
 PATCH_UPDATE_HA_STATE = f"{PATCH_BASE_PATH}.schedule_update_ha_state"

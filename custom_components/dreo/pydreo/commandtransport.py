@@ -14,9 +14,9 @@ from contextlib import aclosing
 
 import websockets
 
-from .constant import *  # pylint: disable=W0401,W0614
+from .constant import *
 from .helpers import Helpers
-from .models import *  # pylint: disable=W0401,W0614
+from .models import *
 
 _LOGGER = logging.getLogger(__name__)
 _WEBSOCKET_LOGGER = logging.getLogger(f"{__name__}.websockets")
@@ -94,7 +94,7 @@ class CommandTransport:
 
     def stop_transport(self) -> None:
         """Close down the monitoring socket"""
-        _LOGGER.info("stop_transport: Stopping Transport")
+        _LOGGER.debug("stop_transport: Stopping WebSocket transport")
         self._signal_close = True
         self._transport_enabled = False
 
@@ -150,7 +150,7 @@ class CommandTransport:
                                 if connected_once and self._reconnect_callback is not None:
                                     try:
                                         self._reconnect_callback()
-                                    except Exception:  # pylint: disable=broad-except
+                                    except Exception:
                                         _LOGGER.exception("_start_websocket: Reconnect callback failed")
                                 connected_once = True
                                 await self._ws_handler(ws)
@@ -167,7 +167,7 @@ class CommandTransport:
                             _LOGGER.info("_start_websocket: Reconnecting with current token")
                             break
 
-                except Exception as ex:  # pylint: disable=broad-except
+                except Exception as ex:
                     status = ex.response.status_code if isinstance(ex, websockets.exceptions.InvalidStatus) else None
                     failure = f"HTTP {status}" if status is not None else type(ex).__name__
                     log = _LOGGER.warning if retry_delay == WEBSOCKET_RETRY_DELAY else _LOGGER.debug
@@ -181,7 +181,7 @@ class CommandTransport:
                             _LOGGER.error("_start_websocket: Dreo credentials rejected or unavailable. WebSocket reconnect stopped.")
                             self._transport_enabled = False
                             break
-                        except Exception:  # pylint: disable=broad-except
+                        except Exception:
                             refreshed = False
                         if not refreshed:
                             log("_start_websocket: Dreo re-login failed. Retrying in %s seconds.", retry_delay)
@@ -233,7 +233,7 @@ class CommandTransport:
                     self._ws_consume_message(json.loads(message))
                 except json.JSONDecodeError as ex:
                     _LOGGER.error("_ws_consumer_handler: Failed to parse message as JSON: %s", ex)
-                except Exception:  # pylint: disable=broad-except
+                except Exception:
                     _LOGGER.exception("_ws_consumer_handler: Unexpected error processing message")
         except websockets.exceptions.ConnectionClosedError:
             _LOGGER.debug("_ws_consumer_handler: WebSocket appears closed.")
@@ -268,10 +268,10 @@ class CommandTransport:
     def _ws_consume_message(self, message):
         try:
             self._recv_callback(message)
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:
             _LOGGER.error("_ws_consume_message: Callback error: %s", ex)
 
-    def send_message(self, content: dict):
+    def send_message(self, content: str) -> None:
         """Send a command to Dreo servers via the WebSocket."""
         if not self._transport_enabled:
             _LOGGER.error("send_message: Command transport disabled. Run start_transport first.")
@@ -302,7 +302,7 @@ class CommandTransport:
                     async with self._ws_send_lock:
                         await self._ws.send(content)
                     return
-                except Exception:  # pylint: disable=broad-except
+                except Exception:
                     retry_count += 1
                     _LOGGER.error("send_message: Error sending command. Retrying in %s seconds. Retry count: %s", RETRY_DELAY, retry_count)
                     await asyncio.sleep(RETRY_DELAY)

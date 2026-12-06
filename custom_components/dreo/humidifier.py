@@ -3,10 +3,9 @@
 from __future__ import annotations
 import logging
 
-from .haimports import *  # pylint: disable=W0401,W0614
-from .pydreo import PyDreo, PyDreoBaseDevice, PyDreoHumidifier, PyDreoDehumidifier
+from .haimports import *
+from .pydreo import PyDreo, PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType
-from .dreobasedevice import DreoBaseDeviceHA
 
 from .dreodehumidifier import DreoDehumidifierHA
 from .dreohumidifier import DreoHumidifierHA
@@ -33,7 +32,7 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    config_entry: ConfigEntry,  # pylint: disable=unused-argument
+    config_entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
     _discovery_info=None,
 ) -> None:

@@ -1,10 +1,9 @@
 """Tests for Dreo Humidifiers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 logger = logging.getLogger(__name__)
@@ -136,7 +135,7 @@ class TestPyDreoHumidifier(TestBase):
                 humidifier.scheon = not bool(humidifier.scheon)
                 mock_send_command.assert_called_once()
 
-    def test_HHM001S(self):  # pylint: disable=invalid-name
+    def test_HHM001S(self):
         """Load fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HHM001S.json"
@@ -155,7 +154,7 @@ class TestPyDreoHumidifier(TestBase):
             mock_send_command.assert_called_once_with(humidifier, {MODE_KEY: 0})
         humidifier.handle_server_update({REPORTED_KEY: {MODE_KEY: 0}})
 
-    def test_HHM001S_websocket_updates(self):  # pylint: disable=invalid-name
+    def test_HHM001S_websocket_updates(self):
         """Test that humidity values are updated from websocket messages."""
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
@@ -176,7 +175,7 @@ class TestPyDreoHumidifier(TestBase):
         humidifier.handle_server_update(message)
         assert humidifier.target_humidity == 70
 
-    def test_HHM001S_water_level_property(self):  # pylint: disable=invalid-name
+    def test_HHM001S_water_level_property(self):
         """Test that water_level property works correctly."""
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
@@ -187,7 +186,7 @@ class TestPyDreoHumidifier(TestBase):
         assert humidifier.is_feature_supported("water_level") is True
         assert humidifier.water_level == "ok"
 
-    def test_HHM014S_water_level_percent_property(self):  # pylint: disable=invalid-name
+    def test_HHM014S_water_level_percent_property(self):
         """Test that water_level_percent is reported for a DR-HHM014S that sends the raw field."""
         self.get_devices_file_name = "get_devices_HHM014S_2.json"
         self.pydreo_manager.load_devices()
@@ -223,7 +222,7 @@ class TestPyDreoHumidifier(TestBase):
         humidifier.update_state({"waterlevel": {"state": 137, "timestamp": 1735000000}})
         assert humidifier.water_level_percent == 137
 
-    def test_HHM003S(self):  # pylint: disable=invalid-name
+    def test_HHM003S(self):
         """Load HHM003S (HM713S/813S) and test humidity properties."""
 
         self.get_devices_file_name = "get_devices_HHM003S.json"
@@ -246,7 +245,7 @@ class TestPyDreoHumidifier(TestBase):
             mock_send_command.assert_called_once_with(humidifier, {MODE_KEY: 0})
         humidifier.handle_server_update({REPORTED_KEY: {MODE_KEY: 0}})
 
-    def test_HHM014S(self):  # pylint: disable=invalid-name
+    def test_HHM014S(self):
         """Load HHM014S (HM774S) and test mode properties."""
 
         self.get_devices_file_name = "get_devices_HHM014S.json"
@@ -271,7 +270,7 @@ class TestPyDreoHumidifier(TestBase):
 
 
 
-    def test_HHM003S_websocket_updates(self):  # pylint: disable=invalid-name
+    def test_HHM003S_websocket_updates(self):
         """Test that humidity values are updated from websocket messages for HHM003S."""
         self.get_devices_file_name = "get_devices_HHM003S.json"
         self.pydreo_manager.load_devices()
@@ -297,7 +296,7 @@ class TestPyDreoHumidifier(TestBase):
         humidifier.handle_server_update(message)
         assert humidifier.worktime == 50
 
-    def test_HHM003S_water_level_property(self):  # pylint: disable=invalid-name
+    def test_HHM003S_water_level_property(self):
         """Test that water_level property works correctly for HHM003S."""
         self.get_devices_file_name = "get_devices_HHM003S.json"
         self.pydreo_manager.load_devices()
@@ -308,7 +307,7 @@ class TestPyDreoHumidifier(TestBase):
         assert humidifier.is_feature_supported("water_level") is True
         assert humidifier.water_level == "ok"
 
-    def test_HHM003S_ledlevel_one_maps_without_error(self):  # pylint: disable=invalid-name
+    def test_HHM003S_ledlevel_one_maps_without_error(self):
         """Test HHM003S ledlevel value 1 maps to display light on without logging an error."""
         self.get_devices_file_name = "get_devices_HHM003S.json"
         self.pydreo_manager.load_devices()
@@ -321,7 +320,7 @@ class TestPyDreoHumidifier(TestBase):
         assert humidifier.display_light is True
         assert "Value (1) not in mapping for key ledlevel" not in self.caplog.text
 
-    def test_HHM015S(self):  # pylint: disable=invalid-name
+    def test_HHM015S(self):
         """Load HHM015S (HM755S) and test humidity properties."""
 
         self.get_devices_file_name = "get_devices_HHM015S.json"
@@ -340,7 +339,7 @@ class TestPyDreoHumidifier(TestBase):
         assert humidifier.modes is None
         assert humidifier.mode is None
 
-    def test_HHM015S_websocket_updates(self):  # pylint: disable=invalid-name
+    def test_HHM015S_websocket_updates(self):
         """Test that humidity values are updated from websocket messages for HHM015S."""
         self.get_devices_file_name = "get_devices_HHM015S.json"
         self.pydreo_manager.load_devices()
@@ -361,7 +360,7 @@ class TestPyDreoHumidifier(TestBase):
         humidifier.handle_server_update(message)
         assert humidifier.target_humidity == 65
 
-    def test_HHM015S_water_level_property(self):  # pylint: disable=invalid-name
+    def test_HHM015S_water_level_property(self):
         """Test that water_level property works correctly for HHM015S."""
         self.get_devices_file_name = "get_devices_HHM015S.json"
         self.pydreo_manager.load_devices()
@@ -372,7 +371,7 @@ class TestPyDreoHumidifier(TestBase):
         assert humidifier.is_feature_supported("water_level") is True
         assert humidifier.water_level == "ok"
 
-    def test_HHM001S_power_cycle_stale_state(self):  # pylint: disable=invalid-name
+    def test_HHM001S_power_cycle_stale_state(self):
         """Test that turn_on command is sent even when cached state is stale after power cycle."""
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
@@ -396,7 +395,7 @@ class TestPyDreoHumidifier(TestBase):
             # Command MUST be sent even though cached state matches
             mock_send_command.assert_called_once_with(humidifier, {POWERON_KEY: True})
 
-    def test_HHM003S_power_cycle_stale_state(self):  # pylint: disable=invalid-name
+    def test_HHM003S_power_cycle_stale_state(self):
         """Test that turn_on command is sent even when cached state is stale for HHM003S."""
         self.get_devices_file_name = "get_devices_HHM003S.json"
         self.pydreo_manager.load_devices()
@@ -450,7 +449,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._mute_on = None  # pylint: disable=protected-access
+        humidifier._mute_on = None
         assert humidifier.panel_sound is None
 
     def test_panel_sound_setter_sends_command(self):
@@ -458,7 +457,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._mute_on = True  # pylint: disable=protected-access
+        humidifier._mute_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             humidifier.panel_sound = True  # not value = False, different from _mute_on=True
             mock_send_command.assert_called_once_with(humidifier, {MUTEON_KEY: False})
@@ -468,7 +467,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._mute_on = False  # pylint: disable=protected-access
+        humidifier._mute_on = False
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             humidifier.panel_sound = True  # not value = False, same as _mute_on
             mock_send_command.assert_not_called()
@@ -481,7 +480,7 @@ class TestPyDreoHumidifier(TestBase):
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
         # Set mode to a known numeric value
-        humidifier._mode = 1  # pylint: disable=protected-access
+        humidifier._mode = 1
         assert humidifier.mode == "auto"
 
     def test_mode_property_returns_none_for_unknown(self):
@@ -489,7 +488,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._mode = 999  # pylint: disable=protected-access
+        humidifier._mode = 999
         assert humidifier.mode is None
 
     # --- mode setter ---
@@ -557,7 +556,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._scheon = False  # pylint: disable=protected-access
+        humidifier._scheon = False
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             humidifier.scheon = True
             mock_send_command.assert_called_once_with(humidifier, {SCHEDULE_ENABLE: True})
@@ -567,7 +566,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._scheon = True  # pylint: disable=protected-access
+        humidifier._scheon = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             humidifier.scheon = True
             mock_send_command.assert_not_called()
@@ -605,9 +604,9 @@ class TestPyDreoHumidifier(TestBase):
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
         humidifier.handle_server_update({REPORTED_KEY: {MUTEON_KEY: False}})
-        assert humidifier._mute_on is False  # pylint: disable=protected-access
+        assert humidifier._mute_on is False
 
-    def test_HHM006S(self):  # pylint: disable=invalid-name
+    def test_HHM006S(self):
         """Load HHM006S and test core humidifier command paths."""
         self.get_devices_file_name = "get_devices_HHM006S.json"
         self.pydreo_manager.load_devices()
@@ -696,7 +695,7 @@ class TestPyDreoHumidifier(TestBase):
         self.get_devices_file_name = "get_devices_HHM001S.json"
         self.pydreo_manager.load_devices()
         humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
-        humidifier._filtertime = None  # pylint: disable=protected-access
+        humidifier._filtertime = None
         with pytest.raises(NotImplementedError):
             humidifier.reset_filter()
 
@@ -720,7 +719,7 @@ class TestPyDreoHumidifier(TestBase):
 
     # --- Newer firmware (atm* keys) ---
 
-    def test_HHM015S_atm_firmware(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_firmware(self):
         """Load HHM015S (ATM firmware) and verify atm* properties are populated."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -742,7 +741,7 @@ class TestPyDreoHumidifier(TestBase):
         # ambient_light should transparently delegate to atm_on.
         assert humidifier.ambient_light is True
 
-    def test_HHM015S_atm_ambient_light_setter(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_ambient_light_setter(self):
         """Test ambient_light setter routes to ambient_switch for newer firmware."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -762,7 +761,7 @@ class TestPyDreoHumidifier(TestBase):
             humidifier.ambient_light = True
             mock_send_command.assert_called_once_with(humidifier, {AMBIENT_SWITCH_KEY: True})
 
-    def test_HHM015S_atm_on_setter(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_on_setter(self):
         """Test atm_on property setter sends the ambient_switch command."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -778,7 +777,7 @@ class TestPyDreoHumidifier(TestBase):
             humidifier.atm_on = False
             mock_send_command.assert_not_called()
 
-    def test_HHM015S_atm_color_setter(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_color_setter(self):
         """Test atm_color property setter sends the atmcolor command."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -789,7 +788,7 @@ class TestPyDreoHumidifier(TestBase):
             humidifier.atm_color = new_color
             mock_send_command.assert_called_once_with(humidifier, {ATMCOLOR_KEY: new_color})
 
-    def test_HHM015S_atm_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_mode_setter(self):
         """Test atm_mode property setter sends the atmmode command."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -805,7 +804,7 @@ class TestPyDreoHumidifier(TestBase):
             humidifier.atm_mode = "Circle"
             mock_send_command.assert_not_called()
 
-    def test_HHM015S_atm_brightness_setter(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_brightness_setter(self):
         """Test atm_brightness property setter sends the atmbri command."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()
@@ -815,7 +814,7 @@ class TestPyDreoHumidifier(TestBase):
             humidifier.atm_brightness = 200
             mock_send_command.assert_called_once_with(humidifier, {ATMBRI_KEY: 200})
 
-    def test_HHM015S_atm_handle_server_updates(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_handle_server_updates(self):
         """Test WebSocket updates for atm* keys are reflected in atm* properties."""
         self.get_devices_file_name = "get_devices_HHM015S_atm.json"
         self.pydreo_manager.load_devices()

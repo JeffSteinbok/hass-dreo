@@ -1,13 +1,11 @@
 """Tests for the Dreo Number entity."""
 
-# pylint: disable=E1123
 from unittest.mock import patch, MagicMock
 
 from custom_components.dreo import number
-from custom_components.dreo.number import DreoNumberHA, DreoNumberEntityDescription, NUMBERS, get_device_range
+from custom_components.dreo.number import DreoNumberEntityDescription, get_device_range
 
 from .testdevicebase import TestDeviceBase
-from .custommocks import PyDreoDeviceMock
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
 PATCH_UPDATE_HA_STATE = f"{PATCH_BASE_PATH}.schedule_update_ha_state"

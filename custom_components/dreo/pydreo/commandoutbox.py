@@ -208,7 +208,7 @@ class CommandOutbox:
             return
         try:
             self._cancel_scheduled()
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:
             # Teardown race: the handle may already be invalid.
             _LOGGER.debug("outbox %s: cancel handle failed: %s", self._name, ex)
         self._cancel_scheduled = None
@@ -236,7 +236,7 @@ class CommandOutbox:
                 return
         try:
             self._flush()
-        except Exception:  # pylint: disable=broad-except
+        except Exception:
             _LOGGER.exception("outbox %s: error flushing command batch", self._name)
 
     def _claim_batch(self, *, force: bool = False) -> dict | None:
@@ -264,7 +264,7 @@ class CommandOutbox:
                 derived = {key: value for key, value in params.items() if key not in snapshot}
                 if derived and self._on_submit is not None:
                     self._on_submit(derived)
-            except Exception:  # pylint: disable=broad-except
+            except Exception:
                 _LOGGER.exception("outbox %s: finalize failed; dropping batch %s", self._name, snapshot)
                 return None
             if not params:
@@ -282,7 +282,7 @@ class CommandOutbox:
             try:
                 _LOGGER.debug("outbox %s: sending batch %s", self._name, params)
                 self._send(params)
-            except Exception as ex:  # pylint: disable=broad-except
+            except Exception as ex:
                 _LOGGER.warning("outbox %s: send failed; dropping batch %s: %s", self._name, params, ex)
                 send_error = ex
             drain_inline = False
@@ -300,7 +300,7 @@ class CommandOutbox:
             if self._on_sent is not None:
                 try:
                     self._on_sent()
-                except Exception:  # pylint: disable=broad-except
+                except Exception:
                     _LOGGER.exception("outbox %s: post-send hook failed", self._name)
             if send_error is not None and (force or self.timing.is_immediate):
                 # Immediate mode still has the submitting caller on the stack, and

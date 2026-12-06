@@ -1,7 +1,7 @@
 """BaseDevice utilities for Dreo Component."""
 
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 
 from .const import DOMAIN
 

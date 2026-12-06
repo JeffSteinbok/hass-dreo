@@ -1,11 +1,10 @@
 """Tests for Dreo Heaters"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch, call
 import pytest
 from custom_components.dreo.pydreo.pydreoheater import FAULT_CODE_KEY, FAULT_OK, FAULT_OTHER, FAULT_TIP_OVER
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 logger = logging.getLogger(__name__)
@@ -192,7 +191,7 @@ class TestPyDreoHeater(TestBase):
                 heater.window_detection = not bool(heater.window_detection)
                 mock_send_command.assert_called_once()
 
-    def test_HSH009S(self):  # pylint: disable=invalid-name
+    def test_HSH009S(self):
         """Load heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH009S.json"
@@ -215,7 +214,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH011(self):  # pylint: disable=invalid-name
+    def test_HSH011(self):
         """Load DR-HSH011 oil radiator heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH011.json"
@@ -240,7 +239,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH010S(self):  # pylint: disable=invalid-name
+    def test_HSH010S(self):
         """Load oil radiator heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH010S.json"
@@ -264,7 +263,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_WH714S(self):  # pylint: disable=invalid-name
+    def test_WH714S(self):
         """Load WH714S heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_WH714S.json"
@@ -290,7 +289,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH041S(self):  # pylint: disable=invalid-name
+    def test_HSH041S(self):
         """Load HSH041S (711S) convection heater from its issue #928 diagnostics."""
         self.get_devices_file_name = "get_devices_HSH041S.json"
         self.pydreo_manager.load_devices()
@@ -316,7 +315,7 @@ class TestPyDreoHeater(TestBase):
             heater.htalevel = 3
             mock_send_command.assert_has_calls([call(heater, {HTALEVEL_KEY: 3})], True)
 
-    def test_HSH011S(self):  # pylint: disable=invalid-name
+    def test_HSH011S(self):
         """Load HSH011S (OH521S) oil radiator heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH011S.json"
@@ -344,7 +343,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH040S(self):  # pylint: disable=invalid-name
+    def test_HSH040S(self):
         """Load HSH040S (720S) heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH040S.json"
@@ -453,7 +452,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH004S(self):  # pylint: disable=invalid-name
+    def test_HSH004S(self):
         """Load HSH004S (Atom One S) heater and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HSH004S.json"
@@ -483,7 +482,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.mode = "not_a_mode"
 
-    def test_HSH004S_temperature_offset_update(self):  # pylint: disable=invalid-name
+    def test_HSH004S_temperature_offset_update(self):
         """Test that temperature offset from server updates is applied to temperature."""
 
         self.get_devices_file_name = "get_devices_HSH004S.json"
@@ -498,7 +497,7 @@ class TestPyDreoHeater(TestBase):
         assert heater.temperature_offset == -3
         assert heater.temperature == 67  # raw 70 + offset -3
 
-    def test_HSH009S_power_cycle_stale_state(self):  # pylint: disable=invalid-name
+    def test_HSH009S_power_cycle_stale_state(self):
         """Test that poweron command is sent even when cached state is stale after power cycle."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -522,7 +521,7 @@ class TestPyDreoHeater(TestBase):
             # Command MUST be sent even though cached state matches
             mock_send_command.assert_called_once_with(heater, {POWERON_KEY: True})
 
-    def test_HSH009S_handle_server_update_all_fields(self):  # pylint: disable=invalid-name
+    def test_HSH009S_handle_server_update_all_fields(self):
         """Test that handle_server_update correctly updates all device state fields."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -578,7 +577,7 @@ class TestPyDreoHeater(TestBase):
         heater.handle_server_update({REPORTED_KEY: {TEMPOFFSET_KEY: 2}})
         assert heater._tempoffset == 2
 
-    def test_HSH009S_setters_send_commands(self):  # pylint: disable=invalid-name
+    def test_HSH009S_setters_send_commands(self):
         """Test that heater setters send the correct commands."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -645,7 +644,7 @@ class TestPyDreoHeater(TestBase):
             heater.childlockon = True
             mock_send_command.assert_not_called()
 
-    def test_HSH009S_ecolevel_setter(self):  # pylint: disable=invalid-name
+    def test_HSH009S_ecolevel_setter(self):
         """Test ecolevel setter sends correct command."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -662,7 +661,7 @@ class TestPyDreoHeater(TestBase):
             heater.ecolevel = 68
             mock_send_command.assert_not_called()
 
-    def test_HSH009S_devon_setter(self):  # pylint: disable=invalid-name
+    def test_HSH009S_devon_setter(self):
         """Test devon setter sends correct command."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -680,7 +679,7 @@ class TestPyDreoHeater(TestBase):
             heater.devon = True
             mock_send_command.assert_not_called()
 
-    def test_HSH009S_display_light_ledkepton(self):  # pylint: disable=invalid-name
+    def test_HSH009S_display_light_ledkepton(self):
         """Test display_light uses ledkepton on models without has_display_light (e.g. DR-HSH017S)."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -705,7 +704,7 @@ class TestPyDreoHeater(TestBase):
         heater.handle_server_update({REPORTED_KEY: {LEDKEPTON_KEY: True}})
         assert heater.display_light is True
 
-    def test_HSH009S_display_auto_off_setter(self):  # pylint: disable=invalid-name
+    def test_HSH009S_display_auto_off_setter(self):
         """Test display_auto_off setter sends the inverted lighton command."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -725,7 +724,7 @@ class TestPyDreoHeater(TestBase):
             heater.display_auto_off = True
             mock_send_command.assert_not_called()
 
-    def test_HSH009S_poweron_mode_preserved_on_poweroff(self):  # pylint: disable=invalid-name
+    def test_HSH009S_poweron_mode_preserved_on_poweroff(self):
         """Test that a poweron=False WebSocket update does NOT reset the mode.
 
         The hvac_mode property already returns HVACMode.OFF when the device is
@@ -748,7 +747,7 @@ class TestPyDreoHeater(TestBase):
             "active mode instead of resetting it to 'off'"
         )
 
-    def test_HSH009S_htalevel_range_validation(self):  # pylint: disable=invalid-name
+    def test_HSH009S_htalevel_range_validation(self):
         """Test that htalevel rejects values outside the valid range."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -774,7 +773,7 @@ class TestPyDreoHeater(TestBase):
             heater.htalevel = 2
             mock_send_command.assert_called_once_with(heater, {HTALEVEL_KEY: 2})
 
-    def test_HSH009S_ecolevel_range_validation(self):  # pylint: disable=invalid-name
+    def test_HSH009S_ecolevel_range_validation(self):
         """Test that ecolevel rejects values outside the valid range."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -799,7 +798,7 @@ class TestPyDreoHeater(TestBase):
             heater.ecolevel = eco_range[0]
             mock_send_command.assert_called_once_with(heater, {ECOLEVEL_KEY: eco_range[0]})
 
-    def test_HSH009S_timer_parsing_safe(self):  # pylint: disable=invalid-name
+    def test_HSH009S_timer_parsing_safe(self):
         """Test that timer parsing handles None and missing 'du' gracefully."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -826,7 +825,7 @@ class TestPyDreoHeater(TestBase):
         assert heater._timer_off is None
 
     @pytest.mark.parametrize("devices_file", ["get_devices_HSH003S.json", "get_devices_HSH034S.json"])
-    def test_additional_heater_models(self, devices_file: str):  # pylint: disable=invalid-name
+    def test_additional_heater_models(self, devices_file: str):
         """Load additional heater models and test core command paths."""
         self.get_devices_file_name = devices_file
         self.pydreo_manager.load_devices()
@@ -850,7 +849,7 @@ class TestPyDreoHeater(TestBase):
                     mock_send_command.assert_called_once()
                 break
 
-    def test_HSH016S(self):  # pylint: disable=invalid-name
+    def test_HSH016S(self):
         """Load the DR-HSH016S tower fan/heater combo and check the function/sub-mode translation.
 
         Key values were captured from the Dreo app driving a real device: mode 1 = heat, 2 = fan;
@@ -1023,7 +1022,7 @@ class TestPyDreoHeater(TestBase):
         with pytest.raises(ValueError):
             heater.coolmode = 9
 
-    def test_HSH009S_has_no_fan_function(self):  # pylint: disable=invalid-name
+    def test_HSH009S_has_no_fan_function(self):
         """A conventional heater must not grow the tower fan/heater combo features."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
         self.pydreo_manager.load_devices()
@@ -1055,7 +1054,7 @@ class TestPyDreoHeater(TestBase):
             heater.vertical_oscillation_span = 30
             mock_send_command.assert_not_called()
 
-    def test_HSH016S_horizontal_oscillation_still_uses_hoscon(self):  # pylint: disable=invalid-name
+    def test_HSH016S_horizontal_oscillation_still_uses_hoscon(self):
         """The 706S keeps its own "hoscon" switch; it is not an oscmode bit."""
         self.get_devices_file_name = "get_devices_HSH016S.json"
         self.pydreo_manager.load_devices()
@@ -1065,7 +1064,7 @@ class TestPyDreoHeater(TestBase):
             heater.horizontally_oscillating = True
             mock_send_command.assert_called_once_with(heater, {HORIZONTAL_OSCILLATION_KEY: True})
 
-    def test_HSH034S_oscillation_axes(self):  # pylint: disable=invalid-name
+    def test_HSH034S_oscillation_axes(self):
         """714S: "oscmode" is a bitmask of the oscillating axes and "cruiseconf" holds both arcs (issue #982)."""
         self.get_devices_file_name = "get_devices_HSH034S.json"
         self.pydreo_manager.load_devices()
@@ -1146,7 +1145,7 @@ class TestPyDreoHeater(TestBase):
         heater.handle_server_update({REPORTED_KEY: {CRUISECONF_KEY: "garbage"}})
         assert (heater.horizontal_oscillation_span, heater.vertical_oscillation_span) == (90, 60)
 
-    def test_HSH034S_oscillation_axes_from_initial_state(self):  # pylint: disable=invalid-name
+    def test_HSH034S_oscillation_axes_from_initial_state(self):
         """WH714S fixture (a DR-HSH034S): both axes on at their widest arcs."""
         self.get_devices_file_name = "get_devices_WH714S.json"
         self.pydreo_manager.load_devices()
@@ -1182,7 +1181,7 @@ class TestPyDreoHeater(TestBase):
     )
     def test_parse_cruise_conf(self, value, expected):
         """Parse "top,right,bottom,left" oscillation arcs."""
-        assert PyDreoHeater._parse_cruise_conf(value) == expected  # pylint: disable=protected-access
+        assert PyDreoHeater._parse_cruise_conf(value) == expected
 
     @pytest.mark.parametrize("devices_file", HEATER_EXHAUSTIVE_MODELS)
     def test_all_settable_properties_for_each_model(self, devices_file: str):
@@ -1206,7 +1205,7 @@ class TestPyDreoHeater(TestBase):
             assert heater.fault == FAULT_OK
             assert heater.has_fault is False
 
-    def test_HSH006S_tip_over_fault(self):  # pylint: disable=invalid-name
+    def test_HSH006S_tip_over_fault(self):
         """Replay issue #979's log: a DR-HSH026S (reports DR-HSH006S) tipped over sends wrong=64, then wrong=0 upright."""
         self.get_devices_file_name = "get_devices_HSH006S.json"
         self.pydreo_manager.load_devices()

@@ -1,10 +1,9 @@
 """Tests for Dreo Dehumidifiers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 from custom_components.dreo.pydreo import PyDreoDehumidifier
@@ -21,7 +20,7 @@ ENERGY_WH_KEY = "wh"
 class TestPyDreoDehumidifier(TestBase):
     """Test PyDreoDehumidifier class."""
 
-    def test_HDH005S_initial_state(self):  # pylint: disable=invalid-name
+    def test_HDH005S_initial_state(self):
         """Load dehumidifier and verify initial state from REST API."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -42,7 +41,7 @@ class TestPyDreoDehumidifier(TestBase):
         assert dehumidifier.mode == "Auto"  # mode=1 → "Auto"
         assert dehumidifier.oscillating is False
 
-    def test_HDH004S_initial_state(self):  # pylint: disable=invalid-name
+    def test_HDH004S_initial_state(self):
         """Load HDH004S (733S/764S) from its issue #936 diagnostics."""
         self.get_devices_file_name = "get_devices_HDH004S.json"
         self.pydreo_manager.load_devices()
@@ -68,7 +67,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.target_humidity = 55
             mock_send_command.assert_called_once_with(dehumidifier, {RHAUTOLEVEL_KEY: 55})
 
-    def test_HDH004S_energy_wh_handle_server_update(self):  # pylint: disable=invalid-name
+    def test_HDH004S_energy_wh_handle_server_update(self):
         """A WebSocket report of wh replaces the cumulative watt-hour value."""
         self.get_devices_file_name = "get_devices_HDH004S.json"
         self.pydreo_manager.load_devices()
@@ -92,7 +91,7 @@ class TestPyDreoDehumidifier(TestBase):
         dehumidifier.handle_server_update({REPORTED_KEY: {ENERGY_WH_KEY: True}})
         assert dehumidifier.energy_wh == 0
 
-    def test_HDH004S_energy_wh_update_state_ignores_bad_values(self):  # pylint: disable=invalid-name
+    def test_HDH004S_energy_wh_update_state_ignores_bad_values(self):
         """A REST state with a non-numeric wh keeps the last good value, like the WebSocket path."""
         self.get_devices_file_name = "get_devices_HDH004S.json"
         self.pydreo_manager.load_devices()
@@ -111,7 +110,7 @@ class TestPyDreoDehumidifier(TestBase):
         dehumidifier.update_state({ENERGY_WH_KEY: {"state": 0}})
         assert dehumidifier.energy_wh == 0
 
-    def test_HDH005S_energy_wh_not_reported(self):  # pylint: disable=invalid-name
+    def test_HDH005S_energy_wh_not_reported(self):
         """A model whose state carries no wh key has no energy value."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -120,7 +119,7 @@ class TestPyDreoDehumidifier(TestBase):
         assert dehumidifier.energy_wh is None
         assert dehumidifier.is_feature_supported("energy_wh") is False
 
-    def test_HDH005S_speed_range(self):  # pylint: disable=invalid-name
+    def test_HDH005S_speed_range(self):
         """Test speed_range and preset_modes."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -131,7 +130,7 @@ class TestPyDreoDehumidifier(TestBase):
         # wind_level=2 → "medium"
         assert dehumidifier.preset_mode == "medium"
 
-    def test_HDH005S_is_on_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_is_on_setter(self):
         """Test that is_on setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -145,7 +144,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.is_on = False
             mock_send_command.assert_called_once_with(dehumidifier, {POWERON_KEY: False})
 
-    def test_HDH005S_target_humidity_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_target_humidity_setter(self):
         """Test that target_humidity setter validates range and sends commands."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -169,7 +168,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.target_humidity = 60
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_wind_level_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_wind_level_setter(self):
         """Test that wind_level setter validates range and sends commands."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -192,7 +191,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.wind_level = 3
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_fan_speed_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_fan_speed_setter(self):
         """Test that fan_speed setter delegates to wind_level."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -205,7 +204,7 @@ class TestPyDreoDehumidifier(TestBase):
         with pytest.raises(ValueError):
             dehumidifier.fan_speed = 5
 
-    def test_HDH005S_panel_sound_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_panel_sound_setter(self):
         """Test that panel_sound setter sends the correct inverted mute command."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -222,7 +221,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.panel_sound = True  # already True (muteon=False)
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_display_light_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_display_light_setter(self):
         """Test that display_light setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -238,7 +237,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.display_light = False
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_childlockon_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_childlockon_setter(self):
         """Test that childlockon setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -254,7 +253,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.childlockon = True
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_auto_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_auto_mode_setter(self):
         """Test that auto_mode setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -270,7 +269,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.auto_mode = True
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HDH005S_mode_setter(self):
         """Test that mode setter sends the correct command and raises on invalid mode."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -292,7 +291,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.mode = "Continuous"
             mock_send_command.assert_not_called()
 
-    def test_HDH005S_set_preset_mode(self):  # pylint: disable=invalid-name
+    def test_HDH005S_set_preset_mode(self):
         """Test that set_preset_mode maps preset strings to wind_level commands."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -313,7 +312,7 @@ class TestPyDreoDehumidifier(TestBase):
         with pytest.raises(ValueError):
             dehumidifier.set_preset_mode("Turbo")
 
-    def test_HDH005S_preset_mode_property(self):  # pylint: disable=invalid-name
+    def test_HDH005S_preset_mode_property(self):
         """Test that preset_mode property returns the correct string for each wind level."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -331,7 +330,7 @@ class TestPyDreoDehumidifier(TestBase):
         dehumidifier._wind_level = None
         assert dehumidifier.preset_mode is None
 
-    def test_HDH005S_handle_server_update(self):  # pylint: disable=invalid-name
+    def test_HDH005S_handle_server_update(self):
         """Test that handle_server_update correctly updates all device state from WebSocket."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -377,7 +376,7 @@ class TestPyDreoDehumidifier(TestBase):
         dehumidifier.handle_server_update({REPORTED_KEY: {TEMPERATURE_KEY: 75}})
         assert dehumidifier.temperature == 75
 
-    def test_HDH005S_power_cycle_stale_state(self):  # pylint: disable=invalid-name
+    def test_HDH005S_power_cycle_stale_state(self):
         """Test that is_on command is always sent even when cached state matches."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -392,7 +391,7 @@ class TestPyDreoDehumidifier(TestBase):
             dehumidifier.is_on = True
             mock_send_command.assert_called_once_with(dehumidifier, {POWERON_KEY: True})
 
-    def test_HDH002S_initial_state(self):  # pylint: disable=invalid-name
+    def test_HDH002S_initial_state(self):
         """Load HDH002S dehumidifier and verify initial state."""
         self.get_devices_file_name = "get_devices_HDH002S.json"
         self.pydreo_manager.load_devices()
@@ -408,7 +407,7 @@ class TestPyDreoDehumidifier(TestBase):
         assert dehumidifier.childlockon is False
         assert dehumidifier.auto_mode is False
 
-    def test_HDH005S_panel_sound_none_mute(self):  # pylint: disable=invalid-name
+    def test_HDH005S_panel_sound_none_mute(self):
         """Test panel_sound returns None when _mute_on is not initialised."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()
@@ -417,7 +416,7 @@ class TestPyDreoDehumidifier(TestBase):
         dehumidifier._mute_on = None
         assert dehumidifier.panel_sound is None
 
-    def test_HDH005S_mode_unknown_value(self):  # pylint: disable=invalid-name
+    def test_HDH005S_mode_unknown_value(self):
         """Test that mode property returns None when internal mode value has no match."""
         self.get_devices_file_name = "get_devices_HDH005S.json"
         self.pydreo_manager.load_devices()

@@ -1,6 +1,5 @@
 """Integration Tests for Dreo Evaporative Coolers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import fan
@@ -9,7 +8,7 @@ from custom_components.dreo import number
 from custom_components.dreo import select
 from custom_components.dreo import sensor
 from custom_components.dreo import switch
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -22,7 +21,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoEvaporativeCoolers(IntegrationTestBase):
     """Test Dreo Evaporative Coolers Fan class and PyDreo together."""
 
-    def test_HEC002S(self):  # pylint: disable=invalid-name
+    def test_HEC002S(self):
         """Load air conditioner and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HEC002S.json"
@@ -63,7 +62,7 @@ class TestDreoEvaporativeCoolers(IntegrationTestBase):
             selects = select.get_entries([pydreo_ec])
             self.verify_expected_entities(selects, ["Ambient Light Mode"])
 
-    def test_HEC006S(self):  # pylint: disable=invalid-name
+    def test_HEC006S(self):
         """Load HEC006S (TurboCool Misting Fan 516S) and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HEC006S.json"
@@ -132,7 +131,7 @@ class TestDreoEvaporativeCoolers(IntegrationTestBase):
                 assert pydreo_ec.rgbmode == 3
                 assert ambient_mode.current_option == "cycle"
 
-    def test_HEC005S_fog_level_range(self):  # pylint: disable=invalid-name
+    def test_HEC005S_fog_level_range(self):
         """Load HEC005S and verify fog level slider range includes level 4."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HEC005S.json"
