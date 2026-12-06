@@ -256,6 +256,24 @@ class TestInit:
         mock_pydreo.start_transport.assert_called_once()
         mock_hass.config_entries.async_forward_entry_setups.assert_called_once()
 
+    def test_purifier_only_setup_forwards_light_platform(self):
+        """Load the light platform when the only device is an air purifier."""
+        from custom_components.dreo import async_setup_entry
+        from custom_components.dreo.pydreo.constant import DreoDeviceType
+        from homeassistant.const import Platform
+
+        hass = MagicMock(data={}, async_add_executor_job=AsyncMock(side_effect=[True, True]))
+        forward_entry_setups = AsyncMock()
+        hass.config_entries.async_forward_entry_setups = forward_entry_setups
+        entry = MagicMock(data={"username": "test@example.com", "password": "password"}, options={})
+        manager = MagicMock(devices=[MagicMock(type=DreoDeviceType.AIR_PURIFIER)])
+
+        with patch("custom_components.dreo.pydreo.PyDreo", return_value=manager):
+            assert asyncio.run(async_setup_entry(hass, entry))
+
+        forward_entry_setups.assert_awaited_once()
+        assert Platform.LIGHT in forward_entry_setups.await_args.args[1]
+
     def test_successful_setup_with_heater(self):
         """Test successful setup with a HEATER device."""
         from custom_components.dreo import async_setup_entry
