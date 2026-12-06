@@ -243,10 +243,12 @@ class PyDreo:  # pylint: disable=function-redefined
     @staticmethod
     def set_dev_id(devices: list) -> list:
         """Return device list, filtering out devices without a deviceId."""
-        return [dev for dev in devices if dev.get("deviceId") is not None]
+        return [dev for dev in devices if isinstance(dev, dict) and dev.get("deviceId") is not None]
 
     def _process_devices(self, dev_list: list) -> bool:
         """Instantiate Device Objects."""
+        if not dev_list:
+            return True
         devices = self.set_dev_id(dev_list)
         _LOGGER.debug("_process_devices: Processing devices")
         num_devices = 0
@@ -274,6 +276,7 @@ class PyDreo:  # pylint: disable=function-redefined
 
                 _LOGGER.debug("_process_devices: Found device with model %s", model)
 
+                device_details = None
                 if model is not None:
                     # Get the prefix of the model number to match against the supported devices.
                     # Not all models will have known prefixes.
@@ -284,7 +287,6 @@ class PyDreo:  # pylint: disable=function-redefined
                             _LOGGER.debug("_process_devices: Prefix %s assigned from model %s", model_prefix, model)
                             break
 
-                    device_details = None
                     if model in SUPPORTED_DEVICES:
                         _LOGGER.debug("_process_devices: Device %s found!", model)
                         device_details = SUPPORTED_DEVICES[model]
@@ -312,12 +314,13 @@ class PyDreo:  # pylint: disable=function-redefined
                 if device_details.override_fn is not None:
                     device_details.override_fn(device)
 
-                self.devices.append(device)
-
                 self._device_list_by_sn[device.serial_number] = device
+                self.devices.append(device)
             except UnknownModelError as ume:
                 _LOGGER.warning("_process_devices: Unknown device model: %s", ume)
                 _LOGGER.debug("_process_devices: %s", Helpers.api_log_json(dev))
+            except Exception:  # pylint: disable=broad-except
+                _LOGGER.exception("_process_devices: Failed to initialize device %s", dev.get("deviceId"))
 
         return True
 
@@ -342,8 +345,9 @@ class PyDreo:  # pylint: disable=function-redefined
         self.raw_response = response
 
         if response and Helpers.code_check(response):
-            if DATA_KEY in response and LIST_KEY in response[DATA_KEY]:
-                device_list = response[DATA_KEY][LIST_KEY]
+            data = response.get(DATA_KEY)
+            device_list = data.get(LIST_KEY) if isinstance(data, dict) else None
+            if isinstance(device_list, list):
                 proc_return = self._process_devices(device_list)
             else:
                 _LOGGER.error("load_devices: Device list in response not found")
@@ -427,30 +431,44 @@ class PyDreo:  # pylint: disable=function-redefined
         if pass_check is False:
             _LOGGER.error("login: Password invalid")
             return False
-        response, status_code = self.call_dreo_api(DREO_API_LOGIN)
+        for allow_redirect in (True, False):
+            response, status_code = self.call_dreo_api(DREO_API_LOGIN)
 
-        if raise_on_rejection and status_code in (401, 403):
-            raise LoginRejected
+            if raise_on_rejection and status_code in (401, 403):
+                raise LoginRejected
 
-        if response is None:
-            if not raise_on_rejection:
-                status_msg = f"status: {status_code}" if status_code else "no status code"
-                _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
-            return False
+            if response is None:
+                if not raise_on_rejection:
+                    status_msg = f"status: {status_code}" if status_code else "no status code"
+                    _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
+                return False
 
-        if Helpers.code_check(response) and DATA_KEY in response:
-            # get the region code from auth
-            auth_region = response[DATA_KEY][REGION_KEY]
+            if not Helpers.code_check(response):
+                break
+            data = response.get(DATA_KEY)
+            if not isinstance(data, dict):
+                _LOGGER.error("login: Invalid login response data")
+                return False
+            auth_region = data.get(REGION_KEY)
+            if auth_region not in (DREO_AUTH_REGION_NA, DREO_AUTH_REGION_EU):
+                _LOGGER.error("login: Missing or unsupported auth region in API response")
+                return False
             _LOGGER.info("login: Dreo Auth reports user region as: %s", auth_region)
             if auth_region != self.auth_region:
+                if not allow_redirect:
+                    _LOGGER.error("login: Dreo Auth returned a different region after retrying")
+                    return False
                 _LOGGER.info("login: Dreo Auth reports different region than current; retrying.")
                 self.auth_region = auth_region
-                return self.login(raise_on_rejection=True) if raise_on_rejection else self.login()
-            else:
-                self.token = response[DATA_KEY][ACCESS_TOKEN_KEY]
-                self.enabled = True
-                _LOGGER.debug("login: Login successful")
-                return True
+                continue
+            token = data.get(ACCESS_TOKEN_KEY)
+            if not isinstance(token, str) or not token.strip():
+                _LOGGER.error("login: Missing or invalid access token in API response")
+                return False
+            self.token = token
+            self.enabled = True
+            _LOGGER.debug("login: Login successful")
+            return True
 
         if raise_on_rejection:
             if isinstance(response, dict) and str(response.get("msg", "")).strip().casefold() == "invalid credentials":

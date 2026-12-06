@@ -220,8 +220,9 @@ class TestInit:
         with pytest.raises(ConfigEntryNotReady):
             asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
-    def test_successful_setup_with_fan(self):
-        """Test successful setup with a TOWER_FAN device."""
+    @pytest.mark.parametrize("has_fan", [True, False])
+    def test_successful_setup(self, has_fan):
+        """Set up the expected platforms for a fan or an empty account."""
         from custom_components.dreo import async_setup_entry
         from custom_components.dreo.pydreo.constant import DreoDeviceType
         from homeassistant.const import Platform
@@ -244,7 +245,7 @@ class TestInit:
 
         # Mock PyDreo
         mock_pydreo = MagicMock()
-        mock_pydreo.devices = [mock_device]
+        mock_pydreo.devices = [mock_device] if has_fan else []
         mock_pydreo.start_transport = MagicMock()
         mock_pydreo.auto_reconnect = True
 
@@ -257,13 +258,10 @@ class TestInit:
         assert "platforms" in mock_hass.data["dreo"]
 
         platforms = mock_hass.data["dreo"]["platforms"]
-        assert Platform.FAN in platforms
-        assert Platform.SENSOR in platforms
-        assert Platform.SWITCH in platforms
-        assert Platform.NUMBER in platforms
+        assert platforms == ({Platform.FAN, Platform.SENSOR, Platform.SWITCH, Platform.NUMBER} if has_fan else set())
 
         mock_pydreo.start_transport.assert_called_once()
-        mock_hass.config_entries.async_forward_entry_setups.assert_called_once()
+        mock_hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(mock_entry, platforms)
 
     def test_purifier_only_setup_forwards_light_platform(self):
         """Load the light platform when the only device is an air purifier."""
