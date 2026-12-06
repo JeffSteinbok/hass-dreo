@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from .haimports import *
 from .const import DOMAIN, PYDREO_MANAGER, DREO_PLATFORMS, CONF_AUTO_RECONNECT, DEBUG_TEST_MODE
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from .pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
 
@@ -176,7 +176,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     if region == "auto":
         region = None
 
-    from .pydreo import PyDreo
+    from .pydreo import LoginRejected, PyDreo
     from .pydreo.constant import DreoDeviceType
 
     if DEBUG_TEST_MODE:
@@ -207,7 +207,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             ex,
         )
 
-    login = await hass.async_add_executor_job(pydreo_manager.login)
+    try:
+        login = await hass.async_add_executor_job(partial(pydreo_manager.login, raise_on_rejection=True))
+    except LoginRejected as err:
+        raise ConfigEntryAuthFailed("Dreo rejected the account credentials") from err
 
     if not login:
         _LOGGER.error("async_setup_entry: Unable to login to the dreo server")

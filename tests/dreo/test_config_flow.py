@@ -1,6 +1,7 @@
 """Tests for the Dreo config flow."""
 
 import asyncio
+import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
 from collections import OrderedDict
 
@@ -83,7 +84,7 @@ class TestDreoFlowHandler:
         flow.async_create_entry = MagicMock(return_value="entry_result")
 
         mock_hass = MagicMock()
-        mock_hass.async_add_executor_job = AsyncMock(return_value=True)
+        mock_hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
         flow.hass = mock_hass
 
         password = " testpass123 "
@@ -91,6 +92,7 @@ class TestDreoFlowHandler:
 
         with patch("custom_components.dreo.config_flow.PyDreo") as mock_pydreo:
             mock_manager = MagicMock()
+            mock_manager.login.return_value = True
             mock_pydreo.return_value = mock_manager
 
             result = asyncio.run(flow.async_step_user(user_input=user_input))
@@ -103,7 +105,7 @@ class TestDreoFlowHandler:
         mock_pydreo.assert_called_once_with("Test@example.com", password, region=None)
 
         # Verify login was called
-        mock_hass.async_add_executor_job.assert_called_once_with(mock_manager.login)
+        mock_manager.login.assert_called_once_with(raise_on_rejection=True)
 
         # Verify entry was created
         flow.async_create_entry.assert_called_once_with(
@@ -136,36 +138,69 @@ class TestDreoFlowHandler:
             data={"username": "test@example.com", "password": "testpass123", "region": "EU"},
         )
 
-    def test_async_step_user_login_failure(self):
-        """Test async_step_user with failed login shows form with invalid_auth error."""
+    @pytest.mark.parametrize(("response", "error"), [
+        (({"code": 100021}, 200), "invalid_auth"),
+        ((None, 403), "cannot_connect"),
+        ((None, 503), "cannot_connect"),
+    ])
+    def test_async_step_user_login_failure(self, response, error):
+        """Report rejected credentials and connection errors separately."""
         flow = DreoFlowHandler()
         flow._async_current_entries = MagicMock(return_value=[])
         flow._show_form = MagicMock(return_value="form_with_error")
 
         mock_hass = MagicMock()
-        mock_hass.async_add_executor_job = AsyncMock(return_value=False)
+        mock_hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
         flow.hass = mock_hass
 
         user_input = {"username": "test@example.com", "password": "wrongpassword"}
 
-        with patch("custom_components.dreo.config_flow.PyDreo") as mock_pydreo:
-            mock_manager = MagicMock()
-            mock_pydreo.return_value = mock_manager
-
+        with patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api", return_value=response):
             result = asyncio.run(flow.async_step_user(user_input=user_input))
 
         assert result == "form_with_error"
-        assert flow._username == "test@example.com"
-        assert flow._password == "wrongpassword"
+        flow._show_form.assert_called_once_with(errors={"base": error})
 
-        # Verify PyDreo was instantiated
-        mock_pydreo.assert_called_once_with("test@example.com", "wrongpassword", region=None)
+    @pytest.mark.parametrize(("response", "error"), [
+        (({"code": 100021}, 200), "invalid_auth"),
+        ((None, 503), "cannot_connect"),
+        (({"code": 0, "data": {"region": "EU", "access_token": "token"}}, 200), None),
+    ])
+    def test_reauth_updates_existing_entry_only_on_success(self, response, error):
+        """Keep the original account and settings while replacing the password."""
+        flow = DreoFlowHandler()
+        flow.handler = "dreo"
+        flow.flow_id = "flow-id"
+        flow.context = {"source": "reauth", "entry_id": "entry-id"}
+        flow.hass = MagicMock(async_add_executor_job=AsyncMock(side_effect=asyncio.to_thread))
+        # Login fails before setup registers its reload listener.
+        entry = MagicMock(entry_id="entry-id", update_listeners=())
+        entry.data = {"username": "account@example.com", "password": "old password", "region": "EU"}
+        flow.hass.config_entries.async_get_known_entry.return_value = entry
 
-        # Verify login was attempted
-        mock_hass.async_add_executor_job.assert_called_once_with(mock_manager.login)
+        form = asyncio.run(flow.async_step_reauth(entry.data))
+        assert form["step_id"] == "reauth_confirm"
+        assert {key.schema for key in form["data_schema"].schema} == {"password"}
+        assert form["errors"] == {}
 
-        # Verify error form was shown
-        flow._show_form.assert_called_once_with(errors={"base": "invalid_auth"})
+        with patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api", return_value=response):
+            result = asyncio.run(flow.async_step_reauth_confirm({"password": " new password "}))
+
+        config_entries = flow.hass.config_entries
+        config_entries.async_get_known_entry.assert_called_with("entry-id")
+        if error:
+            assert result["step_id"] == "reauth_confirm"
+            assert result["errors"] == {"base": error}
+            config_entries.async_update_entry.assert_not_called()
+            config_entries.async_schedule_reload.assert_not_called()
+        else:
+            assert result["reason"] == "reauth_successful"
+            config_entries.async_update_entry.assert_called_once()
+            assert config_entries.async_update_entry.call_args.kwargs["entry"] is entry
+            assert config_entries.async_update_entry.call_args.kwargs["data"] == {
+                **entry.data, "password": " new password ",
+            }
+            config_entries.async_schedule_reload.assert_called_once_with("entry-id")
 
     def test_async_get_options_flow(self):
         """Test async_get_options_flow returns OptionsFlowHandler instance."""

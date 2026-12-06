@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Vyberte cloudový region Dreo pro váš účet. Pro většinu uživatelů funguje automatické zjištění."
         }
+      },
+      "reauth_confirm": {
+        "title": "Zadejte nové heslo pro Dreo",
+        "data": {
+          "password": "Heslo"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Ověření selhalo."
+      "invalid_auth": "Ověření selhalo.",
+      "cannot_connect": "Nepodařilo se připojit k Dreo."
     },
     "abort": {
-      "single_instance_allowed": "Povolena je pouze jedna instance."
+      "single_instance_allowed": "Povolena je pouze jedna instance.",
+      "reauth_successful": "Ověření bylo úspěšné."
     }
   },
   "options": {

@@ -4,7 +4,7 @@ import asyncio
 import threading
 import pytest
 from unittest.mock import MagicMock, AsyncMock, patch
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 
 from custom_components.dreo.const import DEBUG_TEST_MODE
 
@@ -185,20 +185,29 @@ class TestInit:
         """Test that DEBUG_TEST_MODE is set to False."""
         assert DEBUG_TEST_MODE is False, "DEBUG_TEST_MODE should be False to merge changes."
 
-    def test_login_failure_raises_config_entry_not_ready(self, caplog):
-        """Test that a login failure raises ConfigEntryNotReady instead of returning False."""
+    @pytest.mark.parametrize(("response", "exception"), [
+        (({"code": 100021}, 200), ConfigEntryAuthFailed),
+        ((None, 403), ConfigEntryNotReady),
+        ((None, 503), ConfigEntryNotReady),
+    ])
+    def test_login_failure_raises_config_entry_error(self, response, exception, caplog):
+        """Request reauthentication for rejected credentials and retry service failures."""
         from custom_components.dreo import async_setup_entry
 
         mock_hass = MagicMock()
         mock_hass.data = {}
-        mock_hass.async_add_executor_job = AsyncMock(return_value=False)
+        mock_hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
         mock_hass.config_entries = MagicMock()
 
         mock_entry = MagicMock()
         mock_entry.data = {"username": "test@example.com", "password": "password"}
         mock_entry.options = {}
 
-        with caplog.at_level("DEBUG"), pytest.raises(ConfigEntryNotReady):
+        with (
+            caplog.at_level("DEBUG"),
+            patch("custom_components.dreo.pydreo.PyDreo.call_dreo_api", return_value=response),
+            pytest.raises(exception),
+        ):
             asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert "test@example.com" not in caplog.text

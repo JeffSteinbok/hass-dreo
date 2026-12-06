@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Seleziona la regione cloud di Dreo per il tuo account. Il rilevamento automatico funziona per la maggior parte degli utenti."
         }
+      },
+      "reauth_confirm": {
+        "title": "Inserisci la nuova password di Dreo",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Autenticazione fallita."
+      "invalid_auth": "Autenticazione fallita.",
+      "cannot_connect": "Impossibile connettersi a Dreo."
     },
     "abort": {
-      "single_instance_allowed": "È consentita una sola istanza."
+      "single_instance_allowed": "È consentita una sola istanza.",
+      "reauth_successful": "Nuova autenticazione riuscita."
     }
   },
   "options": {

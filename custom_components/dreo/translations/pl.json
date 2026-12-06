@@ -11,13 +11,21 @@
         "data_description": {
           "region": "Wybierz region chmury Dreo dla swojego konta. Automatyczne wykrywanie działa dla większości użytkowników."
         }
+      },
+      "reauth_confirm": {
+        "title": "Wprowadź nowe hasło do konta Dreo",
+        "data": {
+          "password": "Hasło"
+        }
       }
     },
     "error": {
-      "invalid_auth": "Uwierzytelnianie nie powiodło się."
+      "invalid_auth": "Uwierzytelnianie nie powiodło się.",
+      "cannot_connect": "Nie udało się połączyć z Dreo."
     },
     "abort": {
-      "single_instance_allowed": "Dozwolona jest tylko jedna instancja."
+      "single_instance_allowed": "Dozwolona jest tylko jedna instancja.",
+      "reauth_successful": "Ponowne uwierzytelnienie zakończyło się pomyślnie."
     }
   },
   "options": {
