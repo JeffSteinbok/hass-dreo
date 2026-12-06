@@ -69,9 +69,52 @@ jobs:
         path: dist/
 
     - name: Push version bump
+      env:
+        RELEASE_BRANCH: ${{ github.ref_name }}
+        VERSION: ${{ steps.bump.outputs.version }}
       run: |
-        git push origin HEAD:${{ github.ref_name }}
-        git push origin --tags
+        branch_ref="refs/heads/$RELEASE_BRANCH"
+        tag_ref="refs/tags/v$VERSION"
+        bump_commit=$(git rev-parse HEAD)
+        checkout_commit=$(git rev-parse HEAD^)
+        tag_object=$(git rev-parse "$tag_ref")
+
+        for attempt in 1 2 3; do
+          if output=$(LC_ALL=C git push --porcelain --atomic --no-follow-tags \
+            --force-with-lease="$branch_ref:$checkout_commit" \
+            origin "HEAD:$branch_ref" "$tag_ref" 2>&1); then
+            printf '%s\n' "$output"
+            exit 0
+          fi
+          printf '%s\n' "$output" >&2
+
+          # A connection failure can occur after the server updates both refs.
+          if refs=$(git ls-remote --refs origin "$branch_ref" "$tag_ref"); then
+            remote_branch=$(awk -v ref="$branch_ref" '$2 == ref { print $1 }' <<< "$refs")
+            remote_tag=$(awk -v ref="$tag_ref" '$2 == ref { print $1 }' <<< "$refs")
+            if [[ "$remote_branch" == "$bump_commit" && "$remote_tag" == "$tag_object" ]]; then
+              exit 0
+            fi
+            if [[ "$remote_branch" != "$checkout_commit" ]]; then
+              echo "::error::The remote branch $RELEASE_BRANCH moved since checkout. Dispatch a new release from its current tip."
+              exit 1
+            fi
+            if [[ -n "$remote_tag" && "$remote_tag" != "$tag_object" ]]; then
+              echo "::error::The remote tag v$VERSION already points to a different object."
+              exit 1
+            fi
+          fi
+
+          # Retry GitHub's generic remote failure and transport errors.
+          if [[ "$attempt" == 3 ]] ||
+            ! grep -Eq -e '\[remote rejected\][[:blank:]]+\(failed\)$' \
+              -e 'returned error: 50[0234]([^0-9]|$)' \
+              -e 'Connection (reset|timed out)|Operation timed out|remote end hung up unexpectedly' <<< "$output"; then
+            echo "::error::Atomic push of the version bump and v$VERSION failed on attempt $attempt."
+            exit 1
+          fi
+          sleep 5
+        done
 
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v3
