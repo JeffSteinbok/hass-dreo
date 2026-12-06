@@ -1,6 +1,7 @@
 import logging
 
 # Match Home Assistant startup so its voluptuous alias is installed before Dreo imports it.
+import homeassistant  # noqa: F401
 import pytest
 
 
