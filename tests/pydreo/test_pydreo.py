@@ -195,6 +195,22 @@ class TestPyDreoProcessDevices(TestBase):
         result = self.pydreo_manager._process_devices([{"name": "no_id"}])
         assert result is False
 
+    @pytest.mark.parametrize("model", [1, "DR-HTF001S"])
+    def test_discovery_fails_when_no_reported_device_initializes(self, model):
+        """Retry setup when a nonempty discovery yields no initialized devices."""
+        devices = [{"deviceId": "bad", "sn": "SN1", "model": model}]
+        self.mock_api.side_effect = [
+            ({"code": 0, "data": {"list": devices}}, 200),
+            ({"code": 0, "data": {"mixed": {}}}, 200),
+        ]
+
+        with patch.object(PyDreoTowerFan, "update_state", side_effect=ValueError("bad state")):
+            assert self.pydreo_manager.load_devices() is False
+
+        assert self.pydreo_manager.devices == []
+        assert self.pydreo_manager._device_list_by_sn == {}
+        assert self.pydreo_manager.in_process is False
+
     def test_unknown_model_creates_unknown_device(self):
         """Test unknown model creates PyDreoUnknownDevice."""
         devices = [

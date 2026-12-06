@@ -269,6 +269,7 @@ class PyDreo:  # pylint: disable=function-redefined
         # devices[:] = [x for x in devices if self.add_dev_test(x)]
 
         # detail_keys = ['deviceType', 'deviceName', 'deviceStatus']
+        initial_device_count = len(self.devices)
         for dev in devices:
             # Get the state of the device...separate API call...boo
             try:
@@ -322,6 +323,9 @@ class PyDreo:  # pylint: disable=function-redefined
             except Exception:  # pylint: disable=broad-except
                 _LOGGER.exception("_process_devices: Failed to initialize device %s", dev.get("deviceId"))
 
+        if len(self.devices) == initial_device_count:
+            _LOGGER.warning("_process_devices: None of the reported devices initialized")
+            return False
         return True
 
     def load_devices(self) -> bool:
