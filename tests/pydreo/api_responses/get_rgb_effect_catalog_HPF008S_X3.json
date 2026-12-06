@@ -1,0 +1,235 @@
+{
+  "code": 0,
+  "data": {
+    "basicEffects": [
+      {
+        "id": "2127508906488889344",
+        "name": "Constant",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-1",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889345",
+        "name": "Breath",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-2",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889346",
+        "name": "Cycle",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-3",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889347",
+        "name": "Marquee",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-4",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889348",
+        "name": "Flow",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-5",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889349",
+        "name": "Flash",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-6",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889350",
+        "name": "Starlight",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-7",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "2127508906488889351",
+        "name": "Chase",
+        "effectType": 0,
+        "referencedId": "basicEffects-resource-8",
+        "layouts": [
+          {
+            "viewType": "COLOR_LIST",
+            "colorList": [
+              "#0066FF",
+              "#FF0000"
+            ]
+          }
+        ]
+      }
+    ],
+    "sceneEffects": [
+      {
+        "id": "1762000000000004001",
+        "name": "Wave",
+        "effectType": 3,
+        "referencedId": "1762000000000004001"
+      },
+      {
+        "id": "1762000000000004002",
+        "name": "Cherry Blossom",
+        "effectType": 3,
+        "referencedId": "1762000000000004002"
+      },
+      {
+        "id": "1762000000000004003",
+        "name": "Christmas",
+        "effectType": 3,
+        "referencedId": "1762000000000004003"
+      },
+      {
+        "id": "1762000000000004004",
+        "name": "Halloween",
+        "effectType": 3,
+        "referencedId": "1762000000000004004"
+      },
+      {
+        "id": "1762000000000004005",
+        "name": "Birthday Party",
+        "effectType": 3,
+        "referencedId": "1762000000000004005"
+      },
+      {
+        "id": "1762000000000004006",
+        "name": "Firefly",
+        "effectType": 3,
+        "referencedId": "1762000000000004006"
+      }
+    ],
+    "remoteEffects": [
+      {
+        "id": "1760000000000004004",
+        "name": "Preset 1",
+        "effectType": 2,
+        "referencedId": "remoteEffects-resource-1",
+        "subRemoteEffect": {
+          "effectId": "remoteEffects-resource-1",
+          "effectName": "Preset 1",
+          "effectType": 2,
+          "layouts": [
+            {
+              "viewType": "SPEED",
+              "value": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": "1760000000000004002",
+        "name": "Preset 2",
+        "effectType": 2,
+        "referencedId": "remoteEffects-resource-2",
+        "subRemoteEffect": {
+          "effectId": "remoteEffects-resource-2",
+          "effectName": "Preset 2",
+          "effectType": 2,
+          "layouts": [
+            {
+              "viewType": "SPEED",
+              "value": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": "1760000000000004003",
+        "name": "Preset 3",
+        "effectType": 2,
+        "referencedId": "remoteEffects-resource-3",
+        "subRemoteEffect": {
+          "effectId": "remoteEffects-resource-3",
+          "effectName": "Preset 3",
+          "effectType": 2,
+          "layouts": [
+            {
+              "viewType": "SPEED",
+              "value": 30
+            }
+          ]
+        }
+      },
+      {
+        "id": "1760000000000004001",
+        "name": "Preset 4",
+        "effectType": 2,
+        "referencedId": "remoteEffects-resource-4",
+        "subRemoteEffect": {
+          "effectId": "remoteEffects-resource-4",
+          "effectName": "Preset 4",
+          "effectType": 2,
+          "layouts": [
+            {
+              "viewType": "SPEED",
+              "value": 30
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

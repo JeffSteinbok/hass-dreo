@@ -271,6 +271,28 @@ class TestHelpers:
         assert status == 200
         assert response == {"code": 0}
 
+    @patch("custom_components.dreo.pydreo.helpers.requests.post")
+    def test_call_api_never_logs_serials(self, mock_post, caplog, monkeypatch):
+        """Mask nested request and response serials without changing API data."""
+        monkeypatch.setattr(Helpers, "shouldredact", False)
+        payload = [{"devicesn": "private-request-sn", "name": "Rainbow Cycle"}]
+        response = {"code": 0, "data": [{"deviceSn": "private-response-sn", "serial_number": 987654321}]}
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.json.return_value = response
+
+        with caplog.at_level("DEBUG"):
+            assert Helpers.call_api("https://api.test.com", "/path", "post", payload) == (response, 200)
+
+        assert mock_post.call_args.kwargs["json"] == [{"devicesn": "private-request-sn", "name": "Rainbow Cycle"}]
+        assert response["data"][0] == {"deviceSn": "private-response-sn", "serial_number": 987654321}
+        assert "API call json" in caplog.text
+        assert "API response" in caplog.text
+        assert "Rainbow Cycle" in caplog.text
+        assert caplog.text.count("##_REDACTED_##") == 3
+        assert "private-request-sn" not in caplog.text
+        assert "private-response-sn" not in caplog.text
+        assert "987654321" not in caplog.text
+
     @patch("custom_components.dreo.pydreo.helpers.requests.put")
     def test_call_api_put(self, mock_put):
         """Test call_api with PUT method."""

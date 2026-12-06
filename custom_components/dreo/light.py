@@ -11,6 +11,7 @@ import math
 
 from .haimports import *  # pylint: disable=W0401,W0614
 from .pydreo import PyDreo
+from .pydreo.pydreoaircirculator import PyDreoAirCirculator
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.pydreoceilingfan import PyDreoCeilingFan
 from .pydreo.pydreoairpurifier import PyDreoAirPurifier
@@ -61,8 +62,7 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoLightHA]:
             _LOGGER.debug("get_entries: Adding Light for %s", pydreo_device.name)
             light_ha_collection.append(DreoLightHA(pydreo_device))
 
-        # Newer HCF002S / CF712S revisions use Dreo's RGBIC effect API rather
-        # than direct atmcolor writes or the legacy preset/effect-id commands.
+        # Newer HCF002S and HPF008S revisions use Dreo's RGBIC effect API.
         if pydreo_device.is_feature_supported("rgbic_effect_api"):
             _LOGGER.debug("get_entries: Adding RGBIC API Light for %s", pydreo_device.name)
             light_ha_collection.append(DreoRGBICLightHA(pydreo_device))
@@ -74,8 +74,6 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoLightHA]:
         elif pydreo_device.is_feature_supported("rgb_preset"):
             _LOGGER.debug("get_entries: Adding RGBIC Preset Light for %s", pydreo_device.name)
             light_ha_collection.append(DreoRGBICLightHA(pydreo_device))
-        elif pydreo_device.is_feature_supported("atm_rgbic_brightness_only"):
-            light_ha_collection.append(DreoRGBICLightHA(pydreo_device, supports_effects=False))
         # Check if device has an RGB atmosphere light with direct color control (ceiling fans)
         elif pydreo_device.is_feature_supported("atm_color_rgb"):
             _LOGGER.debug("get_entries: Adding RGB Light for %s", pydreo_device.name)
@@ -515,12 +513,14 @@ class DreoRGBICLightHA(DreoLightHA):
     - Brightness: atmbri (device-specific range, e.g. 1-100 for HCF007S)
     - Optional direct RGB color (HCF007S): atmcolor
 
-    The 508S RGBIC revision shares the power and brightness controls.
+    The 508S X3 uses the API catalog for basic effects, scenes, and remote presets.
     """
 
-    def __init__(self, pyDreoDevice: PyDreoBaseDevice, *, supports_effects: bool = True) -> None:
+    def __init__(self, pyDreoDevice: PyDreoBaseDevice) -> None:
         """Initialize the RGBIC atmosphere light."""
-        self._supports_effects = supports_effects
+        self._uses_rgbic_api = pyDreoDevice.is_feature_supported("rgbic_effect_api")
+        self._loads_rgbic_catalog = self._uses_rgbic_api and isinstance(pyDreoDevice, PyDreoAirCirculator)
+        self._supports_effects = not self._loads_rgbic_catalog
         # Read brightness range from device so we pass the correct scale to the parent
         atm_bri_range = getattr(pyDreoDevice, "atm_brightness_range", (1, 100))
 
@@ -537,9 +537,9 @@ class DreoRGBICLightHA(DreoLightHA):
 
         # Some RGBIC models support direct RGB color commands in addition to effects.
         # Keep other RGBIC devices in BRIGHTNESS mode (effects + brightness only).
-        self._uses_rgbic_api = pyDreoDevice.is_feature_supported("rgbic_effect_api")
         self._supports_direct_rgb = (
-            pyDreoDevice.is_feature_supported("atm_color_rgb_write") or self._uses_rgbic_api
+            pyDreoDevice.is_feature_supported("atm_color_rgb_write")
+            or (self._uses_rgbic_api and not self._loads_rgbic_catalog)
         )
         self._color_mode = ColorMode.RGB if self._supports_direct_rgb else ColorMode.BRIGHTNESS
 
@@ -547,6 +547,14 @@ class DreoRGBICLightHA(DreoLightHA):
         self._uses_effect_id = pyDreoDevice.is_feature_supported("rgb_effect_id")
 
         _LOGGER.info("new DreoRGBICLightHA instance(%s), unique ID %s", self._attr_translation_key, self._attr_unique_id)
+
+    async def async_added_to_hass(self) -> None:
+        """Load the X3 effect catalog when Home Assistant adds the light."""
+        await super().async_added_to_hass()
+        if self._loads_rgbic_catalog:
+            self._supports_effects = await self.hass.async_add_executor_job(
+                self.pydreo_device.fetch_rgbic_catalog
+            )
 
     @property
     def supported_features(self) -> LightEntityFeature:
@@ -647,8 +655,12 @@ class DreoRGBICLightHA(DreoLightHA):
             effect = kwargs[ATTR_EFFECT]
             _LOGGER.debug("turn_on: Setting RGBIC effect to %s", effect)
 
-            if self._uses_rgbic_api and effect in self.effect_list:
-                self.pydreo_device.set_rgbic_effect(effect)
+            if self._uses_rgbic_api:
+                if effect in self.effect_list:
+                    if self._loads_rgbic_catalog:
+                        self.pydreo_device.set_rgbic_effect(effect, wake_light=False)
+                    else:
+                        self.pydreo_device.set_rgbic_effect(effect)
             elif self._uses_effect_id and effect.startswith("Effect "):
                 # Effect ID system: construct rgbeffectid from base + index
                 try:

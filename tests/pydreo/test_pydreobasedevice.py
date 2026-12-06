@@ -12,6 +12,33 @@ logger.setLevel(logging.DEBUG)
 class TestPyDreoBaseDevice(TestBase):
     """Test PyDreoBaseDevice class."""
 
+    def test_update_state_masks_device_and_network_identifiers(self, caplog):
+        """Mask the identifiers in the logged state while retaining useful controls."""
+        self.get_devices_file_name = "get_devices_HSH009S.json"
+        self.pydreo_manager.load_devices()
+        device = self.pydreo_manager.devices[0]
+        state = {
+            "poweron": {"state": True},
+            "module_hardware_mac": {"state": "00:11:22:33:44:55"},
+            "wifi_ssid": {"state": "private-network"},
+            "productId": "private-product-id",
+            "wifi_bssid": "66:77:88:99:AA:BB",
+        }
+
+        caplog.clear()
+        with caplog.at_level(logging.DEBUG):
+            device.update_state(state)
+
+        device_logs = [record.getMessage() for record in caplog.records if record.getMessage().startswith("update_state: {")]
+        assert device_logs
+        logged_state = device_logs[-1]
+        assert '"poweron": {"state": true}' in logged_state
+        assert logged_state.count("##_REDACTED_##") == 4
+        assert "00:11:22:33:44:55" not in caplog.text
+        assert "private-network" not in caplog.text
+        assert "private-product-id" not in caplog.text
+        assert "66:77:88:99:AA:BB" not in caplog.text
+
     def test_do_callbacks_continues_after_exception(self):
         """Test that _do_callbacks continues executing remaining callbacks when one raises."""
         self.get_devices_file_name = "get_devices_HSH009S.json"
