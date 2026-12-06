@@ -169,6 +169,19 @@ class TestGetDiagnostics:
         assert result["devices"][0]["sn"] == REDACTED
         assert result["devices"][0]["name"] == "Device 1"
 
+    def test_get_diagnostics_preserves_device_details_and_masks_account_data(self):
+        """Keep diagnostic aliases visible and mask nested account fields."""
+        manager = MagicMock()
+        device = MagicMock()
+        device.__dict__ = {"_name": "Office fan", "raw_state": {"deviceSn": "example-serial", "verifyEmail": "test@example.org"}}
+        manager.devices = [device]
+        manager.raw_response = {"deviceName": "Office fan", "roomName": "Office", "id_token": "private-token"}
+
+        result = _get_diagnostics(manager)
+
+        assert result[DOMAIN]["raw_devicelist"] == {"deviceName": "Office fan", "roomName": "Office", "id_token": REDACTED}
+        assert result["devices"] == [{"_name": "Office fan", "raw_state": {"deviceSn": "example-serial", "verifyEmail": REDACTED}}]
+
     def test_get_diagnostics_no_devices(self):
         """Test that empty device list returns count 0."""
         # Create mock PyDreo manager with no devices

@@ -1,7 +1,10 @@
 """Test helpers for PyDreo."""
 
+import json
 import time
 from unittest.mock import patch, MagicMock
+
+import pytest
 import requests
 from .imports import Helpers
 
@@ -244,6 +247,51 @@ class TestHelpers:
         finally:
             Helpers.shouldredact = original
 
+    def test_api_log_json_redacts_complete_sensitive_values(self, monkeypatch):
+        """Mask nested credential fields before serializing their values."""
+        monkeypatch.setattr(Helpers, "shouldredact", True)
+        payload = {"data": [{"email": 'example"private@example.org', "access_token": "private-token", "model": "DR-HTF005S"}]}
+
+        result = Helpers.api_log_json(payload)
+
+        assert "private@example.org" not in result
+        assert "private-token" not in result
+        assert "DR-HTF005S" in result
+        assert payload["data"][0]["email"] == 'example"private@example.org'
+
+    def test_api_log_json_redacts_sensitive_key_suffixes(self, monkeypatch):
+        """Mask credential key variants while keeping ordinary metadata visible."""
+        monkeypatch.setattr(Helpers, "shouldredact", True)
+        sensitive_fields = {
+            "verifyEmail": "verification@example.org",
+            "userEmail": "account@example.org",
+            "id_token": "identity",
+            "devToken": "device",
+            "pushToken": "push",
+            "newPassword": "password",
+            "oauth-client-secret": "secret",
+            "deviceAuthKey": "auth",
+            "primaryApiKey": "api",
+            "deviceUuid": "uuid",
+        }
+        metadata = {
+            "tokenType": "Bearer",
+            "translationKey": "fan_speed",
+            "deviceId": "device-123",
+            "deviceName": "Office fan",
+            "productId": "product-123",
+            "familyId": "family-123",
+            "roomId": "room-123",
+            "roomName": "Office",
+            "mac": "00:11:22:33:44:55",
+        }
+        payload = {"data": [{**sensitive_fields, **metadata}]}
+
+        assert json.loads(Helpers.api_log_json(payload)) == {
+            "data": [{**dict.fromkeys(sensitive_fields, "##_REDACTED_##"), **metadata}],
+        }
+        assert payload == {"data": [{**sensitive_fields, **metadata}]}
+
     @patch("custom_components.dreo.pydreo.helpers.requests.get")
     def test_call_api_get(self, mock_get):
         """Test call_api with GET method."""
@@ -272,10 +320,10 @@ class TestHelpers:
         assert response == {"code": 0}
 
     @patch("custom_components.dreo.pydreo.helpers.requests.post")
-    def test_call_api_never_logs_serials(self, mock_post, caplog, monkeypatch):
-        """Mask nested request and response serials without changing API data."""
-        monkeypatch.setattr(Helpers, "shouldredact", False)
-        payload = [{"devicesn": "private-request-sn", "name": "Rainbow Cycle"}]
+    def test_call_api_logs_device_details_and_masks_account_data(self, mock_post, caplog, monkeypatch):
+        """Log nested device details while masking credential values."""
+        monkeypatch.setattr(Helpers, "shouldredact", True)
+        payload = [{"devicesn": "example-request-sn", "name": "Rainbow Cycle", "pushToken": "secret-push-token"}]
         response = {"code": 0, "data": [{"deviceSn": "private-response-sn", "serial_number": 987654321}]}
         mock_post.return_value.status_code = 200
         mock_post.return_value.json.return_value = response
@@ -283,15 +331,16 @@ class TestHelpers:
         with caplog.at_level("DEBUG"):
             assert Helpers.call_api("https://api.test.com", "/path", "post", payload) == (response, 200)
 
-        assert mock_post.call_args.kwargs["json"] == [{"devicesn": "private-request-sn", "name": "Rainbow Cycle"}]
+        assert mock_post.call_args.kwargs["json"] == [{"devicesn": "example-request-sn", "name": "Rainbow Cycle", "pushToken": "secret-push-token"}]
         assert response["data"][0] == {"deviceSn": "private-response-sn", "serial_number": 987654321}
         assert "API call json" in caplog.text
         assert "API response" in caplog.text
         assert "Rainbow Cycle" in caplog.text
-        assert caplog.text.count("##_REDACTED_##") == 3
-        assert "private-request-sn" not in caplog.text
-        assert "private-response-sn" not in caplog.text
-        assert "987654321" not in caplog.text
+        assert caplog.text.count("##_REDACTED_##") == 1
+        assert "example-request-sn" in caplog.text
+        assert "secret-push-token" not in caplog.text
+        assert "private-response-sn" in caplog.text
+        assert "987654321" in caplog.text
 
     @patch("custom_components.dreo.pydreo.helpers.requests.put")
     def test_call_api_put(self, mock_put):
@@ -307,13 +356,28 @@ class TestHelpers:
         assert response == {"code": 0}
 
     @patch("custom_components.dreo.pydreo.helpers.requests.get")
-    def test_call_api_request_exception(self, mock_get):
-        """Test call_api handles request exceptions."""
-        mock_get.side_effect = requests.exceptions.ConnectionError("Connection failed")
+    def test_call_api_request_exception(self, mock_get, caplog):
+        """Test call_api handles request exceptions without logging query values."""
+        mock_get.side_effect = requests.exceptions.ConnectionError("Connection failed at /path?deviceSn=private-serial")
 
         response, status = Helpers.call_api("https://api.test.com", "/path", "get", {}, {})
         assert response is None
         assert status is None
+        assert "ConnectionError" in caplog.text
+        assert "private-serial" not in caplog.text
+
+    @pytest.mark.parametrize(
+        ("error_type", "status_code"),
+        [(requests.exceptions.TooManyRedirects, 302), (requests.exceptions.HTTPError, 401)],
+    )
+    @patch("custom_components.dreo.pydreo.helpers.requests.get")
+    def test_call_api_preserves_status_from_exception_response(self, mock_get, error_type, status_code):
+        """Keep the HTTP status when the request raises with an attached response."""
+        http_response = requests.Response()
+        http_response.status_code = status_code
+        mock_get.side_effect = error_type(response=http_response)
+
+        assert Helpers.call_api("https://api.test.com", "/path", "get", {}, {}) == (None, status_code)
 
     @patch("custom_components.dreo.pydreo.helpers.requests.get")
     def test_call_api_non_200_status(self, mock_get):

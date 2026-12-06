@@ -23,10 +23,8 @@ patched — please update before reporting.
 **Please do not open a public GitHub issue for security vulnerabilities.**
 Public issues can expose users before a fix is available.
 
-Instead, report privately by reaching out to the maintainer directly:
-
-- **Discord** or **LinkedIn** — contact details are listed on my GitHub profile:
-  [@JeffSteinbok](https://github.com/JeffSteinbok)
+Use GitHub private vulnerability reporting to contact the maintainers.
+[Report a vulnerability](https://github.com/JeffSteinbok/hass-dreo/security/advisories/new).
 
 When reporting, please include as much of the following as you can:
 

@@ -341,8 +341,8 @@ class TestPyDreoLogin:
 class TestPyDreoSendCommand:
     """Test send_command method."""
 
-    def test_websocket_debug_logs_mask_serial_without_changing_payload(self, caplog):
-        """Mask command, transport and acknowledgment logs while routing the real serial."""
+    def test_websocket_debug_logs_include_serial_without_changing_payload(self, caplog):
+        """Keep the device serial in command and transport logs while routing the reply."""
         pydreo = PyDreo("user", "pass", redact=False)
         device = MagicMock(serial_number="private-device-serial", name="Test Device")
         pydreo._device_list_by_sn[device.serial_number] = device
@@ -364,8 +364,7 @@ class TestPyDreoSendCommand:
         assert "_transport_consume_message:" in caplog.text
         assert "_handle_command_ack: Signaling ack" in caplog.text
         assert "rgbpresetsel" in caplog.text
-        assert "##_REDACTED_##" in caplog.text
-        assert device.serial_number not in caplog.text
+        assert device.serial_number in caplog.text
 
     def test_debug_test_mode_simulates_ack(self):
         """Test send_command in debug test mode simulates ack via _transport_consume_message."""
@@ -411,15 +410,15 @@ class TestPyDreoTransportConsumeMessage:
         pydreo._transport_consume_message(message)
 
         assert "unknown or unsupported device" in caplog.text
-        assert message["devicesn"] not in caplog.text
+        assert message["devicesn"] in caplog.text
 
 
 class TestPyDreoDeviceReportLogs(TestBase):
     """Exercise WebSocket logs through real device handlers."""
 
     @pytest.mark.parametrize("model", ["HSH009S", "HPF008S"])
-    def test_device_report_logs_mask_identifiers(self, model, caplog):
-        """Route a report to the heater or X3 without logging its identifiers."""
+    def test_device_report_logs_include_identifiers(self, model, caplog):
+        """Route a report to the heater or X3 and log its identifiers."""
         self.get_devices_file_name = f"get_devices_{model}.json"
         load_response = call_json.get_response_from_file
 
@@ -455,9 +454,8 @@ class TestPyDreoDeviceReportLogs(TestBase):
         assert "handle_server_update_base:" in caplog.text
         if model == "HSH009S":
             assert "handle_server_update:" in caplog.text
-        assert "##_REDACTED_##" in caplog.text
-        assert device.serial_number not in caplog.text
-        assert "00:11:22:33:44:55" not in caplog.text
+        assert device.serial_number in caplog.text
+        assert "00:11:22:33:44:55" in caplog.text
         assert "private-network" not in caplog.text
 
 
