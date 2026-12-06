@@ -1,10 +1,9 @@
 """Tests for PyDreoFanBase - base class for all Dreo fans."""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.pydreofanbase import PyDreoFanBase
 
@@ -67,21 +66,21 @@ class TestPyDreoFanBase(TestBase):
     def test_preset_mode_none_when_no_modes(self):
         """Test preset_mode returns None when _preset_modes is None."""
         fan = self._load_htf005s()
-        fan._preset_modes = None  # pylint: disable=protected-access
+        fan._preset_modes = None
         assert fan.preset_mode is None
 
     def test_preset_mode_setter_raises_when_no_modes(self):
         """Test preset_mode setter raises NotImplementedError when modes not supported."""
         fan = self._load_htf005s()
-        fan._preset_modes = None  # pylint: disable=protected-access
+        fan._preset_modes = None
         with pytest.raises(NotImplementedError, match="doesn't support modes"):
             fan.preset_mode = "normal"
 
     def test_preset_mode_setter_raises_when_no_wind_type_or_mode(self):
         """Test preset_mode setter raises when neither wind_type nor wind_mode is set."""
         fan = self._load_htf005s()
-        fan._wind_type = None  # pylint: disable=protected-access
-        fan._wind_mode = None  # pylint: disable=protected-access
+        fan._wind_type = None
+        fan._wind_mode = None
         with pytest.raises(NotImplementedError, match="doesn't support"):
             fan.preset_mode = "normal"
 
@@ -129,7 +128,7 @@ class TestPyDreoFanBase(TestBase):
     def test_temperature_none(self):
         """Test temperature returns None when no temperature data."""
         fan = self._load_htf005s()
-        fan._temperature = None  # pylint: disable=protected-access
+        fan._temperature = None
         assert fan.temperature is None
 
     def test_temperature_offset_property(self):
@@ -147,26 +146,26 @@ class TestPyDreoFanBase(TestBase):
     def test_temperature_offset_setter_raises_when_unsupported(self):
         """Test temperature_offset setter raises NotImplementedError when not supported."""
         fan = self._load_htf005s()
-        fan._temperature_offset = None  # pylint: disable=protected-access
+        fan._temperature_offset = None
         with pytest.raises(NotImplementedError, match="doesn't support"):
             fan.temperature_offset = 3
 
     def test_temperature_units_fahrenheit(self):
         """Test temperature_units returns FAHRENHEIT for temps > 50."""
         fan = self._load_htf005s()
-        fan._temperature = 72  # pylint: disable=protected-access
+        fan._temperature = 72
         assert fan.temperature_units == TemperatureUnit.FAHRENHEIT
 
     def test_temperature_units_celsius(self):
         """Test temperature_units returns CELSIUS for temps <= 50."""
         fan = self._load_htf005s()
-        fan._temperature = 25  # pylint: disable=protected-access
+        fan._temperature = 25
         assert fan.temperature_units == TemperatureUnit.CELSIUS
 
     def test_temperature_units_none_temp(self):
         """Test temperature_units returns CELSIUS when temperature is None."""
         fan = self._load_htf005s()
-        fan._temperature = None  # pylint: disable=protected-access
+        fan._temperature = None
         assert fan.temperature_units == TemperatureUnit.CELSIUS
 
     # --- is_on / poweron ---
@@ -194,7 +193,7 @@ class TestPyDreoFanBase(TestBase):
     def test_is_on_setter_power_on_key_none(self):
         """Test is_on setter returns early when _power_on_key is None."""
         fan = self._load_htf005s()
-        fan._power_on_key = None  # pylint: disable=protected-access
+        fan._power_on_key = None
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.is_on = True
             mock_send_command.assert_not_called()
@@ -310,51 +309,51 @@ class TestPyDreoFanBase(TestBase):
         """Test handle_server_update processes temperature."""
         fan = self._load_htf005s()
         fan.handle_server_update({REPORTED_KEY: {TEMPERATURE_KEY: 68}})
-        assert fan._temperature == 68  # pylint: disable=protected-access
+        assert fan._temperature == 68
 
     def test_handle_server_update_ledalwayson(self):
         """Test handle_server_update processes ledalwayson."""
         fan = self._load_htf005s()
         fan.handle_server_update({REPORTED_KEY: {LEDALWAYSON_KEY: True}})
-        assert fan._led_always_on is True  # pylint: disable=protected-access
+        assert fan._led_always_on is True
 
     def test_handle_server_update_voiceon(self):
         """Test handle_server_update processes voiceon."""
         fan = self._load_htf005s()
         fan.handle_server_update({REPORTED_KEY: {VOICEON_KEY: False}})
-        assert fan._voice_on is False  # pylint: disable=protected-access
+        assert fan._voice_on is False
 
     def test_handle_server_update_wind_mode(self):
         """Test handle_server_update processes wind mode."""
         fan = self._load_htf010s()
         fan.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: 3}})
-        assert fan._wind_mode == 3  # pylint: disable=protected-access
+        assert fan._wind_mode == 3
 
     def test_handle_server_update_windtype(self):
         """Test handle_server_update processes windtype."""
         fan = self._load_htf005s()
         fan.handle_server_update({REPORTED_KEY: {WINDTYPE_KEY: 2}})
-        assert fan._wind_type == 2  # pylint: disable=protected-access
+        assert fan._wind_type == 2
 
     def test_handle_server_update_lightsensoron(self):
         """Test handle_server_update processes lightsensoron."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = False  # pylint: disable=protected-access
+        fan._light_sensor_on = False
         fan.handle_server_update({REPORTED_KEY: {LIGHTSENSORON_KEY: True}})
-        assert fan._light_sensor_on is True  # pylint: disable=protected-access
+        assert fan._light_sensor_on is True
 
     def test_handle_server_update_muteon(self):
         """Test handle_server_update processes muteon."""
         fan = self._load_htf005s()
-        fan._mute_on = False  # pylint: disable=protected-access
+        fan._mute_on = False
         fan.handle_server_update({REPORTED_KEY: {MUTEON_KEY: True}})
-        assert fan._mute_on is True  # pylint: disable=protected-access
+        assert fan._mute_on is True
 
     def test_handle_server_update_pm25(self):
         """Test handle_server_update processes pm25."""
         fan = self._load_htf010s()
         fan.handle_server_update({REPORTED_KEY: {PM25_KEY: 15}})
-        assert fan._pm25 == 15  # pylint: disable=protected-access
+        assert fan._pm25 == 15
 
     def test_handle_server_update_poweron(self):
         """Test handle_server_update processes power state."""
@@ -368,21 +367,21 @@ class TestPyDreoFanBase(TestBase):
     def test_display_auto_off_property(self):
         """Test display_auto_off returns inverse of _led_always_on."""
         fan = self._load_htf005s()
-        fan._led_always_on = True  # pylint: disable=protected-access
+        fan._led_always_on = True
         assert fan.display_auto_off is False
-        fan._led_always_on = False  # pylint: disable=protected-access
+        fan._led_always_on = False
         assert fan.display_auto_off is True
 
     def test_display_auto_off_none(self):
         """Test display_auto_off returns None when not supported."""
         fan = self._load_htf005s()
-        fan._led_always_on = None  # pylint: disable=protected-access
+        fan._led_always_on = None
         assert fan.display_auto_off is None
 
     def test_display_auto_off_setter_noop(self):
         """Test display_auto_off setter skips command when unchanged."""
         fan = self._load_htf005s()
-        fan._led_always_on = True  # pylint: disable=protected-access
+        fan._led_always_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.display_auto_off = False  # not value = True, same as current
             mock_send_command.assert_not_called()
@@ -390,7 +389,7 @@ class TestPyDreoFanBase(TestBase):
     def test_display_auto_off_setter_sends_command(self):
         """Test display_auto_off setter sends ledalwayson command."""
         fan = self._load_htf005s()
-        fan._led_always_on = True  # pylint: disable=protected-access
+        fan._led_always_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.display_auto_off = True  # not value = False, different
             mock_send_command.assert_called_once_with(fan, {LEDALWAYSON_KEY: False})
@@ -398,7 +397,7 @@ class TestPyDreoFanBase(TestBase):
     def test_display_auto_off_setter_raises_unsupported(self):
         """Test display_auto_off setter raises when not supported."""
         fan = self._load_htf005s()
-        fan._led_always_on = None  # pylint: disable=protected-access
+        fan._led_always_on = None
         with pytest.raises(NotImplementedError):
             fan.display_auto_off = True
 
@@ -406,19 +405,19 @@ class TestPyDreoFanBase(TestBase):
     def test_adaptive_brightness_property(self):
         """Test adaptive_brightness returns _light_sensor_on value."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = True  # pylint: disable=protected-access
+        fan._light_sensor_on = True
         assert fan.adaptive_brightness is True
 
     def test_adaptive_brightness_none(self):
         """Test adaptive_brightness returns None when not supported."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = None  # pylint: disable=protected-access
+        fan._light_sensor_on = None
         assert fan.adaptive_brightness is None
 
     def test_adaptive_brightness_setter_noop(self):
         """Test adaptive_brightness setter skips when unchanged."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = True  # pylint: disable=protected-access
+        fan._light_sensor_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.adaptive_brightness = True
             mock_send_command.assert_not_called()
@@ -426,7 +425,7 @@ class TestPyDreoFanBase(TestBase):
     def test_adaptive_brightness_setter_sends_command(self):
         """Test adaptive_brightness setter sends command."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = False  # pylint: disable=protected-access
+        fan._light_sensor_on = False
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.adaptive_brightness = True
             mock_send_command.assert_called_once_with(fan, {LIGHTSENSORON_KEY: True})
@@ -434,7 +433,7 @@ class TestPyDreoFanBase(TestBase):
     def test_adaptive_brightness_setter_raises_unsupported(self):
         """Test adaptive_brightness setter raises when not supported."""
         fan = self._load_htf005s()
-        fan._light_sensor_on = None  # pylint: disable=protected-access
+        fan._light_sensor_on = None
         with pytest.raises(NotImplementedError):
             fan.adaptive_brightness = True
 
@@ -442,27 +441,27 @@ class TestPyDreoFanBase(TestBase):
     def test_panel_sound_voice_on(self):
         """Test panel_sound returns _voice_on when set."""
         fan = self._load_htf005s()
-        fan._voice_on = True  # pylint: disable=protected-access
+        fan._voice_on = True
         assert fan.panel_sound is True
 
     def test_panel_sound_mute_on(self):
         """Test panel_sound returns inverse of _mute_on when _voice_on is None."""
         fan = self._load_htf005s()
-        fan._voice_on = None  # pylint: disable=protected-access
-        fan._mute_on = True  # pylint: disable=protected-access
+        fan._voice_on = None
+        fan._mute_on = True
         assert fan.panel_sound is False
 
     def test_panel_sound_none(self):
         """Test panel_sound returns None when neither voice nor mute supported."""
         fan = self._load_htf005s()
-        fan._voice_on = None  # pylint: disable=protected-access
-        fan._mute_on = None  # pylint: disable=protected-access
+        fan._voice_on = None
+        fan._mute_on = None
         assert fan.panel_sound is None
 
     def test_panel_sound_setter_voice_noop(self):
         """Test panel_sound setter skips when voice_on already matches."""
         fan = self._load_htf005s()
-        fan._voice_on = True  # pylint: disable=protected-access
+        fan._voice_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.panel_sound = True
             mock_send_command.assert_not_called()
@@ -470,7 +469,7 @@ class TestPyDreoFanBase(TestBase):
     def test_panel_sound_setter_voice_sends(self):
         """Test panel_sound setter sends voiceon command."""
         fan = self._load_htf005s()
-        fan._voice_on = False  # pylint: disable=protected-access
+        fan._voice_on = False
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.panel_sound = True
             mock_send_command.assert_called_once_with(fan, {VOICEON_KEY: True})
@@ -478,8 +477,8 @@ class TestPyDreoFanBase(TestBase):
     def test_panel_sound_setter_mute_noop(self):
         """Test panel_sound setter skips when mute_on already matches."""
         fan = self._load_htf005s()
-        fan._voice_on = None  # pylint: disable=protected-access
-        fan._mute_on = False  # pylint: disable=protected-access
+        fan._voice_on = None
+        fan._mute_on = False
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.panel_sound = True  # not value = False, same as _mute_on
             mock_send_command.assert_not_called()
@@ -487,8 +486,8 @@ class TestPyDreoFanBase(TestBase):
     def test_panel_sound_setter_mute_sends(self):
         """Test panel_sound setter sends muteon command."""
         fan = self._load_htf005s()
-        fan._voice_on = None  # pylint: disable=protected-access
-        fan._mute_on = True  # pylint: disable=protected-access
+        fan._voice_on = None
+        fan._mute_on = True
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.panel_sound = True  # not value = False, different from _mute_on=True
             mock_send_command.assert_called_once_with(fan, {MUTEON_KEY: False})
@@ -496,8 +495,8 @@ class TestPyDreoFanBase(TestBase):
     def test_panel_sound_setter_raises_unsupported(self):
         """Test panel_sound setter raises when not supported."""
         fan = self._load_htf005s()
-        fan._voice_on = None  # pylint: disable=protected-access
-        fan._mute_on = None  # pylint: disable=protected-access
+        fan._voice_on = None
+        fan._mute_on = None
         with pytest.raises(NotImplementedError):
             fan.panel_sound = True
 
@@ -510,7 +509,7 @@ class TestPyDreoFanBase(TestBase):
     def test_pm25_none(self):
         """Test pm25 returns None when not set."""
         fan = self._load_htf005s()
-        fan._pm25 = None  # pylint: disable=protected-access
+        fan._pm25 = None
         assert fan.pm25 is None
 
     def test_pm25_setter_noop(self):
@@ -531,7 +530,7 @@ class TestPyDreoFanBase(TestBase):
     def test_pm25_setter_raises_unsupported(self):
         """Test pm25 setter raises when not supported."""
         fan = self._load_htf005s()
-        fan._pm25 = None  # pylint: disable=protected-access
+        fan._pm25 = None
         with pytest.raises(NotImplementedError):
             fan.pm25 = 10
 
@@ -540,14 +539,14 @@ class TestPyDreoFanBase(TestBase):
         """Test update_state uses FANON_KEY when POWERON_KEY is absent on first call."""
         fan = self._load_htf005s()
         # Reset to None to simulate first initialization with a fanon-reporting device
-        fan._power_on_key = None  # pylint: disable=protected-access
+        fan._power_on_key = None
         state = {
             FANON_KEY: {"state": True},
             WINDLEVEL_KEY: {"state": 5},
         }
         fan.update_state(state)
         assert fan.is_on is True
-        assert fan._power_on_key == FANON_KEY  # pylint: disable=protected-access
+        assert fan._power_on_key == FANON_KEY
 
     def test_update_state_preserves_power_on_key(self):
         """Test update_state does not reset _power_on_key on subsequent calls.
@@ -557,7 +556,7 @@ class TestPyDreoFanBase(TestBase):
         """
         fan = self._load_htf005s()
         # Simulate the override setting poweron as command key
-        fan._power_on_key = POWERON_KEY  # pylint: disable=protected-access
+        fan._power_on_key = POWERON_KEY
         # State only contains fanon (like HPF017S REST state)
         state = {
             FANON_KEY: {"state": True},
@@ -566,29 +565,29 @@ class TestPyDreoFanBase(TestBase):
         fan.update_state(state)
         assert fan.is_on is True
         # _power_on_key must not be overwritten — the override must survive re-loads
-        assert fan._power_on_key == POWERON_KEY  # pylint: disable=protected-access
+        assert fan._power_on_key == POWERON_KEY
 
     def test_update_state_no_power_key_defaults_poweron(self):
         """Test update_state defaults _power_on_key to POWERON_KEY when neither key present."""
         fan = self._load_htf005s()
-        fan._power_on_key = None  # pylint: disable=protected-access
+        fan._power_on_key = None
         state = {
             WINDLEVEL_KEY: {"state": 3},
         }
         fan.update_state(state)
-        assert fan._power_on_key == POWERON_KEY  # pylint: disable=protected-access
+        assert fan._power_on_key == POWERON_KEY
 
     def test_preset_mode_returns_none_when_mode_values_none(self):
         """Test preset_mode returns None when both _wind_mode and _wind_type are None."""
         fan = self._load_htf005s()
-        fan._wind_mode = None  # pylint: disable=protected-access
-        fan._wind_type = None  # pylint: disable=protected-access
+        fan._wind_mode = None
+        fan._wind_type = None
         assert fan.preset_mode is None
 
     def test_preset_modes_property_none(self):
         """Test preset_modes returns None when _preset_modes is None."""
         fan = self._load_htf005s()
-        fan._preset_modes = None  # pylint: disable=protected-access
+        fan._preset_modes = None
         assert fan.preset_modes is None
 
     # --- parse_preset_modes raises NotImplementedError ---
@@ -602,7 +601,7 @@ class TestPyDreoFanBase(TestBase):
     def test_preset_mode_returns_none_for_unknown_value(self):
         """Test preset_mode returns None when name lookup yields no match."""
         fan = self._load_htf005s()
-        fan._wind_type = 999  # pylint: disable=protected-access
+        fan._wind_type = 999
         assert fan.preset_mode is None
 
     # --- oscillating property/setter raise NotImplementedError ---
@@ -777,14 +776,14 @@ class TestPyDreoFanBase(TestBase):
     def test_timer_on_setter_raises_when_unsupported(self):
         """Test timer_on setter raises NotImplementedError when unsupported."""
         fan = self._load_htf005s()
-        fan._timer_on = None  # pylint: disable=protected-access
+        fan._timer_on = None
         with pytest.raises(NotImplementedError, match="doesn't support it"):
             fan.timer_on = 30
 
     def test_timer_off_setter_raises_when_unsupported(self):
         """Test timer_off setter raises NotImplementedError when unsupported."""
         fan = self._load_htf005s()
-        fan._timer_off = None  # pylint: disable=protected-access
+        fan._timer_off = None
         with pytest.raises(NotImplementedError, match="doesn't support it"):
             fan.timer_off = 30
 

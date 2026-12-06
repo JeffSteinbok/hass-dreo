@@ -1,9 +1,4 @@
 """Support Sensors for some Dreo devices"""
-# Suppress warnings about DataClass constructors
-# pylint: disable=E1123
-
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
 
 from __future__ import annotations
 
@@ -14,10 +9,10 @@ import logging
 from .dreobasedevice import DreoBaseDeviceHA
 from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
-from .pydreo.constant import HUMIDITY_KEY, MODE_KEY, PM25_KEY, DreoDeviceType
+from .pydreo.constant import MODE_KEY, PM25_KEY, DreoDeviceType
 
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 
 from .const import (
     DOMAIN,
@@ -40,9 +35,6 @@ from .pydreo.pydreohumidifier import (
     FILTERTIME_KEY,
     FILTERON_KEY,
     SUSPEND_KEY,
-    MODE_NORMAL,
-    MODE_AUTO,
-    MODE_SLEEP,
     WATER_LEVEL_OK,
     WATER_LEVEL_EMPTY,
     WATER_LEVEL_STATUS_KEY,

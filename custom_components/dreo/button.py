@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 import logging
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .dreobasedevice import DreoBaseDeviceHA
 from .pydreo import PyDreo, PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType

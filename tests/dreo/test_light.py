@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import math
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -21,7 +20,6 @@ from custom_components.dreo.haimports import (
 
 from .integrationtests.integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from .testdevicebase import TestDeviceBase
-from .custommocks import PyDreoDeviceMock
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
 PATCH_UPDATE_HA_STATE = f"{PATCH_BASE_PATH}.schedule_update_ha_state"

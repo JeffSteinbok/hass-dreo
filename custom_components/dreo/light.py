@@ -1,22 +1,18 @@
 """Support additional Lights for some Dreo devices"""
-# Suppress warnings about DataClass constructors
-# pylint: disable=E1123
 
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
 from __future__ import annotations
 from typing import Any
 import logging
 import math
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .pydreo import PyDreo
 from .pydreo.pydreoaircirculator import PyDreoAirCirculator
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.pydreoceilingfan import PyDreoCeilingFan
 from .pydreo.pydreoairpurifier import PyDreoAirPurifier
 from .pydreo.pydreoheater import PyDreoHeater
-from .pydreo.constant import DreoDeviceType  # pylint: disable=C0415
+from .pydreo.constant import DreoDeviceType
 from .dreobasedevice import DreoBaseDeviceHA
 
 from .const import DOMAIN, PYDREO_MANAGER
@@ -110,7 +106,7 @@ async def async_setup_entry(
     async_add_entities(get_entries(pydreo_manager.devices))
 
 
-class DreoLightHA(DreoBaseDeviceHA, LightEntity):  # pylint: disable=abstract-method
+class DreoLightHA(DreoBaseDeviceHA, LightEntity):
     """Representation of a Dreo Light entity.
 
     This class wraps a PyDreo device to expose its lighting capabilities as a
@@ -377,7 +373,7 @@ class Dreo530SRGBICLightHA(DreoLightHA):
         await super().async_added_to_hass()
         try:
             catalog_applied = await self.hass.async_add_executor_job(self.pydreo_device.fetch_rgbic_catalog)
-        except Exception:  # pylint: disable=broad-except
+        except Exception:
             _LOGGER.exception("Unable to load RGBIC effect catalog for %s", self.pydreo_device.name)
             return
         if catalog_applied:
@@ -696,7 +692,7 @@ class DreoRGBICLightHA(DreoLightHA):
         super().turn_off(**kwargs)
 
 
-class DreoHumidifierLightHA(DreoBaseDeviceHA, LightEntity):  # pylint: disable=abstract-method
+class DreoHumidifierLightHA(DreoBaseDeviceHA, LightEntity):
     """Ambient light ring for Dreo humidifiers and evaporative coolers.
 
     Supports two firmware generations transparently:

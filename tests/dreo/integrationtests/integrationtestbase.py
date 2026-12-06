@@ -1,6 +1,5 @@
 """Base class for all tests. Contains a mock for call_dreo_api() function and instantiated Dreo object."""
 
-# pylint: disable=W0201
 import logging
 import os
 from typing import Optional
@@ -9,7 +8,7 @@ from homeassistant.helpers.entity import Entity
 import pytest
 from custom_components.dreo.pydreo.commandoutbox import OutboxTiming
 from custom_components.dreo.pydreo.pydreobasedevice import PyDreoBaseDevice
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from . import defaults
 from . import call_json
 
@@ -60,7 +59,7 @@ class IntegrationTestBase:
         self.mock_api.side_effect = self.call_dreo_api
         self.mock_api.create_autospect()
         self.mock_api.return_value.ok = True
-        self.pydreo_manager = PyDreo("EMAIL", "PASSWORD", redact=True)  # pylint: disable=E0601
+        self.pydreo_manager = PyDreo("EMAIL", "PASSWORD", redact=True)
         self.pydreo_manager.enabled = True
         self.pydreo_manager.token = Defaults.token
         self.pydreo_manager.account_id = Defaults.account_id

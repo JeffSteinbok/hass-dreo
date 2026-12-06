@@ -106,7 +106,7 @@ class PyDreoBaseDevice:
 
             if (reported is not None) and (key in reported):
                 value = reported[key]
-                _LOGGER.info("report_value: %s reported: %s", key, value)
+                _LOGGER.debug("report_value: %s reported: %s", key, value)
                 return value
 
         return None
@@ -320,7 +320,7 @@ class PyDreoBaseDevice:
             return
         try:
             self._rgbic_effect_cancel()
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:
             _LOGGER.debug("RGBIC effect cancel failed for %s: %s", self.name, ex)
         self._rgbic_effect_cancel = None
 
@@ -354,7 +354,7 @@ class PyDreoBaseDevice:
                 self._rgbic_effect_cancel = None
             try:
                 success = apply()
-            except Exception:  # pylint: disable=broad-except
+            except Exception:
                 _LOGGER.exception("set_rgbic_effect: Failed to apply %s on %s", effect_name, self.name)
                 return
             if not success:
@@ -404,7 +404,7 @@ class PyDreoBaseDevice:
         for cb in cbs:
             try:
                 cb()
-            except Exception as ex:  # pylint: disable=broad-except
+            except Exception as ex:
                 _LOGGER.error("_do_callbacks: Callback %s raised: %s", cb, ex)
 
     @property

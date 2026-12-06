@@ -113,7 +113,7 @@ class TestDreoFanHA(TestDeviceBase):
 
     def test_fan_with_oscillation(self):
         """Test fan with oscillation feature."""
-        with patch(PATCH_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_UPDATE_HA_STATE):
             mocked_pydreo_fan: PyDreoDeviceMock = self.create_mock_device(
                 name="Test Tower Fan", serial_number="987654", features={"is_on": True, "oscillating": False, "fan_speed": 6, "speed_range": (1, 12)}
             )
@@ -205,7 +205,7 @@ class TestDreoFanHA(TestDeviceBase):
 
     def test_turn_on_with_percentage(self):
         """Test turn_on applies percentage when provided."""
-        with patch(PATCH_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_UPDATE_HA_STATE):
             mocked_pydreo_fan = self.create_mock_device(
                 name="Test Fan",
                 type="Tower Fan",
@@ -278,7 +278,7 @@ class TestDreoFanHA(TestDeviceBase):
 
     def test_fan_speed_boundaries(self):
         """Test fan speed boundary conditions."""
-        with patch(PATCH_UPDATE_HA_STATE) as mock_update_ha_state:
+        with patch(PATCH_UPDATE_HA_STATE):
             mocked_pydreo_fan: PyDreoDeviceMock = self.create_mock_device(
                 name="Test Fan", serial_number="BOUNDARY123", features={"is_on": True, "fan_speed": 1, "speed_range": (1, 10)}
             )

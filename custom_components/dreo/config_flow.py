@@ -7,7 +7,7 @@ from functools import partial
 import voluptuous as vol
 from homeassistant.helpers import selector
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .const import DOMAIN, CONF_AUTO_RECONNECT
 from .pydreo import LoginRejected, PyDreo
 

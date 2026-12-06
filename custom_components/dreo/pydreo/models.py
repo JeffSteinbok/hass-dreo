@@ -24,7 +24,6 @@ from .constant import (
     VERTICAL_ANGLE_RANGE,
     DreoACMode,
     DreoACFanMode,
-    POWERON_KEY,
     RGB_MODE_RANGE,
     RGBON_KEY,
     FIXEDCONF_SETTLE_SECONDS_KEY,
@@ -257,7 +256,7 @@ def _haf004s_mcu_override(device) -> None:
     mcu_obj = mixed.get("mcu_hardware_model", {})
     mcu_model = mcu_obj.get("state", "") if isinstance(mcu_obj, dict) else ""
     if mcu_model == _MCU_HAF004S_OLD_REV:
-        device._vertical_angle_range = (0, 90)  # pylint: disable=protected-access
+        device._vertical_angle_range = (0, 90)
 
 
 def _htf007s_mcu_override(device) -> None:
@@ -273,7 +272,7 @@ def _htf007s_mcu_override(device) -> None:
     mcu_obj = mixed.get("mcu_hardware_model", {})
     mcu_model = mcu_obj.get("state", "") if isinstance(mcu_obj, dict) else ""
     if mcu_model in _MCU_HTF007S_OLD_REV:
-        device._speed_range = (1, 4)  # pylint: disable=protected-access
+        device._speed_range = (1, 4)
 
 
 def _hap003s_mcu_override(device) -> None:
@@ -291,9 +290,9 @@ def _hap003s_mcu_override(device) -> None:
     mcu_obj = mixed.get("mcu_hardware_model", {})
     mcu_model = mcu_obj.get("state", "") if isinstance(mcu_obj, dict) else ""
     if mcu_model in _MCU_HAP003S_AUTO_SILENT_REV:
-        device._auto_mode_uses_auto_silent = True  # pylint: disable=protected-access
+        device._auto_mode_uses_auto_silent = True
     elif mcu_model == _MCU_HAP003S_AUTO_REGULAR_REV:
-        device._auto_mode_command_value = "auto-regular"  # pylint: disable=protected-access
+        device._auto_mode_command_value = "auto-regular"
 
 
 def _hap009s_override(device) -> None:
@@ -303,7 +302,7 @@ def _hap009s_override(device) -> None:
     error 500003) and requires "auto-regular" instead (issue #860).  The device reports
     "auto-regular" back as its state, which PyDreoFanBase.preset_mode normalizes to "auto".
     """
-    device._auto_mode_command_value = "auto-regular"  # pylint: disable=protected-access
+    device._auto_mode_command_value = "auto-regular"
 
 
 def _hpf015s_mcu_override(device) -> None:
@@ -321,7 +320,7 @@ def _hpf015s_mcu_override(device) -> None:
     mcu_obj = mixed.get("mcu_hardware_model", {})
     mcu_model = mcu_obj.get("state", "") if isinstance(mcu_obj, dict) else ""
     if mcu_model in _MCU_HPF015S_NEG_TILT_REVS:
-        device._vertical_angle_range = (-10, 90)  # pylint: disable=protected-access
+        device._vertical_angle_range = (-10, 90)
 
 
 SUPPORTED_DEVICES = {

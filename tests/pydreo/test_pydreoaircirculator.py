@@ -1,10 +1,9 @@
 """Tests for Dreo Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 from custom_components.dreo.pydreo import PyDreoAirCirculator
@@ -64,7 +63,7 @@ class TestPyDreoAirCirculator(TestBase):
     def _exercise_all_settable_properties(self, fan: PyDreoAirCirculator):
         """Exercise all writable air-circulator properties supported by a model."""
         # Disable fixedconf settle delay so unit tests do not sleep between angle sets.
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         _ = fan.speed_range
         _ = fan.preset_modes
         _ = fan.is_on
@@ -217,7 +216,7 @@ class TestPyDreoAirCirculator(TestBase):
                 fan.atm_color_rgb = new_color
                 mock_send_command.assert_called_once()
 
-    def test_HAF004S(self):  # pylint: disable=invalid-name
+    def test_HAF004S(self):
         """Load circulator fan and test sending commands."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -320,7 +319,7 @@ class TestPyDreoAirCirculator(TestBase):
             mock_send_command.assert_called_once_with(fan, {OSCMODE_KEY: 0})
         fan.handle_server_update({REPORTED_KEY: {OSCMODE_KEY: 0}})
 
-    def test_HAF004S_oscillation_angle_validation(self):  # pylint: disable=invalid-name
+    def test_HAF004S_oscillation_angle_validation(self):
         """Test that oscillation angle setters reject angles that are too close together."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -357,7 +356,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontal_osc_angle_right = -15  # left is -45, -15-(-45)=30 == MIN
             mock_send_command.assert_called_once()
 
-    def test_HAF001S(self):  # pylint: disable=invalid-name
+    def test_HAF001S(self):
         """Test HAF001S fan."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -488,7 +487,7 @@ class TestPyDreoAirCirculator(TestBase):
             mock_send_command.assert_called_once_with(fan, {CHILDLOCKON_KEY: False})
         fan.handle_server_update({REPORTED_KEY: {CHILDLOCKON_KEY: False}})
 
-    def test_HAF008S(self):  # pylint: disable=invalid-name
+    def test_HAF008S(self):
         """Test HAF008S air circulator (565S series, empty controlsConf)."""
         self.get_devices_file_name = "get_devices_HAF008S.json"
         self.pydreo_manager.load_devices()
@@ -572,7 +571,7 @@ class TestPyDreoAirCirculator(TestBase):
             mock_send_command.assert_called_once_with(fan, {OSCMODE_KEY: 0})
         fan.handle_server_update({REPORTED_KEY: {OSCMODE_KEY: 0}})
 
-    def test_HPF002S(self):  # pylint: disable=invalid-name
+    def test_HPF002S(self):
         """Test HPF002S fan."""
         self.get_devices_file_name = "get_devices_HPF002S.json"
         self.pydreo_manager.load_devices()
@@ -659,7 +658,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.angle_preset = "0,0"
             mock_send_command.assert_called_once_with(fan, {FIXEDCONF_KEY: "0,0"})
 
-    def test_HPF008S(self):  # pylint: disable=invalid-name
+    def test_HPF008S(self):
         """Test HPF008S fan."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         self.pydreo_manager.load_devices()
@@ -798,7 +797,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan.handle_server_update({REPORTED_KEY: {ATMCOLOR_KEY: 16711680}})
         assert fan.atm_color_rgb == (255, 0, 0)
 
-    def test_HPF015S(self):  # pylint: disable=invalid-name
+    def test_HPF015S(self):
         """Test HPF015S fan with empty controlsConf."""
         self.get_devices_file_name = "get_devices_HPF015S.json"
         self.pydreo_manager.load_devices()
@@ -848,7 +847,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 13
 
-    def test_HPF017S(self):  # pylint: disable=invalid-name
+    def test_HPF017S(self):
         """Test HPF017S uses fanon for both commands and state (no poweron key)."""
         self.get_devices_file_name = "get_devices_HPF017S.json"
         self.pydreo_manager.load_devices()
@@ -860,7 +859,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.model == "DR-HPF017S"
         assert fan.is_on is True
         assert fan.speed_range == (1, 12)
-        assert fan._power_on_key == FANON_KEY  # pylint: disable=protected-access
+        assert fan._power_on_key == FANON_KEY
 
         # Command must use fanon key (device does not respond to poweron)
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
@@ -877,9 +876,9 @@ class TestPyDreoAirCirculator(TestBase):
         # Calling update_state again (as happens in set_device_setting) must
         # preserve fanon as the power key
         self.pydreo_manager.load_device_state(fan)
-        assert fan._power_on_key == FANON_KEY  # pylint: disable=protected-access
+        assert fan._power_on_key == FANON_KEY
 
-    def test_HPF004S(self):  # pylint: disable=invalid-name
+    def test_HPF004S(self):
         """Test HPF004S TurboPoly 704S air circulator fan."""
         self.get_devices_file_name = "get_devices_HPF004S.json"
         self.pydreo_manager.load_devices()
@@ -971,7 +970,7 @@ class TestPyDreoAirCirculator(TestBase):
 
         assert fan.temperature is not None
 
-    def test_HPF025S(self):  # pylint: disable=invalid-name
+    def test_HPF025S(self):
         """Test HPF025S tall air circulator fan."""
         self.get_devices_file_name = "get_devices_HPF025S.json"
         self.pydreo_manager.load_devices()
@@ -1062,7 +1061,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.temperature is not None
         assert isinstance(fan.temperature, (int, float))
 
-    def test_HPF007S_speed_range(self):  # pylint: disable=invalid-name
+    def test_HPF007S_speed_range(self):
         """Verify HPF007S tops out at speed 9: the manual lists 1-9 and the cloud rejects windlevel 10."""
         self.get_devices_file_name = "get_devices_HPF007S.json"
         self.pydreo_manager.load_devices()
@@ -1074,7 +1073,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 10
 
-    def test_HPF007S_presence_sensor(self):  # pylint: disable=invalid-name
+    def test_HPF007S_presence_sensor(self):
         """Verify HPF007S exposes locatemeon and sends commands for presence tracking."""
         self.get_devices_file_name = "get_devices_HPF007S.json"
         self.pydreo_manager.load_devices()
@@ -1096,7 +1095,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert len(self.pydreo_manager.devices) == 1
         return self.pydreo_manager.devices[0]
 
-    def test_HPF007S_lightmode(self):  # pylint: disable=invalid-name
+    def test_HPF007S_lightmode(self):
         """lightmode is the display setting: 0 = off, 1 = on, 2 = auto. Unchanged values send nothing."""
         fan = self._load_hpf007s()
         assert fan.lightmode == 2
@@ -1116,7 +1115,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.lightmode = 0.0
             mock_send_command.assert_called_once_with(fan, {LIGHTMODE_KEY: 0})
 
-    def test_HPF007S_sensor_light_theme(self):  # pylint: disable=invalid-name
+    def test_HPF007S_sensor_light_theme(self):
         """The sensor light theme is a (batmcolor, fatmcolor) pair sent as one command."""
         fan = self._load_hpf007s()
 
@@ -1150,7 +1149,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan.handle_server_update({REPORTED_KEY: {BATMCOLOR_KEY: 1, FATMCOLOR_KEY: 2}})
         assert fan.sensor_light_theme is None
 
-    def test_HPF007S_temperature_offset(self):  # pylint: disable=invalid-name
+    def test_HPF007S_temperature_offset(self):
         """The reported temperature already includes tempoffset, so it is not offset a second time."""
         fan = self._load_hpf007s()
         assert fan.temperature_offset_range == (-10, 10)
@@ -1180,15 +1179,15 @@ class TestPyDreoAirCirculator(TestBase):
             fan.temperature_offset = 10
             mock_send_command.assert_called_once_with(fan, {TEMPOFFSET_KEY: 10})
 
-    def test_HPF007S_fixed_conf_while_calibrating(self):  # pylint: disable=invalid-name
+    def test_HPF007S_fixed_conf_while_calibrating(self):
         """While calibrating, the device reports fixedconf with blank axes (",", ",0", "0,")."""
         fan = self._load_hpf007s()
         assert fan.horizontal_angle == 0
         assert fan.vertical_angle == 0
 
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: ","}})
-        assert fan._fixed_conf_axis(0) is None  # pylint: disable=protected-access
-        assert fan._fixed_conf_axis(1) is None  # pylint: disable=protected-access
+        assert fan._fixed_conf_axis(0) is None
+        assert fan._fixed_conf_axis(1) is None
         assert fan.horizontal_angle is None
         assert fan.vertical_angle is None
 
@@ -1204,7 +1203,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.horizontal_angle == 0
         assert fan.vertical_angle == 0
 
-    def test_display_mode_and_sensor_light_are_opt_in(self):  # pylint: disable=invalid-name
+    def test_display_mode_and_sensor_light_are_opt_in(self):
         """Other circulators report lightmode too, but it is only a verified display setting on opted-in models."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         self.pydreo_manager.load_devices()
@@ -1215,7 +1214,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.temperature_offset_range is None
 
     @pytest.mark.parametrize("devices_file", ["get_devices_HPF005S.json", "get_devices_HPF007S.json", "get_devices_HPF020S.json"])
-    def test_additional_hpf_models(self, devices_file: str):  # pylint: disable=invalid-name
+    def test_additional_hpf_models(self, devices_file: str):
         """Load additional HPF models and test core command paths."""
         self.get_devices_file_name = devices_file
         self.pydreo_manager.load_devices()
@@ -1240,7 +1239,7 @@ class TestPyDreoAirCirculator(TestBase):
                         mock_send_command.assert_called_once()
                     break
 
-    def test_HPF020S_preset_modes(self):  # pylint: disable=invalid-name
+    def test_HPF020S_preset_modes(self):
         """Verify HPF020S preset mode values (normal=1, natural=2, sleep=3, auto=4, turbo=5, custom=6).
 
         HPF020S returns an empty controlsConf, so the mapping is hardcoded in models.py.
@@ -1260,7 +1259,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: value}})
             assert fan.preset_mode == mode
 
-    def test_HPF007S_follow_me(self):  # pylint: disable=invalid-name
+    def test_HPF007S_follow_me(self):
         """Verify HPF007S exposes presence-based follow mode (hwfpon) and telemetry."""
         self.get_devices_file_name = "get_devices_HPF007S.json"
         self.pydreo_manager.load_devices()
@@ -1278,7 +1277,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.follow_me_angle == 30
         assert fan.people_detected == 2
 
-    def test_HPF015S_display_light(self):  # pylint: disable=invalid-name
+    def test_HPF015S_display_light(self):
         """Verify HPF015S exposes the panel display light (lighton)."""
         self.get_devices_file_name = "get_devices_HPF015S.json"
         self.pydreo_manager.load_devices()
@@ -1292,7 +1291,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan.handle_server_update({REPORTED_KEY: {LIGHTON_KEY: True}})
         assert fan.display_light is True
 
-    def test_HAF003S(self):  # pylint: disable=invalid-name
+    def test_HAF003S(self):
         """Load HAF003S (two fixtures) and test core command paths."""
         self.get_devices_file_name = "get_devices_HAF003S.json"
         self.pydreo_manager.load_devices()
@@ -1317,7 +1316,7 @@ class TestPyDreoAirCirculator(TestBase):
                             mock_send_command.assert_called_once()
                         break
 
-    def test_HAF004S_2REVS(self):  # pylint: disable=invalid-name
+    def test_HAF004S_2REVS(self):
         """Load HAF004S_2REVS fixtures and test core command paths for both revisions."""
         self.get_devices_file_name = "get_devices_HAF004S_2REVS.json"
         self.pydreo_manager.load_devices()
@@ -1344,7 +1343,7 @@ class TestPyDreoAirCirculator(TestBase):
 
     # ---- Coverage tests below ----
 
-    def test_static_rgb_helpers(self):  # pylint: disable=invalid-name
+    def test_static_rgb_helpers(self):
         """Test static RGB helper methods."""
         assert PyDreoAirCirculator._clamp_rgb_tuple((300, -10, 128.7)) == (255, 0, 129)
         assert PyDreoAirCirculator._pack_rgb_to_int((255, 0, 0)) == 16711680
@@ -1354,34 +1353,34 @@ class TestPyDreoAirCirculator(TestBase):
         assert PyDreoAirCirculator._unpack_int_to_rgb(65280) == (0, 255, 0)
         assert PyDreoAirCirculator._unpack_int_to_rgb(255) == (0, 0, 255)
 
-    def test_parse_swing_angle_range_missing_controls_conf(self):  # pylint: disable=invalid-name
+    def test_parse_swing_angle_range_missing_controls_conf(self):
         """Test parse_swing_angle_range with no controlsConf."""
         result = PyDreoAirCirculator.parse_swing_angle_range({}, "hor")
         assert result is None
 
-    def test_parse_swing_angle_range_no_swing_angle(self):  # pylint: disable=invalid-name
+    def test_parse_swing_angle_range_no_swing_angle(self):
         """Test parse_swing_angle_range with no swingAngle."""
         result = PyDreoAirCirculator.parse_swing_angle_range({"controlsConf": {}}, "hor")
         assert result is None
 
-    def test_parse_swing_angle_range_no_fixed_angle(self):  # pylint: disable=invalid-name
+    def test_parse_swing_angle_range_no_fixed_angle(self):
         """Test parse_swing_angle_range with no fixedAngle."""
         result = PyDreoAirCirculator.parse_swing_angle_range({"controlsConf": {"swingAngle": {}}}, "hor")
         assert result is None
 
-    def test_parse_swing_angle_range_missing_angle_values(self):  # pylint: disable=invalid-name
+    def test_parse_swing_angle_range_missing_angle_values(self):
         """Test parse_swing_angle_range with missing angle or zeroAngle."""
         result = PyDreoAirCirculator.parse_swing_angle_range({"controlsConf": {"swingAngle": {"fixedAngle": {"horAngle": 90}}}}, "hor")
         assert result is None
 
-    def test_parse_swing_angle_range_valid(self):  # pylint: disable=invalid-name
+    def test_parse_swing_angle_range_valid(self):
         """Test parse_swing_angle_range with valid data."""
         result = PyDreoAirCirculator.parse_swing_angle_range(
             {"controlsConf": {"swingAngle": {"fixedAngle": {"horAngle": 150, "horZeroAngle": 75}}}}, "hor"
         )
         assert result == (-75, 75)
 
-    def test_parse_preset_modes_empty(self):  # pylint: disable=invalid-name
+    def test_parse_preset_modes_empty(self):
         """Test parse_preset_modes returns None when no modes found."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1389,7 +1388,7 @@ class TestPyDreoAirCirculator(TestBase):
         result = fan.parse_preset_modes({})
         assert result is None
 
-    def test_oscillating_oscmode_skip(self):  # pylint: disable=invalid-name
+    def test_oscillating_oscmode_skip(self):
         """Test oscillating setter skips when oscmode already matches."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1401,7 +1400,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.oscillating = True
             mock_send_command.assert_not_called()
 
-    def test_oscillating_no_support_raises(self):  # pylint: disable=invalid-name
+    def test_oscillating_no_support_raises(self):
         """Test oscillating setter raises when no oscillation support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1411,7 +1410,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.oscillating = True
 
-    def test_horizontally_oscillating_oscmode_bitwise(self):  # pylint: disable=invalid-name
+    def test_horizontally_oscillating_oscmode_bitwise(self):
         """Test horizontally_oscillating with oscmode bitwise operations."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1428,7 +1427,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontally_oscillating = True
             mock_send_command.assert_not_called()
 
-    def test_horizontally_oscillating_no_support_raises(self):  # pylint: disable=invalid-name
+    def test_horizontally_oscillating_no_support_raises(self):
         """Test horizontally_oscillating raises when no support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1438,7 +1437,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.horizontally_oscillating = True
 
-    def test_vertically_oscillating_hoscon_device(self):  # pylint: disable=invalid-name
+    def test_vertically_oscillating_hoscon_device(self):
         """Test vertically_oscillating on hoscon/voscon device."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -1453,7 +1452,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertically_oscillating = True
             mock_send_command.assert_called_once()
 
-    def test_vertically_oscillating_oscmode_bitwise(self):  # pylint: disable=invalid-name
+    def test_vertically_oscillating_oscmode_bitwise(self):
         """Test vertically_oscillating with oscmode bitwise operations."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1468,7 +1467,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertically_oscillating = True
             mock_send_command.assert_not_called()
 
-    def test_vertically_oscillating_no_support_raises(self):  # pylint: disable=invalid-name
+    def test_vertically_oscillating_no_support_raises(self):
         """Test vertically_oscillating raises when no support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1478,7 +1477,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.vertically_oscillating = True
 
-    def test_set_horizontal_oscillation_angle(self):  # pylint: disable=invalid-name
+    def test_set_horizontal_oscillation_angle(self):
         """Test set_horizontal_oscillation_angle."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -1487,7 +1486,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.set_horizontal_oscillation_angle(45)
             mock_send_command.assert_called_once()
 
-    def test_set_horizontal_oscillation_angle_no_support(self):  # pylint: disable=invalid-name
+    def test_set_horizontal_oscillation_angle_no_support(self):
         """Test set_horizontal_oscillation_angle raises when not supported."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1495,7 +1494,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.set_horizontal_oscillation_angle(45)
 
-    def test_set_vertical_oscillation_angle(self):  # pylint: disable=invalid-name
+    def test_set_vertical_oscillation_angle(self):
         """Test set_vertical_oscillation_angle."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -1505,7 +1504,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.set_vertical_oscillation_angle(30)
             mock_send_command.assert_called_once()
 
-    def test_set_vertical_oscillation_angle_no_support(self):  # pylint: disable=invalid-name
+    def test_set_vertical_oscillation_angle_no_support(self):
         """Test set_vertical_oscillation_angle raises when not supported."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1513,7 +1512,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.set_vertical_oscillation_angle(30)
 
-    def test_cruise_conf_angles(self):  # pylint: disable=invalid-name
+    def test_cruise_conf_angles(self):
         """Test cruise conf angle getters and setters."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1539,7 +1538,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontal_osc_angle_left = -50
             mock_send_command.assert_called_once()
 
-    def test_cruise_conf_angle_skip_same_value(self):  # pylint: disable=invalid-name
+    def test_cruise_conf_angle_skip_same_value(self):
         """Test cruise conf setters skip when value unchanged."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1558,7 +1557,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontal_osc_angle_left = -60
             mock_send_command.assert_not_called()
 
-    def test_cruise_conf_angle_validation(self):  # pylint: disable=invalid-name
+    def test_cruise_conf_angle_validation(self):
         """Test cruise conf setters validate min angle difference."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1573,13 +1572,13 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(ValueError):
             fan.horizontal_osc_angle_left = 55  # too close to right (60)
 
-    def test_fixed_conf_angles(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_angles(self):
         """Test fixed conf angle getters and setters."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
         # Disable this model's settle delay for basic immediate-command coverage.
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "10,20"}})
         assert fan.vertical_angle == 10
         assert fan.horizontal_angle == 20
@@ -1599,7 +1598,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontal_angle = 40
             mock_send_command.assert_not_called()
 
-    def test_HPF025S_fixed_conf_supports_negative_vertical_angles(self):  # pylint: disable=invalid-name
+    def test_HPF025S_fixed_conf_supports_negative_vertical_angles(self):
         """Test HPF025S fixedconf supports negative vertical angles."""
         self.get_devices_file_name = "get_devices_HPF025S.json"
         self.pydreo_manager.load_devices()
@@ -1611,7 +1610,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertical_angle = -25
             mock_send_command.assert_called_once_with(fan, {FIXEDCONF_KEY: "-25,20"})
 
-    def test_fixed_conf_ignores_optimistic_control_reply(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_ignores_optimistic_control_reply(self):
         """Ignore the early reply but apply the later device control report."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1622,27 +1621,27 @@ class TestPyDreoAirCirculator(TestBase):
 
         with patch(PATCH_SEND_COMMAND):
             fan.vertical_angle = 35
-        assert fan._last_commanded_fixed_conf == "35,-55"  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf == "35,-55"
 
         # The early cloud reply echoes the requested value; device has not moved yet.
         fan.handle_server_update({"method": "control-reply", REPORTED_KEY: {FIXEDCONF_KEY: "35,-55"}})
         assert fan.vertical_angle == -10
         assert fan.horizontal_angle == -55
-        assert fan._last_commanded_fixed_conf == "35,-55"  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf == "35,-55"
 
         # The later device control report is authoritative and confirms the move.
         fan.handle_server_update({"method": "control-report", REPORTED_KEY: {FIXEDCONF_KEY: "35,-55"}})
         assert fan.vertical_angle == 35
         assert fan.horizontal_angle == -55
-        assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf is None
 
         # A regular report remains authoritative.
         fan.handle_server_update({"method": "report", REPORTED_KEY: {FIXEDCONF_KEY: "35,-55"}})
         assert fan.vertical_angle == 35
         assert fan.horizontal_angle == -55
-        assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf is None
 
-    def test_fixed_conf_logs_when_device_rejects_command(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_logs_when_device_rejects_command(self):
         """Snap-back to pre-command position is treated as a rejected move."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1652,16 +1651,16 @@ class TestPyDreoAirCirculator(TestBase):
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.vertical_angle = 35
             mock_send_command.assert_called_once_with(fan, {FIXEDCONF_KEY: "35,-55"})
-        assert fan._last_commanded_fixed_conf == "35,-55"  # pylint: disable=protected-access
-        assert fan._fixed_conf_at_command == "-10,-55"  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf == "35,-55"
+        assert fan._fixed_conf_at_command == "-10,-55"
 
         # Device rejects move and reports previous position (snap-back).
         fan.handle_server_update({"method": "report", REPORTED_KEY: {FIXEDCONF_KEY: "-10,-55"}})
         assert fan.vertical_angle == -10
         assert fan.horizontal_angle == -55
-        assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf is None
 
-    def test_fixed_conf_intermediate_report_is_not_reject(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_intermediate_report_is_not_reject(self):
         """Mid-move encoder reports must not clear pending command or warn as reject."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -1674,19 +1673,19 @@ class TestPyDreoAirCirculator(TestBase):
         # Intermediate position while traveling toward 35.
         fan.handle_server_update({"method": "report", REPORTED_KEY: {FIXEDCONF_KEY: "10,-55"}})
         assert fan.vertical_angle == 10
-        assert fan._last_commanded_fixed_conf == "35,-55"  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf == "35,-55"
 
         # Final confirmation.
         fan.handle_server_update({"method": "report", REPORTED_KEY: {FIXEDCONF_KEY: "35,-55"}})
         assert fan.vertical_angle == 35
-        assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf is None
 
-    def test_fixed_conf_send_failure_clears_in_flight_state(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_send_failure_clears_in_flight_state(self):
         """If _send_command raises, commanded tracking must not stay stuck."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
         ui_ticks: list[str | None] = []
         fan.add_attr_callback(lambda: ui_ticks.append(fan.fixed_conf_commanded))
@@ -1697,25 +1696,25 @@ class TestPyDreoAirCirculator(TestBase):
 
         assert fan.fixed_conf_commanded is None
         assert fan.fixed_conf_pending_target is None
-        assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
-        assert fan._fixed_conf_at_command is None  # pylint: disable=protected-access
+        assert fan._last_commanded_fixed_conf is None
+        assert fan._fixed_conf_at_command is None
         # UI notified with cleared commanded state.
         assert None in ui_ticks
         debug = fan.fixed_conf_debug_state
         assert debug["commanded"] is None
         assert debug["settle_pending"] is False
 
-    def test_fixed_conf_command_does_not_hold_state_lock(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_command_does_not_hold_state_lock(self):
         """A synchronous control report must not deadlock fixedconf state updates."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
         def send_command(device, command):
-            assert device._fixed_conf_lock.acquire(blocking=False)  # pylint: disable=protected-access
-            device._fixed_conf_lock.release()  # pylint: disable=protected-access
+            assert device._fixed_conf_lock.acquire(blocking=False)
+            device._fixed_conf_lock.release()
             device.handle_server_update({"method": "control-report", REPORTED_KEY: command})
 
         with patch(PATCH_SEND_COMMAND, side_effect=send_command) as mock_send_command:
@@ -1725,12 +1724,12 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.vertical_angle == 30
         assert fan.fixed_conf_commanded is None
 
-    def test_fixed_conf_confirm_and_reject_notify_ui(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_confirm_and_reject_notify_ui(self):
         """Confirm/reject clear commanded tracking and push HA callbacks."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
         ui_ticks: list[str | None] = []
         fan.add_attr_callback(lambda: ui_ticks.append(fan.fixed_conf_commanded))
@@ -1756,13 +1755,13 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.fixed_conf_commanded is None
         assert None in ui_ticks
 
-    def test_HPF017S_uses_fixed_conf_settle_delay(self):  # pylint: disable=invalid-name
+    def test_HPF017S_uses_fixed_conf_settle_delay(self):
         """DR-HPF017S enables settle delay; other models default to zero."""
         self.get_devices_file_name = "get_devices_HPF017S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
         assert fan.model == "DR-HPF017S"
-        assert fan._fixed_conf_settle_seconds == 8.0  # pylint: disable=protected-access
+        assert fan._fixed_conf_settle_seconds == 8.0
         scheduled = self._install_manual_scheduler()
 
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
@@ -1777,20 +1776,20 @@ class TestPyDreoAirCirculator(TestBase):
             assert len(scheduled) == 1
             assert 7.0 <= scheduled[0]["delay"] <= 8.0
             assert mock_send_command.call_count == 1
-            assert fan._pending_fixed_conf == "30,-20"  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf == "30,-20"
 
             self._fire_last_scheduled(scheduled)
             assert mock_send_command.call_count == 2
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: "30,-20"})
-            assert fan._pending_fixed_conf is None  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf is None
 
-    def test_HAF004S_uses_fixed_conf_settle_delay(self):  # pylint: disable=invalid-name
+    def test_HAF004S_uses_fixed_conf_settle_delay(self):
         """DR-HAF004S serializes axis updates until its pan/tilt movement settles."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
         assert fan.model == "DR-HAF004S"
-        assert fan._fixed_conf_settle_seconds == 8.0  # pylint: disable=protected-access
+        assert fan._fixed_conf_settle_seconds == 8.0
         scheduled = self._install_manual_scheduler()
 
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
@@ -1806,12 +1805,12 @@ class TestPyDreoAirCirculator(TestBase):
             self._fire_last_scheduled(scheduled)
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: "30,-20"})
 
-    def test_fixed_conf_settle_delay_between_commands(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_settle_delay_between_commands(self):
         """Settle delay can be overridden for focused command-timing coverage."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 2.0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 2.0
         scheduled = self._install_manual_scheduler()
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
@@ -1830,12 +1829,12 @@ class TestPyDreoAirCirculator(TestBase):
             self._fire_last_scheduled(scheduled)
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: "30,-20"})
 
-    def test_fixed_conf_coalesces_pending_during_settle(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_coalesces_pending_during_settle(self):
         """Rapid updates during settle keep only the latest target and do not sleep."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 5.0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 5.0
         scheduled = self._install_manual_scheduler()
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
@@ -1849,7 +1848,7 @@ class TestPyDreoAirCirculator(TestBase):
             assert len(scheduled) == 2  # rescheduled for each pending update
             assert scheduled[0]["cancelled"] is True
             assert scheduled[1]["cancelled"] is False
-            assert fan._pending_fixed_conf == "30,-20"  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf == "30,-20"
             # Still only the first command was sent; setters returned without blocking.
             assert mock_send_command.call_count == 1
 
@@ -1857,12 +1856,12 @@ class TestPyDreoAirCirculator(TestBase):
             assert mock_send_command.call_count == 2
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: "30,-20"})
 
-    def test_fixed_conf_axis_compose_uses_pending_not_stale_report(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_axis_compose_uses_pending_not_stale_report(self):
         """Horizontal update while vertical is pending must keep the commanded vertical."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 5.0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 5.0
         scheduled = self._install_manual_scheduler()
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
@@ -1874,18 +1873,18 @@ class TestPyDreoAirCirculator(TestBase):
 
             fan.horizontal_angle = -20
             # Without pending/commanded base, this would incorrectly queue "0,-20".
-            assert fan._pending_fixed_conf == "30,-20"  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf == "30,-20"
             self._fire_last_scheduled(scheduled)
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: "30,-20"})
 
-    def test_fixed_conf_concurrent_setters_serialize(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_concurrent_setters_serialize(self):
         """Concurrent axis setters serialize via the lock and coalesce safely."""
         import threading as threading_mod
 
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 0
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
         errors: list[BaseException] = []
@@ -1893,13 +1892,13 @@ class TestPyDreoAirCirculator(TestBase):
             def set_vertical():
                 try:
                     fan.vertical_angle = 30
-                except BaseException as exc:  # pylint: disable=broad-except
+                except BaseException as exc:
                     errors.append(exc)
 
             def set_horizontal():
                 try:
                     fan.horizontal_angle = -20
-                except BaseException as exc:  # pylint: disable=broad-except
+                except BaseException as exc:
                     errors.append(exc)
 
             threads = [
@@ -1918,7 +1917,7 @@ class TestPyDreoAirCirculator(TestBase):
         sent = [call.args[1][FIXEDCONF_KEY] for call in mock_send_command.call_args_list]
         assert len(set(sent)) == 2
 
-    def test_fixed_conf_rapid_concurrent_stress_coalesces(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_rapid_concurrent_stress_coalesces(self):
         """Hundreds of rapid concurrent axis updates must not corrupt lock/coalesce state."""
         import threading as threading_mod
 
@@ -1942,7 +1941,7 @@ class TestPyDreoAirCirculator(TestBase):
                         fan.vertical_angle = 10 + (n % 40)
                     else:
                         fan.horizontal_angle = -1 * (n % 40)
-                except BaseException as exc:  # pylint: disable=broad-except
+                except BaseException as exc:
                     errors.append(exc)
 
             threads = [threading_mod.Thread(target=hammer, args=(i,)) for i in range(200)]
@@ -1976,12 +1975,12 @@ class TestPyDreoAirCirculator(TestBase):
             mock_send_command.assert_called_with(fan, {FIXEDCONF_KEY: pending})
             assert fan.fixed_conf_settle_pending is False
 
-    def test_fixed_conf_dispose_cancels_pending_timer(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_dispose_cancels_pending_timer(self):
         """dispose() cancels settle work so unload cannot fire delayed sends."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 5.0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 5.0
         scheduled = self._install_manual_scheduler()
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
@@ -1991,15 +1990,15 @@ class TestPyDreoAirCirculator(TestBase):
 
             fan.horizontal_angle = -20
             assert len(scheduled) == 1
-            assert fan._pending_fixed_conf == "30,-20"  # pylint: disable=protected-access
-            assert fan._fixed_conf_cancel is not None  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf == "30,-20"
+            assert fan._fixed_conf_cancel is not None
 
             fan.dispose()
             assert scheduled[0]["cancelled"] is True
-            assert fan._fixed_conf_disposed is True  # pylint: disable=protected-access
-            assert fan._pending_fixed_conf is None  # pylint: disable=protected-access
-            assert fan._fixed_conf_cancel is None  # pylint: disable=protected-access
-            assert fan._last_commanded_fixed_conf is None  # pylint: disable=protected-access
+            assert fan._fixed_conf_disposed is True
+            assert fan._pending_fixed_conf is None
+            assert fan._fixed_conf_cancel is None
+            assert fan._last_commanded_fixed_conf is None
 
             # Callback after dispose must not send (even if fire is attempted).
             scheduled[0]["callback"]()
@@ -2009,7 +2008,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertical_angle = 45
             assert mock_send_command.call_count == 1
 
-    def test_stop_transport_disposes_devices(self):  # pylint: disable=invalid-name
+    def test_stop_transport_disposes_devices(self):
         """PyDreo.stop_transport disposes devices before tearing down transport."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2018,12 +2017,12 @@ class TestPyDreoAirCirculator(TestBase):
             self.pydreo_manager.stop_transport()
             mock_dispose.assert_called_once()
 
-    def test_fixed_conf_unload_clears_host_scheduler_after_schedule(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_unload_clears_host_scheduler_after_schedule(self):
         """Clearing the host scheduler after schedule models unload race safely."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
         fan = self.pydreo_manager.devices[0]
-        fan._fixed_conf_settle_seconds = 5.0  # pylint: disable=protected-access
+        fan._fixed_conf_settle_seconds = 5.0
         scheduled = self._install_manual_scheduler()
         fan.handle_server_update({REPORTED_KEY: {FIXEDCONF_KEY: "0,0"}})
 
@@ -2031,18 +2030,18 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertical_angle = 30
             fan.horizontal_angle = -20
             assert len(scheduled) == 1
-            assert fan._pending_fixed_conf == "30,-20"  # pylint: disable=protected-access
+            assert fan._pending_fixed_conf == "30,-20"
 
             # Simulate HA unload clearing the host scheduler while a cancel handle remains.
             self.pydreo_manager.set_schedule_call_later(None)
             fan.dispose()
             assert scheduled[0]["cancelled"] is True
-            assert fan._fixed_conf_disposed is True  # pylint: disable=protected-access
+            assert fan._fixed_conf_disposed is True
 
             scheduled[0]["callback"]()
             assert mock_send_command.call_count == 1
 
-    def test_HPF017S_canned_websocket_path_and_settle_ui(self):  # pylint: disable=invalid-name
+    def test_HPF017S_canned_websocket_path_and_settle_ui(self):
         """HPF017S fixture: settle pending UI + canned report sequence end-to-end."""
         self.get_devices_file_name = "get_devices_HPF017S.json"
         self.pydreo_manager.load_devices()
@@ -2105,7 +2104,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.handle_server_update({"method": "report", REPORTED_KEY: {FIXEDCONF_KEY: "30,-20"}})
             assert fan.horizontal_angle == -20
 
-    def test_horizontal_oscillation_angle_property(self):  # pylint: disable=invalid-name
+    def test_horizontal_oscillation_angle_property(self):
         """Test horizontal_oscillation_angle property and setter."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2122,7 +2121,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.horizontal_oscillation_angle = 60
             mock_send_command.assert_called_once()
 
-    def test_vertical_oscillation_angle_property(self):  # pylint: disable=invalid-name
+    def test_vertical_oscillation_angle_property(self):
         """Test vertical_oscillation_angle property and setter."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2138,7 +2137,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.vertical_oscillation_angle = 60
             mock_send_command.assert_called_once()
 
-    def test_hangleadj_horizontal_angle(self):  # pylint: disable=invalid-name
+    def test_hangleadj_horizontal_angle(self):
         """Test horizontal angle via hangleadj path."""
         self.get_devices_file_name = "get_devices_HPF025S.json"
         self.pydreo_manager.load_devices()
@@ -2161,7 +2160,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.horizontal_oscillation_angle = 45
 
-    def test_vertical_osc_angle_disabled(self):  # pylint: disable=invalid-name
+    def test_vertical_osc_angle_disabled(self):
         """Test vertical oscillation angle disabled when hangleadj present and voscangle=0."""
         self.get_devices_file_name = "get_devices_HPF025S.json"
         self.pydreo_manager.load_devices()
@@ -2173,7 +2172,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.vertical_oscillation_angle = 30
 
-    def test_angle_nudge_commands(self):  # pylint: disable=invalid-name
+    def test_angle_nudge_commands(self):
         """Test hoscadj/voscadj nudge commands for older firmware movement controls."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2197,7 +2196,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.nudge_vertical_down()
             mock_send_command.assert_called_once_with(fan, {VERTICAL_OSCILLATION_ADJ_KEY: -5})
 
-    def test_angle_nudge_unsupported_raises(self):  # pylint: disable=invalid-name
+    def test_angle_nudge_unsupported_raises(self):
         """Nudge methods should raise on devices that do not expose nudge controls."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2210,7 +2209,7 @@ class TestPyDreoAirCirculator(TestBase):
         with pytest.raises(NotImplementedError):
             fan.nudge_vertical_up()
 
-    def test_atm_light_unsupported(self):  # pylint: disable=invalid-name
+    def test_atm_light_unsupported(self):
         """Test ATM light setters on device without ATM support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2221,7 +2220,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan.atm_brightness = 3  # no crash
         fan.atm_color_rgb = (255, 0, 0)  # no crash
 
-    def test_atm_light_skip_same_value(self):  # pylint: disable=invalid-name
+    def test_atm_light_skip_same_value(self):
         """Test ATM light setters skip when value unchanged."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         self.pydreo_manager.load_devices()
@@ -2239,7 +2238,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.atm_color_rgb = (255, 0, 0)
             mock_send_command.assert_not_called()
 
-    def test_atm_brightness_clamping(self):  # pylint: disable=invalid-name
+    def test_atm_brightness_clamping(self):
         """Test ATM brightness is clamped to model range."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         self.pydreo_manager.load_devices()
@@ -2249,7 +2248,7 @@ class TestPyDreoAirCirculator(TestBase):
             fan.atm_brightness = 10  # should clamp to model max
             mock_send_command.assert_called_once_with(fan, {ATMBRI_KEY: 3})
 
-    def test_handle_server_update_all_keys(self):  # pylint: disable=invalid-name
+    def test_handle_server_update_all_keys(self):
         """Test handle_server_update covers all air circulator keys."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2282,7 +2281,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan._atm_color == 65280
         assert fan._atm_mode == 2
 
-    def test_is_feature_supported_atm(self):  # pylint: disable=invalid-name
+    def test_is_feature_supported_atm(self):
         """Test is_feature_supported for atm_light."""
         self.get_devices_file_name = "get_devices_HPF008S.json"
         self.pydreo_manager.load_devices()
@@ -2290,7 +2289,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.is_feature_supported("atm_light") is True
         assert fan.is_feature_supported("unknown_feature") is False
 
-    def test_oscillating_property_hoscon_both(self):  # pylint: disable=invalid-name
+    def test_oscillating_property_hoscon_both(self):
         """Test oscillating property with hoscon device - both directions."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2301,7 +2300,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan._vertically_oscillating = False
         assert fan.oscillating is False
 
-    def test_angle_range_properties(self):  # pylint: disable=invalid-name
+    def test_angle_range_properties(self):
         """Test angle range convenience properties."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2311,7 +2310,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.vertical_osc_angle_top_range == fan.vertical_angle_range
         assert fan.vertical_osc_angle_bottom_range == fan.vertical_angle_range
 
-    def test_cruise_conf_none_returns_none(self):  # pylint: disable=invalid-name
+    def test_cruise_conf_none_returns_none(self):
         """Test cruise conf getters return None when no cruise conf."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2322,7 +2321,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.horizontal_osc_angle_right is None
         assert fan.horizontal_osc_angle_left is None
 
-    def test_fixed_conf_none_returns_none(self):  # pylint: disable=invalid-name
+    def test_fixed_conf_none_returns_none(self):
         """Test fixed conf getters return None when no fixed conf."""
         self.get_devices_file_name = "get_devices_HAF001S.json"
         self.pydreo_manager.load_devices()
@@ -2332,7 +2331,7 @@ class TestPyDreoAirCirculator(TestBase):
         assert fan.vertical_angle is None
         assert fan.horizontal_angle is None
 
-    def test_vertically_oscillating_property_oscmode(self):  # pylint: disable=invalid-name
+    def test_vertically_oscillating_property_oscmode(self):
         """Test vertically_oscillating property via oscmode."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2344,7 +2343,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan.handle_server_update({REPORTED_KEY: {OSCMODE_KEY: 3}})
         assert fan.vertically_oscillating is True
 
-    def test_vertically_oscillating_property_none(self):  # pylint: disable=invalid-name
+    def test_vertically_oscillating_property_none(self):
         """Test vertically_oscillating returns None when no support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2353,7 +2352,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan._osc_mode = None
         assert fan.vertically_oscillating is None
 
-    def test_horizontally_oscillating_property_none(self):  # pylint: disable=invalid-name
+    def test_horizontally_oscillating_property_none(self):
         """Test horizontally_oscillating returns None when no support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2362,7 +2361,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan._osc_mode = None
         assert fan.horizontally_oscillating is None
 
-    def test_oscillating_property_none(self):  # pylint: disable=invalid-name
+    def test_oscillating_property_none(self):
         """Test oscillating returns None when no support."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()
@@ -2371,7 +2370,7 @@ class TestPyDreoAirCirculator(TestBase):
         fan._osc_mode = None
         assert fan.oscillating is None
 
-    def test_update_state_hoscangle_string_ignored(self):  # pylint: disable=invalid-name
+    def test_update_state_hoscangle_string_ignored(self):
         """Test that non-integer hoscangle values are ignored in update_state."""
         self.get_devices_file_name = "get_devices_HAF004S.json"
         self.pydreo_manager.load_devices()

@@ -1,10 +1,9 @@
 """Tests for Dreo Air Conditioners"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 from custom_components.dreo.pydreo import PyDreoAC
@@ -105,7 +104,7 @@ class TestPyDreoAirConditioner(TestBase):
                 ac.panel_sound = not bool(ac.panel_sound)
                 mock_send_command.assert_called_once()
 
-    def test_HAC006S(self):  # pylint: disable=invalid-name
+    def test_HAC006S(self):
         """Load air conditioner and test sending commands."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -132,7 +131,7 @@ class TestPyDreoAirConditioner(TestBase):
             mock_send_command.assert_called_once_with(ac, {WIND_MODE_KEY: 4})
         ac.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: 4}})
 
-    def test_HAC006S_initial_state(self):  # pylint: disable=invalid-name
+    def test_HAC006S_initial_state(self):
         """Verify initial state loaded from REST API."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -148,7 +147,7 @@ class TestPyDreoAirConditioner(TestBase):
         assert ac.display_auto_off is False  # lighton=True → display_auto_off=False
         assert ac.oscon is False  # oscmode=0 → off
 
-    def test_HAC006S_fan_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HAC006S_fan_mode_setter(self):
         """Test that fan_mode setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -165,7 +164,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.fan_mode = 1
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_target_humidity_setter(self):  # pylint: disable=invalid-name
+    def test_HAC006S_target_humidity_setter(self):
         """Test that target_humidity setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -181,7 +180,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.target_humidity = 55
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_oscon_setter(self):  # pylint: disable=invalid-name
+    def test_HAC006S_oscon_setter(self):
         """Test that oscon setter sends the correct mapped command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -204,7 +203,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.oscon = False
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_ptcon_setter(self):  # pylint: disable=invalid-name
+    def test_HAC006S_ptcon_setter(self):
         """Test that ptcon setter sends the correct command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -220,7 +219,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.ptcon = True
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_display_auto_off_setter(self):  # pylint: disable=invalid-name
+    def test_HAC006S_display_auto_off_setter(self):
         """Test that display_auto_off setter sends the inverted lighton command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -243,7 +242,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.display_auto_off = False
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_target_temperature_fahrenheit(self):  # pylint: disable=invalid-name
+    def test_HAC006S_target_temperature_fahrenheit(self):
         """Test target_temperature setter in Fahrenheit mode (passthrough)."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -263,7 +262,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.target_temperature = 72
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_handle_server_update_all_fields(self):  # pylint: disable=invalid-name
+    def test_HAC006S_handle_server_update_all_fields(self):
         """Test handle_server_update processes all WebSocket fields correctly."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -328,7 +327,7 @@ class TestPyDreoAirConditioner(TestBase):
         ac.handle_server_update({REPORTED_KEY: {WORKTIME_KEY: 1800}})
         assert ac.work_time == 1800
 
-    def test_HAC006S_mode_duplicate_no_command(self):  # pylint: disable=invalid-name
+    def test_HAC006S_mode_duplicate_no_command(self):
         """Test that setting the same mode sends no command."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -340,7 +339,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.mode = DreoACMode.COOL
             mock_send_command.assert_not_called()
 
-    def test_HAC006S_power_cycle_duplicate_no_command(self):  # pylint: disable=invalid-name
+    def test_HAC006S_power_cycle_duplicate_no_command(self):
         """Test that setting poweron to the same value sends no command (avoids colliding with other commands)."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -358,7 +357,7 @@ class TestPyDreoAirConditioner(TestBase):
             ac.poweron = False
             mock_send_command.assert_called_once_with(ac, {POWERON_KEY: False})
 
-    def test_HAC006S_temperature_offset(self):  # pylint: disable=invalid-name
+    def test_HAC006S_temperature_offset(self):
         """Test that temperature offset is applied to air conditioner temperature."""
         self.get_devices_file_name = "get_devices_HAC006S.json"
         self.pydreo_manager.load_devices()
@@ -374,7 +373,7 @@ class TestPyDreoAirConditioner(TestBase):
         assert ac.temperature_offset == -5
         assert ac.temperature == 75  # raw 80 + offset -5
 
-    def test_HAC005S(self):  # pylint: disable=invalid-name
+    def test_HAC005S(self):
         """Load HAC005S and test core command paths."""
         self.get_devices_file_name = "get_devices_HAC005S.json"
         self.pydreo_manager.load_devices()

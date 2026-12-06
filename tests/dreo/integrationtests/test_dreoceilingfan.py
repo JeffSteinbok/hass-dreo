@@ -1,6 +1,5 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import binary_sensor
@@ -9,7 +8,7 @@ from custom_components.dreo import switch
 from custom_components.dreo import number
 from custom_components.dreo import light
 from custom_components.dreo.haimports import ColorMode, ATTR_RGB_COLOR, EntityCategory
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -22,7 +21,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoCeilingFan(IntegrationTestBase):
     """Test Dreo Ceiling Fan class and PyDreo together."""
 
-    def test_HCF001S(self):  # pylint: disable=invalid-name
+    def test_HCF001S(self):
         """Load fan and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HCF001S.json"
@@ -108,7 +107,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                     light_switch.turn_on(brightness=128)
                     mock_send_command.assert_called_once_with(pydreo_fan, {BRIGHTNESS_KEY: 50, LIGHTON_KEY: True})
 
-    def test_HCF001S_light_atomic_turn_on(self):  # pylint: disable=invalid-name
+    def test_HCF001S_light_atomic_turn_on(self):
         """Issue #846: turning the light on together with a brightness change (as Adaptive
         Lighting does) must be delivered as a single combined command containing both the
         brightness and lighton=True, not as two separate sequential commands."""
@@ -142,7 +141,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                 light_switch.turn_on(brightness=128)  # still 50 on device scale
                 mock_send_command.assert_called_once_with(pydreo_fan, {LIGHTON_KEY: True})
 
-    def test_HCF002S(self):  # pylint: disable=invalid-name
+    def test_HCF002S(self):
         """Load fan and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HCF002S.json"
@@ -200,7 +199,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                 # Should send atmcolor command (atmon sent first automatically)
                 assert mock_send_command.call_count == 2  # atmon + atmcolor
 
-    def test_HCF002S_rgb_light_atomic_turn_on(self):  # pylint: disable=invalid-name
+    def test_HCF002S_rgb_light_atomic_turn_on(self):
         """Issue #907: turning the RGB atmosphere light on together with a color (as
         happens whenever the light is off and turn_on is called with rgb_color) must be
         delivered as a single combined command containing both atmcolor and atmon=True,
@@ -232,7 +231,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                 rgb_light.turn_on(rgb_color=(0, 0, 255))  # Blue
                 assert mock_send_command.call_count == 2  # atmon + atmcolor
 
-    def test_HCF002S_CFRGB(self):  # pylint: disable=invalid-name
+    def test_HCF002S_CFRGB(self):
         """Load DR-HCF002S RGBIC variant (CFRGB control type) and verify that RGB colour
         and colour-temperature commands are generated even when 'atmcolor' was absent
         from the device's initial state.
@@ -303,7 +302,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
             assert len(rgbic_scheduled) == 1
             assert rgbic_scheduled[0]["cancelled"] is False
 
-    def test_HCF008S(self):  # pylint: disable=invalid-name
+    def test_HCF008S(self):
         """DR-HCF008S (728S / 513S RGBIC) from the issue #969 diagnostics.
 
         The unit reports atmon and rgbeffectid but no atmcolor, the same state as the CF712S in #927,
@@ -343,7 +342,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
             assert rgbic_light.rgb_color == (255, 0, 0)
             assert rgbic_light.effect == "Constant"
 
-    def test_HCF003S(self):  # pylint: disable=invalid-name
+    def test_HCF003S(self):
         """Load HCF003S fan and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HCF003S.json"
@@ -442,7 +441,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                     # Should convert and send colortemp command
                     assert mock_send_command.called
 
-    def test_HCF521S(self):  # pylint: disable=invalid-name
+    def test_HCF521S(self):
         """Load HCF521S fan and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HCF521S.json"
@@ -512,7 +511,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
             lights = light.get_entries([pydreo_fan])
             self.verify_expected_entities(lights, ["Light"])
 
-    def test_HCF007S(self):  # pylint: disable=invalid-name
+    def test_HCF007S(self):
         """Load HCF007S fan and test fallback model mapping."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HCF007S.json"
@@ -583,7 +582,7 @@ class TestDreoCeilingFan(IntegrationTestBase):
                 rgbic_light.turn_on(**{ATTR_RGB_COLOR: (0, 255, 0)})
                 mock_send_command.assert_any_call(pydreo_fan, {ATMCOLOR_KEY: 65280})
 
-    def test_HCF007S_timer_reports(self):  # pylint: disable=invalid-name
+    def test_HCF007S_timer_reports(self):
         """The app's timer reports update HA, including when a timer expires."""
         self.get_devices_file_name = "get_devices_HCF007S.json"
         self.pydreo_manager.load_devices()

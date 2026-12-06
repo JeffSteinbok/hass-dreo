@@ -819,7 +819,7 @@ class PyDreoCeilingFan(PyDreoFanBase):
             return
         try:
             self._state_verify_cancel()
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:
             # Teardown race: the handle may already be invalid.
             _LOGGER.debug("_cancel_state_verification: handle failed for %s: %s", self.name, ex)
         self._state_verify_cancel = None
@@ -870,7 +870,7 @@ class PyDreoCeilingFan(PyDreoFanBase):
                 self._stale_readback_retries = 0
                 _LOGGER.debug("_verify_state: REST verification complete for %s", self.name)
                 self._do_callbacks()
-        except Exception as ex:  # pylint: disable=broad-except
+        except Exception as ex:
             _LOGGER.debug("_verify_state: verification failed for %s: %s", self.name, ex)
 
     def dispose(self) -> None:

@@ -1,7 +1,6 @@
 """Test CommandTransport for PyDreo."""
 
 import asyncio
-import json
 import logging
 import threading
 import time
@@ -69,7 +68,7 @@ class TestCommandTransport:
         callback = MagicMock()
         transport = CommandTransport(callback)
 
-        with patch.object(threading.Thread, "start") as mock_start:
+        with patch.object(threading.Thread, "start"):
             with patch.object(threading, "Thread") as mock_thread:
                 mock_thread_instance = MagicMock()
                 mock_thread_instance.is_alive.return_value = False
@@ -688,7 +687,7 @@ class TestCommandTransport:
                 transport._signal_close = True
                 # Yield nothing — the async for won't iterate
                 return
-                yield  # Make this an async generator  # pylint: disable=unreachable
+                yield  # Make this an async generator
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect):
                 with patch.object(transport._recv_callback, "__call__"):
@@ -867,7 +866,7 @@ class TestCommandTransport:
                     # Second connection should use new token; signal close
                     transport._signal_close = True
                     return
-                    yield  # pylint: disable=unreachable
+                    yield
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect):
                 transport._auto_reconnect = True
@@ -1114,7 +1113,7 @@ class TestCommandTransport:
             # Simulate an unhandled BaseException (not caught by except Exception)
             async def mock_connect(url, *, logger, **kwargs):
                 raise BaseException("simulated crash")  # noqa: TRY301 - intentional
-                yield  # pylint: disable=unreachable
+                yield
 
             with patch("custom_components.dreo.pydreo.commandtransport.websockets.connect", side_effect=mock_connect):
                 with pytest.raises(BaseException, match="simulated crash"):

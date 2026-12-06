@@ -1,10 +1,9 @@
 """Integration Tests for Dreo Air Purifiers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import fan, switch, sensor
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -17,7 +16,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoAirPurifier(IntegrationTestBase):
     """Test Dreo Air Purifiers and PyDreo together."""
 
-    def test_HAP002S(self):  # pylint: disable=invalid-name
+    def test_HAP002S(self):
         """Load HAP002S air purifier (Macro Pro S) and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP002S.json"
@@ -59,7 +58,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, [])
 
-    def test_HAP003S(self):  # pylint: disable=invalid-name
+    def test_HAP003S(self):
         """Load HAP003S air purifier (Macro Max S) — original revision ("meidi" MCU)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP003S.json"
@@ -73,7 +72,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             assert pydreo_ap.speed_range == (1, 18)
             assert pydreo_ap.preset_modes == ["auto", "manual", "sleep", "turbo"]
             # Original revision ("meidi" MCU) must NOT have auto-silent remapping
-            assert pydreo_ap._auto_mode_uses_auto_silent is False  # pylint: disable=protected-access
+            assert pydreo_ap._auto_mode_uses_auto_silent is False
 
             ha_fan = fan.DreoFanHA(pydreo_ap)
             assert ha_fan.speed_count == 18
@@ -114,7 +113,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, [])
 
-    def test_HAP003S_2(self):  # pylint: disable=invalid-name
+    def test_HAP003S_2(self):
         """Load HAP003S air purifier (Macro Max S/AS) — newer "midea" MCU revision."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP003S_2.json"
@@ -128,7 +127,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             assert pydreo_ap.speed_range == (1, 18)
             assert pydreo_ap.preset_modes == ["auto", "manual", "sleep", "turbo"]
             # Newer "midea" MCU revision must have auto-silent remapping enabled
-            assert pydreo_ap._auto_mode_uses_auto_silent is True  # pylint: disable=protected-access
+            assert pydreo_ap._auto_mode_uses_auto_silent is True
 
             ha_fan = fan.DreoFanHA(pydreo_ap)
             assert ha_fan.speed_count == 18
@@ -170,7 +169,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, ["pm25"])
 
-    def test_HAP003S_3(self):  # pylint: disable=invalid-name
+    def test_HAP003S_3(self):
         """Load HAP003S air purifier (Macro Max S/AS) — newer "001" MCU revision."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP003S_3.json"
@@ -184,7 +183,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             assert pydreo_ap.speed_range == (1, 18)
             assert pydreo_ap.preset_modes == ["auto", "manual", "sleep", "turbo"]
             # Newer "001" MCU revision must have auto-silent remapping enabled
-            assert pydreo_ap._auto_mode_uses_auto_silent is True  # pylint: disable=protected-access
+            assert pydreo_ap._auto_mode_uses_auto_silent is True
 
             ha_fan = fan.DreoFanHA(pydreo_ap)
             assert ha_fan.speed_count == 18
@@ -225,7 +224,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, ["pm25"])
 
-    def test_HAP003S_4(self):  # pylint: disable=invalid-name
+    def test_HAP003S_4(self):
         """Load HAP003S air purifier (Macro Max S/AS) with the "SC95F8616B-2/US" MCU (issue #957)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP003S_4.json"
@@ -253,7 +252,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
                 ha_fan.set_preset_mode("sleep")
                 mock_send_command.assert_called_once_with(pydreo_ap, {WIND_MODE_KEY: "sleep"})
 
-    def test_HAP005S(self):  # pylint: disable=invalid-name
+    def test_HAP005S(self):
         """Load HAP005S air purifier (Macro AP505S) and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP005S.json"
@@ -289,7 +288,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, ["pm25"])
 
-    def test_HAP007S(self):  # pylint: disable=invalid-name
+    def test_HAP007S(self):
         """Load HAP007S (337S/337AS) air purifier with empty controlsConf and test HA entities."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP007S.json"
@@ -325,7 +324,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
             assert filter_life.native_value == 89
 
-    def test_HAP009S(self):  # pylint: disable=invalid-name
+    def test_HAP009S(self):
         """Load HAP009S air purifier with empty controlsConf and test HA fan entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP009S.json"
@@ -368,7 +367,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             pydreo_ap.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "auto-regular"}})
             assert ha_fan.preset_mode == "auto"
 
-    def test_HAP008S(self):  # pylint: disable=invalid-name
+    def test_HAP008S(self):
         """Load HAP008S air purifier with empty controlsConf and test HA fan entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP008S.json"
@@ -387,7 +386,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
                 ha_fan.set_percentage(100)
                 mock_send_command.assert_called_once_with(pydreo_ap, {WINDLEVEL_KEY: 4})
 
-    def test_HAP010S(self):  # pylint: disable=invalid-name
+    def test_HAP010S(self):
         """Load HAP010S (530S) air purifier with empty controlsConf and test HA fan entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAP010S.json"

@@ -244,7 +244,7 @@ class PyDreoFanBase(PyDreoBaseDevice):
         return TemperatureUnit.CELSIUS
 
     @property
-    def temperature_offset(self) -> bool:
+    def temperature_offset(self) -> int | None:
         """Get the temperature calibration value"""
         return self._temperature_offset
 

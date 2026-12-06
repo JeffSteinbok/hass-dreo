@@ -6,10 +6,10 @@ import logging
 import math
 from typing import Any
 
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 
 from .dreobasedevice import DreoBaseDeviceHA
-from .pydreo.constant import DreoDeviceType, TemperatureUnit  # pylint: disable=C0415
+from .pydreo.constant import DreoDeviceType, TemperatureUnit
 
 from .pydreo.pydreofanbase import PyDreoFanBase
 

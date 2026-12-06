@@ -1,11 +1,9 @@
 """Tests for Dreo Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 import subprocess
 import sys
 from pathlib import Path
-import pytest
 from custom_components.dreo.debug_test_mode import get_debug_test_mode_payload
 from custom_components.dreo.pydreo import PyDreo
 
@@ -32,12 +30,12 @@ class TestDebugTestMode:
         payload: dict = get_debug_test_mode_payload("testScripts/temp/")
         assert payload is not None, "Payload should not be None"
 
-    def test_pydreo(self):  # pylint: disable=invalid-name
+    def test_pydreo(self):
         """Load fan and test sending commands."""
         payload = get_debug_test_mode_payload("testScripts/temp")
         expected_device_count = len(payload["get_devices"]["data"]["list"])
 
-        pydreo_manager = PyDreo("EMAIL", "PASSWORD", redact=True, debug_test_mode=True, debug_test_mode_payload=payload)  # pylint: disable=E0601
+        pydreo_manager = PyDreo("EMAIL", "PASSWORD", redact=True, debug_test_mode=True, debug_test_mode_payload=payload)
 
         pydreo_manager.login()
         pydreo_manager.load_devices()

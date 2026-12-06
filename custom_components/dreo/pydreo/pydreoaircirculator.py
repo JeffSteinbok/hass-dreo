@@ -655,7 +655,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
             self._fixed_conf_cancel = None
             try:
                 cancel()
-            except Exception as ex:  # pylint: disable=broad-except
+            except Exception as ex:
                 # Cleanup path: cancel may race unload/loop close; never raise here.
                 _LOGGER.debug(
                     "_cancel_fixed_conf_timer_locked: cancel failed (%s): %s",
@@ -1123,7 +1123,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
             return False
         try:
             catalog = self._dreo.get_rgbic_effect_catalog(self)
-        except Exception:  # pylint: disable=broad-except
+        except Exception:
             _LOGGER.warning("Unable to load RGBIC effects for %s; using brightness only", self.name, exc_info=True)
             return False
 

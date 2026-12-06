@@ -2,7 +2,7 @@
 
 from requests.structures import CaseInsensitiveDict
 
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 
 
 class Defaults:

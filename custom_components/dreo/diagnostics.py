@@ -1,8 +1,5 @@
 """Diagnostics support for the Dreo HomeAssistant Integration."""
 
-# Suppress warnings about unused function arguments
-# pylint: disable=W0613
-
 from __future__ import annotations
 
 import logging
@@ -11,7 +8,7 @@ from typing import Any
 
 from .pydreo import PyDreo
 from .pydreo.helpers import Helpers
-from .haimports import *  # pylint: disable=W0401,W0614
+from .haimports import *
 from .const import DOMAIN, PYDREO_MANAGER
 
 KEYS_TO_REDACT = {

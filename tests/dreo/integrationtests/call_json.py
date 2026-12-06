@@ -1,6 +1,5 @@
 """Helper file for calling JSON APIs from the tests."""
 
-from typing import TYPE_CHECKING
 import json
 
 from .defaults import Defaults

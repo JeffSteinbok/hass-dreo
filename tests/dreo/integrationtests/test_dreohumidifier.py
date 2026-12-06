@@ -1,6 +1,5 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import binary_sensor
@@ -13,7 +12,7 @@ from custom_components.dreo import light
 from homeassistant.components.humidifier import HumidifierEntityFeature
 from homeassistant.components.light import ColorMode
 
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from . import call_json
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
@@ -57,7 +56,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             device.handle_server_update_base({"method": "control-report", "reported": {"rgbon": True}})
             assert ring.is_on is True
 
-    def test_HHM001S(self):  # pylint: disable=invalid-name
+    def test_HHM001S(self):
         """Load air conditioner and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM001S.json"
@@ -120,7 +119,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             assert binary_sensors[0].icon == "mdi:water-check"
             assert "water_level" in binary_sensors[0].extra_state_attributes
 
-    def test_HHM014S(self):  # pylint: disable=invalid-name
+    def test_HHM014S(self):
         """Load HHM014S humidifier and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM014S.json"
@@ -168,7 +167,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             binary_sensors = binary_sensor.get_entries([pydreo_humidifier])
             assert len(binary_sensors) == 1
 
-    def test_HHM014S_water_level_percent_attribute(self):  # pylint: disable=invalid-name
+    def test_HHM014S_water_level_percent_attribute(self):
         """Test that a DR-HHM014S reporting waterlevel surfaces it as a water_empty attribute and sensor."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM014S_2.json"
@@ -186,7 +185,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             assert water_level_percent_sensor.native_value == 42
             assert water_level_percent_sensor.entity_description.entity_registry_enabled_default is False
 
-    def test_HHM003S(self):# pylint: disable=invalid-name
+    def test_HHM003S(self):
         """Load HHM003S (HM713S/813S) humidifier and test all features including humidity sensors."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM003S.json"
@@ -284,7 +283,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             warm_mist.turn_on()
             send_command.assert_called_once_with(device, {"hotfogon": True})
 
-    def test_HHM015S(self):  # pylint: disable=invalid-name
+    def test_HHM015S(self):
         """Load HHM015S (HM755S) humidifier and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM015S.json"
@@ -334,7 +333,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             binary_sensors = binary_sensor.get_entries([pydreo_humidifier])
             assert len(binary_sensors) == 1
 
-    def test_HHM006S(self):# pylint: disable=invalid-name
+    def test_HHM006S(self):
         """Load HHM006S (HM306S) humidifier and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM006S.json"
@@ -405,7 +404,7 @@ class TestDreoHumidifier(IntegrationTestBase):
             assert entity.mode == mode
             assert entity.target_humidity == (60 if mode == "sleep" else 55)
 
-    def test_HHM003S_mode_changes(self):# pylint: disable=invalid-name
+    def test_HHM003S_mode_changes(self):
         """Test that HHM003S (HM713S/813S) mode changes call schedule_update_ha_state."""
 
         self.get_devices_file_name = "get_devices_HHM003S.json"
@@ -438,7 +437,7 @@ class TestDreoHumidifier(IntegrationTestBase):
                 ha_humidifier.set_humidity(60)
                 mock_schedule.assert_called()
 
-    def test_HHM015S_atm_firmware(self):  # pylint: disable=invalid-name
+    def test_HHM015S_atm_firmware(self):
         """Load HHM015S (ATM firmware) and verify ambient light entity uses the atm* path."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HHM015S_atm.json"

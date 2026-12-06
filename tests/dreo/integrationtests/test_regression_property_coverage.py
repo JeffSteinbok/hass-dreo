@@ -1,6 +1,5 @@
 """Regression-focused integration coverage across all model fixtures."""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest

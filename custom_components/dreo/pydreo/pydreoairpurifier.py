@@ -552,7 +552,7 @@ class PyDreoAirPurifier(PyDreoFanBase):
             return False
         try:
             catalog = self._dreo.get_rgbic_effect_catalog(self)
-        except Exception:  # pylint: disable=broad-except
+        except Exception:
             _LOGGER.exception("RGBIC catalog refresh failed for %s", self.name)
             catalog = None
         # Missing data (`None` or `{}`) is a failed read: keep the last catalog and color.
@@ -598,7 +598,7 @@ class PyDreoAirPurifier(PyDreoFanBase):
                             continue
                         self._rgbic_catalog_refresh_running = False
                         return
-            except Exception:  # pylint: disable=broad-except
+            except Exception:
                 _LOGGER.exception("RGBIC catalog refresh processing failed for %s", self.name)
                 with self._lock:
                     retry = self._rgbic_catalog_refresh_pending and not self._rgbic_catalog_refresh_disposed

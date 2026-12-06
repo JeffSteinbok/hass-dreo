@@ -1,6 +1,5 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import json
 import logging
 from pathlib import Path
@@ -23,7 +22,7 @@ from homeassistant.const import EntityCategory, UnitOfTemperature
 
 from custom_components.dreo.pydreo.pydreoheater import FAULT_CODE_KEY
 from . import call_json
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import PATCH_SEND_COMMAND, IntegrationTestBase
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -48,7 +47,7 @@ class TestDreoHeater(IntegrationTestBase):
                 swing_icons = attributes["swing_mode"]["state"]
                 assert swing_icons["30"] != swing_icons["60"]
 
-    def test_HSH009S(self):  # pylint: disable=invalid-name
+    def test_HSH009S(self):
         """Load heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH009S.json"
@@ -147,7 +146,7 @@ class TestDreoHeater(IntegrationTestBase):
 
             pydreo_heater.handle_server_update({REPORTED_KEY: {HTALEVEL_KEY: 3}})
 
-    def test_HSH003S(self):  # pylint: disable=invalid-name
+    def test_HSH003S(self):
         """Load heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH003S.json"
@@ -215,7 +214,7 @@ class TestDreoHeater(IntegrationTestBase):
                 "empty mode string while the device was off"
             )
 
-    def test_HSH034S(self):  # pylint: disable=invalid-name
+    def test_HSH034S(self):
         """Load heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH034S.json"
@@ -311,7 +310,7 @@ class TestDreoHeater(IntegrationTestBase):
         assert heater_ha.supported_features & ClimateEntityFeature.FAN_MODE
         assert heater_ha.fan_modes == ["1", "2", "3"]
 
-    def test_HSH034S_axis_oscillation(self):  # pylint: disable=invalid-name
+    def test_HSH034S_axis_oscillation(self):
         """The 714S has separate horizontal and vertical oscillation switches and angle selects (issue #982)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH034S.json"
@@ -411,7 +410,7 @@ class TestDreoHeater(IntegrationTestBase):
                 heater_ha.set_swing_mode(SWING_OFF)
                 mock_send_command.assert_called_once_with(pydreo_heater, {OSCMODE_KEY: 0})
 
-    def test_HSH040S(self):  # pylint: disable=invalid-name
+    def test_HSH040S(self):
         """Load HSH040S (720S) heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH040S.json"
@@ -545,7 +544,7 @@ class TestDreoHeater(IntegrationTestBase):
             pydreo_heater.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
             assert heater_ha.hvac_mode == HVACMode.OFF
 
-    def test_HSH011(self):  # pylint: disable=invalid-name
+    def test_HSH011(self):
         """Load DR-HSH011 oil radiator heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH011.json"
@@ -612,7 +611,7 @@ class TestDreoHeater(IntegrationTestBase):
             pydreo_heater.handle_server_update({REPORTED_KEY: {POWERON_KEY: True}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
 
-    def test_WH714S(self):  # pylint: disable=invalid-name
+    def test_WH714S(self):
         """Load WH714S heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_WH714S.json"
@@ -691,7 +690,7 @@ class TestDreoHeater(IntegrationTestBase):
             pydreo_heater.handle_server_update({REPORTED_KEY: {MODE_KEY: "eco"}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
 
-    def test_HSH004S(self):  # pylint: disable=invalid-name
+    def test_HSH004S(self):
         """Load HSH004S (Atom One S) heater and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH004S.json"
@@ -756,7 +755,7 @@ class TestDreoHeater(IntegrationTestBase):
             pydreo_heater.handle_server_update({REPORTED_KEY: {MODE_KEY: "hotair"}})
             assert heater_ha.hvac_mode == HVACMode.HEAT
 
-    def test_ptc_update_without_poweron(self):  # pylint: disable=invalid-name
+    def test_ptc_update_without_poweron(self):
         """Test that when PTC turns on without explicit poweron update, the heater state is updated correctly.
 
         This test reproduces the issue where heaters turned on externally (via app or manually)
@@ -791,7 +790,7 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.is_on is True, "HA entity should show heater as on"
             assert heater_ha.hvac_mode != HVACMode.OFF, "HVAC mode should not be OFF when PTC is on"
 
-    def test_HSH010S(self):  # pylint: disable=invalid-name
+    def test_HSH010S(self):
         """Load DR-HSH010S oil panel heater and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH010S.json"
@@ -842,7 +841,7 @@ class TestDreoHeater(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_heater])
             self.verify_expected_entities(sensors, ["Fault"])
 
-    def test_HSH006S(self):  # pylint: disable=invalid-name
+    def test_HSH006S(self):
         """Load DR-HSH006S (Atom 316S) from the issue #953 diagnostics and test HA entities."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH006S.json"
@@ -912,7 +911,7 @@ class TestDreoHeater(IntegrationTestBase):
             assert heater_ha.hvac_mode == expected_hvac
             assert heater_ha.preset_mode == expected_preset
 
-    def test_HSH045S(self):  # pylint: disable=invalid-name
+    def test_HSH045S(self):
         """Discover the 315S and exercise its climate entity with a mocked transport."""
         self.get_devices_file_name = "get_devices_HSH045S.json"
         with patch(PATCH_SEND_COMMAND) as send_command:
@@ -950,7 +949,7 @@ class TestDreoHeater(IntegrationTestBase):
                 assert heater.hvac_mode == HVACMode.OFF
                 assert heating.is_on is False
 
-    def test_HSH045S_ambient_light(self):  # pylint: disable=invalid-name
+    def test_HSH045S_ambient_light(self):
         """Read and change 315S ambient RGB independently of heater power and HVAC mode."""
         self.get_devices_file_name = "get_devices_HSH045S.json"
         self.pydreo_manager.load_devices()
@@ -986,7 +985,7 @@ class TestDreoHeater(IntegrationTestBase):
             send_command.assert_called_once_with(device, {RGBON_KEY: True, "rgbmode": 4, "rgbcolor": 0x00FF00})
 
     @pytest.mark.parametrize("previous_mode", ["hotair", "coolair", "eco"])
-    def test_HSH045S_heat_selects_eco(self, previous_mode):  # pylint: disable=invalid-name
+    def test_HSH045S_heat_selects_eco(self, previous_mode):
         """Selecting Heat resumes the 315S in ECO, including after Power Heat or Fan Only."""
         self.get_devices_file_name = "get_devices_HSH045S.json"
         self.pydreo_manager.load_devices()
@@ -1016,7 +1015,7 @@ class TestDreoHeater(IntegrationTestBase):
             send_command.assert_any_call(device, {MODE_KEY: "hotair"})
             send_command.assert_any_call(device, {HTALEVEL_KEY: 1})
 
-    def test_HSH041S(self):  # pylint: disable=invalid-name
+    def test_HSH041S(self):
         """Load DR-HSH041S (711S) convection heater and test HA entities (issue #928)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH041S.json"
@@ -1054,7 +1053,7 @@ class TestDreoHeater(IntegrationTestBase):
             assert display_auto_off.is_on is False
             assert self.get_entity_by_key(switches, "Child Lock") is not None
 
-    def test_HSH011S(self):  # pylint: disable=invalid-name
+    def test_HSH011S(self):
         """Load DR-HSH011S (OH521S) oil radiator heater and test HA entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH011S.json"
@@ -1101,7 +1100,7 @@ class TestDreoHeater(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_heater])
             self.verify_expected_entities(sensors, ["Fault"])
 
-    def test_HSH016S(self):  # pylint: disable=invalid-name
+    def test_HSH016S(self):
         """Load DR-HSH016S (Tower Fan & Heater 706S) and test the combined heat/fan climate entity."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH016S.json"
@@ -1283,7 +1282,7 @@ class TestDreoHeater(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_heater])
             self.verify_expected_entities(sensors, ["Fault"])
 
-    def test_HSH006S_fault_entities(self):  # pylint: disable=invalid-name
+    def test_HSH006S_fault_entities(self):
         """Issue #979: the heater fault sensor and problem binary sensor follow the "wrong" code over the websocket."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HSH006S.json"

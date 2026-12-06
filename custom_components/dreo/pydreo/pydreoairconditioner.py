@@ -1,7 +1,6 @@
 """Dreo API for controlling air conditioners."""
 
 import logging
-from enum import IntEnum
 from typing import TYPE_CHECKING, Dict
 
 from .constant import (
@@ -32,7 +31,7 @@ from .constant import (
 
 from .pydreobasedevice import PyDreoBaseDevice
 from .helpers import Helpers
-from .models import DreoACDeviceDetails, DreoDeviceDetails
+from .models import DreoACDeviceDetails
 
 AC_OSC_ON = 2
 AC_OSC_OFF = 0

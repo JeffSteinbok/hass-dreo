@@ -1,13 +1,12 @@
 """Tests for the Dreo Climate platform (climate.py get_entries)."""
 
 import asyncio
-from unittest.mock import patch, MagicMock, AsyncMock
+from unittest.mock import patch, MagicMock
 
 from custom_components.dreo import climate
 from custom_components.dreo.const import DOMAIN, PYDREO_MANAGER
 
 from .testdevicebase import TestDeviceBase
-from .custommocks import PyDreoDeviceMock
 
 from custom_components.dreo.pydreo.constant import (
     HEAT_RANGE,

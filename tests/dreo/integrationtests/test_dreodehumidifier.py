@@ -1,6 +1,5 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import number
@@ -8,7 +7,7 @@ from custom_components.dreo import humidifier
 from custom_components.dreo import sensor
 from custom_components.dreo import binary_sensor
 
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -21,7 +20,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoDeHumidifier(IntegrationTestBase):
     """Test Dreo Humidifers class and PyDreo together."""
 
-    def test_HDH002S(self):  # pylint: disable=invalid-name
+    def test_HDH002S(self):
         """Load dehumidifier and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HDH002S.json"
@@ -77,7 +76,7 @@ class TestDreoDeHumidifier(IntegrationTestBase):
             assert water_empty_sensor is not None, "Water Empty binary sensor should exist for dehumidifier"
             assert water_empty_sensor.is_on is False, "Water Empty should be False when error code wrong=0"
 
-    def test_HDH005S(self):# pylint: disable=invalid-name
+    def test_HDH005S(self):
         """Load DR-HDH005S dehumidifier and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HDH005S.json"
@@ -130,7 +129,7 @@ class TestDreoDeHumidifier(IntegrationTestBase):
             assert water_empty_sensor is not None, "Water Empty binary sensor should exist for dehumidifier"
             assert water_empty_sensor.is_on is False, "Water Empty should be False when error code wrong=0"
 
-    def test_HDH004S(self):  # pylint: disable=invalid-name
+    def test_HDH004S(self):
         """Load DR-HDH004S (733S/764S) dehumidifier and test HA entities (issue #936)."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HDH004S.json"

@@ -6,13 +6,12 @@ full state snapshot. Air circulators come back from a power loss with
 poweron=False, and that message is the only notification of it.
 """
 
-# pylint: disable=used-before-assignment
 import glob
 import logging
 import os
 from unittest.mock import MagicMock, patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND, API_REPONSE_BASE_PATH
 
 logger = logging.getLogger(__name__)

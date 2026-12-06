@@ -1,13 +1,12 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 from custom_components.dreo import number, sensor
 from custom_components.dreo import dreoairconditioner
 from custom_components.dreo.pydreo.constant import DreoACFanMode
 from homeassistant.components.climate import FAN_AUTO, FAN_LOW, FAN_MEDIUM, FAN_HIGH
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
 PATCH_BASE_PATH = "homeassistant.helpers.entity.Entity"
@@ -20,7 +19,7 @@ logger.setLevel(logging.DEBUG)
 class TestDreoAirConditioner(IntegrationTestBase):
     """Test Dreo Ceiling Fan class and PyDreo together."""
 
-    def test_HAC005S(self):  # pylint: disable=invalid-name
+    def test_HAC005S(self):
         """Load air conditioner and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAC005S.json"
@@ -46,7 +45,7 @@ class TestDreoAirConditioner(IntegrationTestBase):
             assert FAN_MEDIUM in ac_ha.fan_modes
             assert FAN_HIGH in ac_ha.fan_modes
 
-    def test_HAC006S(self):  # pylint: disable=invalid-name
+    def test_HAC006S(self):
         """Load air conditioner and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HAC006S.json"

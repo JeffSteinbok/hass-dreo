@@ -2,7 +2,6 @@
 
 import asyncio
 from unittest.mock import MagicMock
-import pytest
 from homeassistant.components.diagnostics import REDACTED
 from custom_components.dreo.diagnostics import _redact_values, _get_diagnostics, async_get_config_entry_diagnostics, KEYS_TO_REDACT
 from custom_components.dreo.const import DOMAIN, PYDREO_MANAGER

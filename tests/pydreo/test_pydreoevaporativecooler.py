@@ -1,10 +1,9 @@
 """Tests for Dreo Evaporative Coolers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 from custom_components.dreo.pydreo import PyDreoEvaporativeCooler
@@ -32,7 +31,7 @@ logger.setLevel(logging.DEBUG)
 class TestPyDreoEvaporativeCooler(TestBase):
     """Test PyDreoEvaporativeCooler class."""
 
-    def test_HEC002S(self):  # pylint: disable=invalid-name
+    def test_HEC002S(self):
         """Load evaporative cooler and test sending commands."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -61,7 +60,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         with pytest.raises(ValueError):
             ec_fan.fan_speed = 10
 
-    def test_HEC002S_humidify_setter(self):  # pylint: disable=invalid-name
+    def test_HEC002S_humidify_setter(self):
         """Test humidify setter sends correct mapped command."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -85,7 +84,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.humidify = False
             mock_send_command.assert_not_called()
 
-    def test_HEC002S_target_humidity_setter(self):  # pylint: disable=invalid-name
+    def test_HEC002S_target_humidity_setter(self):
         """Test target_humidity setter sends correct command."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -101,7 +100,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.target_humidity = 60
             mock_send_command.assert_not_called()
 
-    def test_HEC002S_oscillating_setter(self):  # pylint: disable=invalid-name
+    def test_HEC002S_oscillating_setter(self):
         """Test oscillating setter sends correct command."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -118,7 +117,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.oscillating = False
             mock_send_command.assert_not_called()
 
-    def test_HEC002S_childlockon_setter(self):  # pylint: disable=invalid-name
+    def test_HEC002S_childlockon_setter(self):
         """Test childlockon setter sends correct command."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -134,7 +133,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.childlockon = True
             mock_send_command.assert_not_called()
 
-    def test_HEC002S_preset_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HEC002S_preset_mode_setter(self):
         """Test preset_mode setter maps string to int and sends correct command."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -157,7 +156,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.preset_mode = "sleep"
             mock_send_command.assert_not_called()
 
-    def test_HEC002S_handle_server_update(self):  # pylint: disable=invalid-name
+    def test_HEC002S_handle_server_update(self):
         """Test handle_server_update processes all WebSocket fields correctly."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -210,7 +209,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         ec_fan.handle_server_update({REPORTED_KEY: {WATER_LEVEL_STATUS_KEY: 1}})
         assert ec_fan.water_level == "empty"
 
-    def test_HEC002S_map_wind_mode_from_rest(self):  # pylint: disable=invalid-name
+    def test_HEC002S_map_wind_mode_from_rest(self):
         """Test the extracted _map_wind_mode_from_rest helper method."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -227,7 +226,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         assert ec_fan._map_wind_mode_from_rest(-1) is None
         assert ec_fan._map_wind_mode_from_rest(4) is None
 
-    def test_HEC002S_wind_mode_consistency(self):  # pylint: disable=invalid-name
+    def test_HEC002S_wind_mode_consistency(self):
         """Test that _wind_mode is always an int regardless of update path."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -241,7 +240,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         assert isinstance(ec_fan._wind_mode, int), "handle_server_update should store _wind_mode as int"
         assert ec_fan._wind_mode == 1
 
-    def test_HEC002S_temperature_offset(self):  # pylint: disable=invalid-name
+    def test_HEC002S_temperature_offset(self):
         """Test that temperature offset is applied to evaporative cooler temperature."""
         self.get_devices_file_name = "get_devices_HEC002S.json"
         self.pydreo_manager.load_devices()
@@ -257,7 +256,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         assert ec_fan.temperature_offset == -4
         assert ec_fan.temperature == 76  # raw 80 + offset -4
 
-    def test_HEC006S(self):  # pylint: disable=invalid-name
+    def test_HEC006S(self):
         """Load DR-HEC006S (TurboCool Misting Fan 516S) and verify basic attributes."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -298,7 +297,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         with pytest.raises(ValueError):
             ec_fan.fan_speed = 7
 
-    def test_HEC006S_feature_setters(self):  # pylint: disable=invalid-name
+    def test_HEC006S_feature_setters(self):
         """Test HEC006S setters for added humidifier-style features."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -335,7 +334,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.horizontal_angle = -10
             mock_send_command.assert_called_once_with(ec_fan, {HORIZONTAL_ANGLE_ADJ_KEY: -10})
 
-    def test_HEC006S_preset_mode_setter(self):  # pylint: disable=invalid-name
+    def test_HEC006S_preset_mode_setter(self):
         """Test that HEC006S preset_mode setter sends the 'mode' command key."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -363,7 +362,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         with pytest.raises(ValueError):
             ec_fan.preset_mode = "sleep"
 
-    def test_HEC006S_handle_server_update(self):  # pylint: disable=invalid-name
+    def test_HEC006S_handle_server_update(self):
         """Test handle_server_update processes WebSocket fields correctly for HEC006S."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -424,7 +423,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         ec_fan.handle_server_update({REPORTED_KEY: {HORIZONTAL_ANGLE_ADJ_KEY: -5}})
         assert ec_fan.horizontal_angle == -5
 
-    def test_HEC006S_wind_mode_from_state(self):  # pylint: disable=invalid-name
+    def test_HEC006S_wind_mode_from_state(self):
         """Test that HEC006S correctly reads wind mode from 'mode' state key."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -434,7 +433,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         assert ec_fan._wind_mode == 1
         assert ec_fan.preset_mode == "normal"
 
-    def test_HEC005S_empty_controls_conf_variance(self):  # pylint: disable=invalid-name
+    def test_HEC005S_empty_controls_conf_variance(self):
         """Test DR-HEC005S model variance with empty controlsConf."""
         self.get_devices_file_name = "get_devices_HEC005S.json"
         self.pydreo_manager.load_devices()
@@ -460,7 +459,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         with pytest.raises(ValueError):
             ec_fan.fog_level = 5
 
-    def test_HEC006S_rgbbri_brightness(self):  # pylint: disable=invalid-name
+    def test_HEC006S_rgbbri_brightness(self):
         """DR-HEC006S maps ambient light brightness onto the rgbbri field."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -491,7 +490,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
             ec_fan.rgblevel = 2
             mock_send_command.assert_called_once_with(ec_fan, {RGB_ON_KEY: True})
 
-    def test_HEC006S_rgbth_thresholds(self):  # pylint: disable=invalid-name
+    def test_HEC006S_rgbth_thresholds(self):
         """DR-HEC006S exposes ambient light humidity thresholds via rgbth ('low,high')."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -519,7 +518,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         assert ec_fan.rgbth_low == 25
         assert ec_fan.rgbth_high == 65
 
-    def test_HEC006S_rgbmode_options_and_selection(self):  # pylint: disable=invalid-name
+    def test_HEC006S_rgbmode_options_and_selection(self):
         """DR-HEC006S advertises four ambient light modes and can select each one."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()
@@ -536,7 +535,7 @@ class TestPyDreoEvaporativeCooler(TestBase):
         ec_fan.handle_server_update({REPORTED_KEY: {RGB_MODE: 3}})
         assert ec_fan.rgbmode == 3
 
-    def test_HEC006S_rgbbri_from_server_update(self):  # pylint: disable=invalid-name
+    def test_HEC006S_rgbbri_from_server_update(self):
         """rgbbri brightness is updated from WebSocket reports."""
         self.get_devices_file_name = "get_devices_HEC006S.json"
         self.pydreo_manager.load_devices()

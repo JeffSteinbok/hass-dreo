@@ -1,10 +1,9 @@
 """Tests for Dreo Chef Makers"""
 
-# pylint: disable=used-before-assignment
 import logging
 from datetime import datetime, timezone
 from unittest.mock import patch
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 logger = logging.getLogger(__name__)
@@ -31,7 +30,7 @@ class TestPyDreoChefMaker(TestBase):
         assert len(self.pydreo_manager.devices) == 1
         return self.pydreo_manager.devices[0]
 
-    def test_KCM001S(self):  # pylint: disable=invalid-name
+    def test_KCM001S(self):
         """Load ChefMaker and test sending commands."""
 
         self.get_devices_file_name = "get_devices_KCM001S.json"
@@ -83,8 +82,8 @@ class TestPyDreoChefMaker(TestBase):
         """Cook end time is None when the device has not reported the duration fields."""
         cm = self._load_chefmaker()
         cm.handle_server_update({REPORTED_KEY: {CM_MODE_KEY: "cooking"}})
-        cm._cook_time_estimated = None  # pylint: disable=protected-access
-        cm._cook_time_begin = None  # pylint: disable=protected-access
+        cm._cook_time_estimated = None
+        cm._cook_time_begin = None
         assert cm.cook_end_time is None
 
     def test_update_state_led(self):
@@ -154,7 +153,7 @@ class TestPyDreoChefMaker(TestBase):
     def test_ledpotkepton_setter_noop_already_on(self):
         """Test LED setter skips when already on and set to True."""
         cm = self._load_chefmaker()
-        cm._ledpotkepton = 1  # pylint: disable=protected-access
+        cm._ledpotkepton = 1
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             cm.ledpotkepton = True
             mock_send_command.assert_not_called()
@@ -249,7 +248,7 @@ class TestPyDreoChefMaker(TestBase):
         """
         cm = self._load_chefmaker()
         stale_begin = 1000
-        cm._cook_time_begin = stale_begin  # pylint: disable=protected-access
+        cm._cook_time_begin = stale_begin
 
         # New cook configured: wkestdu arrives, but wkbegin is still the stale value and mode ckcfm.
         cm.handle_server_update({REPORTED_KEY: {CM_MODE_KEY: "ckcfm", COOK_TIME_ESTIMATED_KEY: 300}})

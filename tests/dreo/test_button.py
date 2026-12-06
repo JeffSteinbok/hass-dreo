@@ -1,6 +1,5 @@
 """Tests for the Dreo Button entity."""
 
-# pylint: disable=E1123
 from unittest.mock import MagicMock
 
 from custom_components.dreo import button

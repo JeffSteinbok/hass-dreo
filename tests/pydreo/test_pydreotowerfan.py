@@ -1,10 +1,9 @@
 """Tests for Dreo Fans"""
 
-# pylint: disable=used-before-assignment
 import logging
 from unittest.mock import patch
 import pytest
-from .imports import *  # pylint: disable=W0401,W0614
+from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
 
 logger = logging.getLogger(__name__)
@@ -14,7 +13,7 @@ logger.setLevel(logging.DEBUG)
 class TestPyDreoTowerFan(TestBase):
     """Test PyDreoFan class."""
 
-    def test_HTF005S(self):  # pylint: disable=invalid-name
+    def test_HTF005S(self):
         """Load fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF005S.json"
@@ -102,7 +101,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.oscillating = True
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: True})
 
-    def test_HTF010S(self):  # pylint: disable=invalid-name
+    def test_HTF010S(self):
         """Load fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF010S.json"
@@ -183,13 +182,13 @@ class TestPyDreoTowerFan(TestBase):
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.oscillating = False
             mock_send_command.assert_called_once_with(fan, {OSCON_KEY: False})
-        fan._oscillating = False  # pylint: disable=protected-access
+        fan._oscillating = False
 
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             fan.oscillating = True
             mock_send_command.assert_called_once_with(fan, {OSCON_KEY: True})
 
-    def test_HTF007S(self):  # pylint: disable=invalid-name
+    def test_HTF007S(self):
         """Load HTF007S tower fan (old revision, CMS89F7518/EUR MCU) and test sending commands.
 
         The old hardware revision only supports 4 speed steps.  The override_fn detects the
@@ -261,7 +260,7 @@ class TestPyDreoTowerFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 5
 
-    def test_HTF007S_old_rev(self):  # pylint: disable=invalid-name
+    def test_HTF007S_old_rev(self):
         """Load HTF007S old hardware revision and verify speed range is restricted to 4.
 
         The CMS89F7518/EUR MCU identifies the 4-speed variant; the override_fn
@@ -276,7 +275,7 @@ class TestPyDreoTowerFan(TestBase):
         assert fan.speed_range == (1, 4)
         assert fan.preset_modes == ["normal", "natural", "sleep", "auto"]
 
-    def test_HTF007S_new_rev(self):  # pylint: disable=invalid-name
+    def test_HTF007S_new_rev(self):
         """Load HTF007S new hardware revision and verify speed range is 8.
 
         The newer revision reports a different MCU string; the override_fn should not
@@ -309,7 +308,7 @@ class TestPyDreoTowerFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 9
 
-    def test_HTF007S_bare_mcu(self):  # pylint: disable=invalid-name
+    def test_HTF007S_bare_mcu(self):
         """Load HTF007S with bare CMS89F7518 MCU string (no region suffix) and verify speed range is 4.
 
         Some units report the MCU string without a region suffix (e.g. 'CMS89F7518' instead of
@@ -335,7 +334,7 @@ class TestPyDreoTowerFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 5
 
-    def test_HTF009S(self):  # pylint: disable=invalid-name
+    def test_HTF009S(self):
         """Load HTF009S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF009S.json"
@@ -402,7 +401,7 @@ class TestPyDreoTowerFan(TestBase):
         with pytest.raises(ValueError):
             fan.fan_speed = 10
 
-    def test_HTF018S(self):  # pylint: disable=invalid-name
+    def test_HTF018S(self):
         """Load HTF018S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF018S.json"
@@ -479,7 +478,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.oscillating = False
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
 
-    def test_HTF017S(self):  # pylint: disable=invalid-name
+    def test_HTF017S(self):
         """Load HTF017S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF017S.json"
@@ -555,7 +554,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.oscillating = False
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
 
-    def test_HTF024S(self):  # pylint: disable=invalid-name
+    def test_HTF024S(self):
         """Load HTF024S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF024S.json"
@@ -632,7 +631,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.oscillating = False
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
 
-    def test_HTF021S(self):  # pylint: disable=invalid-name
+    def test_HTF021S(self):
         """Load HTF021S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF021S.json"
@@ -690,7 +689,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.mist = False
             mock_send_command.assert_called_once_with(fan, {MISTON_KEY: False})
 
-    def test_HTF021AS_hoscangle_fallback(self):  # pylint: disable=invalid-name
+    def test_HTF021AS_hoscangle_fallback(self):
         """Load HTF021AS tower fan and map hoscangle to shakehorizonangle."""
         self.get_devices_file_name = "get_devices_HTF021AS.json"
         self.pydreo_manager.load_devices()
@@ -715,7 +714,7 @@ class TestPyDreoTowerFan(TestBase):
         fan.handle_server_update({REPORTED_KEY: {HORIZONTAL_OSCILLATION_ANGLE_KEY: "-15,15"}})
         assert fan.shakehorizonangle == 30
 
-    def test_HTF011S(self):  # pylint: disable=invalid-name
+    def test_HTF011S(self):
         """Load HTF011S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF011S.json"
@@ -792,7 +791,7 @@ class TestPyDreoTowerFan(TestBase):
             fan.oscillating = False
             mock_send_command.assert_called_once_with(fan, {SHAKEHORIZON_KEY: False})
 
-    def test_HTF518S(self):  # pylint: disable=invalid-name
+    def test_HTF518S(self):
         """Load HTF518S tower fan and test sending commands."""
 
         self.get_devices_file_name = "get_devices_HTF518S.json"

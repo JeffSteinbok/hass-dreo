@@ -47,9 +47,6 @@ from .constant import (
     DreoHeaterFanMode,
     TemperatureUnit,
     HeaterOscillationAngles,
-    HEATER_OSCMODE_SWING_MAP,
-    HEATER_SWING_OSCMODE_MAP,
-    SWING_OFF,
 )
 
 from .pydreobasedevice import PyDreoBaseDevice
