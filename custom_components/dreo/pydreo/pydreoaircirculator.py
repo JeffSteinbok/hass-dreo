@@ -172,7 +172,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._rgbic_effect_id: str | None = None
         self._rgbic_remote_slot: int | None = None
         self._rgbic_remote_effects_by_slot: dict[int, tuple[str, str, str]] = {}
-        self._rgbic_effects_by_name: dict[str, tuple[int, int]] = {}
+        self._rgbic_effect_types_by_name: dict[str, int] = {}
         self._rgbic_effect_names_by_id: dict[str, str] = {}
         self._rgbic_fan_on: bool | None = None
         self._atm_brightness_range: tuple[int, int] = (1, 5)
@@ -1127,7 +1127,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
             _LOGGER.warning("Unable to load RGBIC effects for %s; using brightness only", self.name, exc_info=True)
             return False
 
-        effects_by_name = {}
+        effect_types_by_name = {}
         names_by_id = {}
         remote_names_by_reference = {}
         remote_effects_by_slot = {}
@@ -1145,30 +1145,29 @@ class PyDreoAirCirculator(PyDreoFanBase):
                     or not entry.get("referencedId")
                 ):
                     continue
-                # X3 remote slots are one-based and follow the catalog order.
-                # Keep the original position even if an entry is unusable.
-                effects_by_name.setdefault(entry["name"], (effect_type, slot))
                 record_id = str(entry["id"])
                 if effect_type == 2:
-                    # The IR remote reports the resource ID, while the catalog
-                    # has a separate record ID.
+                    # One-based slots follow catalog order. Keep this mapping
+                    # for reports from the device; preset writes are unsupported.
                     reference_id = str(entry["referencedId"])
                     remote_effects_by_slot[slot] = (entry["name"], record_id, reference_id)
                     remote_names_by_reference[reference_id] = entry["name"]
+                else:
+                    effect_types_by_name.setdefault(entry["name"], effect_type)
                 names_by_id[record_id] = entry["name"]
 
         with self._lock:
-            self._rgbic_effects_by_name = effects_by_name
+            self._rgbic_effect_types_by_name = effect_types_by_name
             self._rgbic_effect_names_by_id = remote_names_by_reference | names_by_id
             self._rgbic_remote_effects_by_slot = remote_effects_by_slot
-        if not effects_by_name:
+        if not effect_types_by_name:
             _LOGGER.warning("No usable RGBIC effects for %s; using brightness only", self.name)
-        return bool(effects_by_name)
+        return bool(effect_types_by_name)
 
     @property
     def rgbic_effect_names(self) -> list[str]:
         """Return the selectable catalog names."""
-        return list(self._rgbic_effects_by_name)
+        return list(self._rgbic_effect_types_by_name)
 
     @property
     def rgbic_effect_name(self) -> str | None:
@@ -1193,25 +1192,14 @@ class PyDreoAirCirculator(PyDreoFanBase):
 
     def set_rgbic_effect(self, effect_name: str, *, wake_light: bool = True) -> None:
         """Apply a catalog effect after waking the atmosphere light."""
-        with self._lock:
-            effect = self._rgbic_effects_by_name.get(effect_name)
-            if effect is None:
-                return
-            effect_type, slot = effect
-            preset = self._rgbic_remote_effects_by_slot[slot] if effect_type == 2 else None
+        effect_type = self._rgbic_effect_types_by_name.get(effect_name)
+        if effect_type is None:
+            return
 
-        def apply() -> bool:
-            if preset is not None:
-                _, _, reference_id = preset
-                self._send_command_batch({RGBPRESETSEL_KEY: slot, RGBEFFECTID_KEY: reference_id})
-                return True
-            if effect_type == 3:
-                return self._dreo.set_rgbic_scene_effect(self, effect_name)
-            return self._dreo.set_rgbic_effect(self, effect_name)
-
+        setter = self._dreo.set_rgbic_scene_effect if effect_type == 3 else self._dreo.set_rgbic_effect
         self._schedule_rgbic_effect(
             effect_name,
-            apply,
+            lambda: setter(self, effect_name),
             wake=(lambda: setattr(self, "atm_light_on", True)) if wake_light else None,
         )
 

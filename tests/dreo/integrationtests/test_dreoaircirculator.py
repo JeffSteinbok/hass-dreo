@@ -611,10 +611,10 @@ class TestDreoAirCirculator(IntegrationTestBase):
         assert rgb_light.supported_color_modes == {ColorMode.BRIGHTNESS}
         assert rgb_light.effect == "Preset 3"
 
-        effects = basic + scenes + presets
-        assert len(effects) == 18
-        assert rgb_light.effect_list == [entry["name"] for entry in effects]
-        for entry in effects:
+        selectable_effects = basic + scenes
+        assert len(selectable_effects) == 14
+        assert rgb_light.effect_list == [entry["name"] for entry in selectable_effects]
+        for entry in selectable_effects + presets:
             device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: int(entry["id"])}})
             assert rgb_light.effect == entry["name"]
         device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: "unknown"}})
@@ -646,8 +646,8 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert request.call_args.args == ("/api/device/rgb-effect/edit/batch", "post", [payload])
             assert rgb_light.effect is None
 
-    def test_hpf008s_x3_remote_presets_use_websocket_slots(self, x3_light):
-        """Select all four slots through the light entity without editing the catalog."""
+    def test_hpf008s_x3_remote_presets_are_read_only(self, x3_light):
+        """Report physical preset selections without exposing or applying preset effects."""
         device, rgb_light = x3_light
         response = call_json.get_response_from_file("get_rgb_effect_catalog_HPF008S_X3.json")
         # Use the live catalog's names and distinct record IDs.
@@ -674,37 +674,18 @@ class TestDreoAirCirculator(IntegrationTestBase):
             patch.object(api, "_call_authenticated_api") as request,
             patch(PATCH_SEND_COMMAND) as send,
         ):
-            device.handle_server_update({REPORTED_KEY: {POWERON_KEY: False}})
-            rgb_light.turn_on(effect=presets[0]["name"])
-            send.assert_called_once_with(device, {POWERON_KEY: True, ATMON_KEY: True})
-            _, apply = schedule.call_args.args
-            send.reset_mock()
-            apply()
-            send.assert_called_once_with(
-                device, {RGBPRESETSEL_KEY: 1, RGBEFFECTID_KEY: presets[0]["referencedId"]}
-            )
-            device.handle_server_update({REPORTED_KEY: {
-                POWERON_KEY: True,
-                ATMON_KEY: True,
-                RGBPRESETSEL_KEY: 1,
-                RGBEFFECTID_KEY: presets[0]["referencedId"],
-            }})
-            assert rgb_light.effect == presets[0]["name"]
-
-            for slot, preset in enumerate(presets[1:], start=2):
-                send.reset_mock()
+            device.handle_server_update({REPORTED_KEY: {POWERON_KEY: True, ATMON_KEY: True}})
+            for slot, preset in enumerate(presets, start=1):
+                assert preset["name"] not in rgb_light.effect_list
                 rgb_light.turn_on(effect=preset["name"])
-                send.assert_not_called()
-                _, apply = schedule.call_args.args
-                apply()
-                send.assert_called_once_with(
-                    device, {RGBPRESETSEL_KEY: slot, RGBEFFECTID_KEY: preset["referencedId"]}
-                )
+                device.set_rgbic_effect(preset["name"])
                 device.handle_server_update({REPORTED_KEY: {RGBPRESETSEL_KEY: slot}})
                 device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: preset["referencedId"]}})
                 assert rgb_light.effect == preset["name"]
 
+            schedule.assert_not_called()
             request.assert_not_called()
+            send.assert_not_called()
 
         # On slot 4, an ID-only Cycle report still resolves to the basic effect.
         device.handle_server_update({REPORTED_KEY: {RGBEFFECTID_KEY: basic_cycle["id"]}})
