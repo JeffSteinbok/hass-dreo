@@ -430,26 +430,39 @@ class TestPyDreoReconnect(TestBase):
         assert fetch_catalog.call_count == int(model == "HAP010S")
         notify.assert_called_once_with()
 
-    def test_inflight_snapshot_cannot_overwrite_newer_fan_report(self):
+    @pytest.mark.parametrize("report_on_retry", [False, True])
+    def test_reconnect_retries_when_fan_reports_during_snapshot(self, report_on_retry):
         self.get_devices_file_name = "get_devices_HTF007S.json"
         self.pydreo_manager.load_devices()
         device = self.pydreo_manager.devices[0]
+        initial_speed = device.fan_speed
+        restored_speed = 2 if initial_speed == 1 else 1
         scheduler = self.install_manual_scheduler()
-        notify = MagicMock()
-        device.add_attr_callback(notify)
+        observed_states = []
+        device.add_attr_callback(lambda: observed_states.append((device.is_on, device.fan_speed)))
 
-        def push_report_then_return_stale_snapshot(*_args):
+        def push_power_report():
             self.pydreo_manager._transport_consume_message({
                 "devicesn": device.serial_number, "method": "report", "reported": {"poweron": True},
             })
-            return {"code": 0, "data": {"mixed": {"poweron": {"state": False}}}}, 200
 
-        with patch.object(self.pydreo_manager, "call_dreo_api", side_effect=push_report_then_return_stale_snapshot):
+        def request_state(*_args):
+            live_report = fetch_state.call_count == 1 or report_on_retry
+            if live_report:
+                push_power_report()
+            return {"code": 0, "data": {"mixed": {
+                "poweron": {"state": not live_report}, "windlevel": {"state": restored_speed},
+            }}}, 200
+
+        with patch.object(self.pydreo_manager, "call_dreo_api", side_effect=request_state) as fetch_state:
             self.pydreo_manager._transport_reconnected()
             self.fire_last_scheduled(scheduler)
 
-        assert device._is_on is True
-        notify.assert_called_once_with()
+        assert fetch_state.call_count == 2
+        assert observed_states == [
+            (True, initial_speed),
+            (True, initial_speed if report_on_retry else restored_speed),
+        ]
 
 
 class TestPyDreoTransportConsumeMessage:

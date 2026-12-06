@@ -367,35 +367,43 @@ class PyDreo:  # pylint: disable=function-redefined
             return False
 
         serial_number = device.serial_number
-        with self._transport_reconnect_lock:
-            report_generation = self._device_report_generations.get(serial_number, 0)
+        reconnect_refresh = expected_transport_reconnect_generation is not None
+        attempts = 2 if reconnect_refresh else 1
 
         self.in_process = True
         try:
-            if self.debug_test_mode:
-                _LOGGER.debug("load_device_state: Debug Test Mode is enabled.  Using test payload.")
-                response = self.debug_test_mode_payload.get(serial_number)
-            else:
-                response, _ = self.call_dreo_api(DREO_API_DEVICESTATE, {DEVICESN_KEY: serial_number})
+            for _ in range(attempts):
+                with self._transport_reconnect_lock:
+                    if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
+                        return False
+                    report_generation = self._device_report_generations.get(serial_number, 0)
 
-            with self._transport_reconnect_lock:
-                if expected_transport_reconnect_generation is not None and (
-                    expected_transport_reconnect_generation != self._transport_reconnect_generation
-                    or report_generation != self._device_report_generations.get(serial_number, 0)
-                ):
-                    _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshot for %s", device.name)
-                    return False
+                if self.debug_test_mode:
+                    _LOGGER.debug("load_device_state: Debug Test Mode is enabled.  Using test payload.")
+                    response = self.debug_test_mode_payload.get(serial_number)
+                else:
+                    response, _ = self.call_dreo_api(DREO_API_DEVICESTATE, {DEVICESN_KEY: serial_number})
 
-                device.raw_state = response
-                if not response or not Helpers.code_check(response):
-                    _LOGGER.error("load_device_state: Error retrieving device state: %s", device.name)
-                    return False
-                if DATA_KEY not in response or MIXED_KEY not in response[DATA_KEY]:
-                    _LOGGER.error("load_device_state: Mixed state in response not found: %s", device.name)
-                    return False
+                with self._transport_reconnect_lock:
+                    if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
+                        return False
+                    if reconnect_refresh and report_generation != self._device_report_generations.get(serial_number, 0):
+                        # Retry once so fields missing from the report can still recover.
+                        continue
 
-                device.update_state(response[DATA_KEY][MIXED_KEY])
-                return True
+                    device.raw_state = response
+                    if not response or not Helpers.code_check(response):
+                        _LOGGER.error("load_device_state: Error retrieving device state: %s", device.name)
+                        return False
+                    if DATA_KEY not in response or MIXED_KEY not in response[DATA_KEY]:
+                        _LOGGER.error("load_device_state: Mixed state in response not found: %s", device.name)
+                        return False
+
+                    device.update_state(response[DATA_KEY][MIXED_KEY])
+                    return True
+
+            _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshots for %s", device.name)
+            return False
         finally:
             self.in_process = False
 
