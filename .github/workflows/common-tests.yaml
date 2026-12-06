@@ -38,7 +38,7 @@ jobs:
           # The minimum HA's aiodns 3.5.0 uses the pycares 4 API.
           requirements+=("homeassistant==$minimum_version" "pycares<5")
         fi
-        python -m pip install pytest ruff "${requirements[@]}"
+        python -m pip install "${requirements[@]}"
         python -c 'from importlib.metadata import version; print("Home Assistant", version("homeassistant"))'
     - name: Lint with Ruff
       run: |

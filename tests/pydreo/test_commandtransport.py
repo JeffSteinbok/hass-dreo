@@ -524,9 +524,6 @@ class TestCommandTransport:
 
             mock_ws = AsyncMock()
 
-            # Make consumer complete quickly
-            mock_ws.__aiter__.return_value = iter([])
-
             # Track if ping task gets cancelled
             ping_cancelled = [False]
 
@@ -538,7 +535,7 @@ class TestCommandTransport:
                     raise
 
             # Patch the handlers
-            with patch.object(transport, "_ws_consumer_handler", return_value=asyncio.sleep(0)):
+            with patch.object(transport, "_ws_consumer_handler", return_value=None):
                 with patch.object(transport, "_ws_ping_handler", side_effect=mock_ping_handler):
                     await transport._ws_handler(mock_ws)
 
