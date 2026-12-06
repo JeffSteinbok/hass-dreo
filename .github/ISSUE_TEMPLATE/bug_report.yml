@@ -7,11 +7,11 @@ body:
       value: |
         ## ⚠️ Logs and diagnostics are essential
 
-        I only personally own 2 Dreo devices. This project supports many more than that, and the **only** way I can debug issues with devices I don't own is if you provide logs and diagnostics. Bug reports without this information are very difficult to act on and may be closed.
+        I only personally own 2 Dreo devices. This project supports many more than that, and debug logs and any available diagnostics help me investigate issues with devices I don't own.
 
         Please follow the [debugging instructions](https://github.com/JeffSteinbok/hass-dreo?tab=readme-ov-file#debugging) to collect:
-        1. **Diagnostics JSON** — download from Settings → Devices → Dreo → ⋮ → Download diagnostics
-        2. **Debug logs** — enable debug logging, reproduce the issue, then download full logs
+        1. **Debug logs** — enable debug logging, reproduce the issue, then download full logs
+        2. **Diagnostics JSON** (if setup succeeds) — download from Settings → Devices & Services → Dreo → ⋮ → Download diagnostics
 
   - type: textarea
     id: description
@@ -52,25 +52,28 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: setup-succeeded
+    attributes:
+      label: Can the integration be set up?
+      description: Select No if a login or setup failure prevents you from completing setup.
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+
   - type: textarea
     id: diagnostics
     attributes:
       label: Diagnostics
       description: >
-        Attach your diagnostics JSON file here. This is **required** and is the most important
-        piece of information for debugging. Without it, we cannot see your device configuration.
+        Attach your diagnostics JSON file here. Diagnostics are required if the integration can be set up.
+        If login or setup fails before you can download diagnostics, leave this field blank.
         See [how to download diagnostics](https://github.com/JeffSteinbok/hass-dreo?tab=readme-ov-file#debugging)
         for instructions.
     validations:
-      required: true
-
-  - type: checkboxes
-    id: diagnostics-confirm
-    attributes:
-      label: Diagnostics attached
-      options:
-        - label: I have attached [diagnostics](https://github.com/JeffSteinbok/hass-dreo?tab=readme-ov-file#debugging).
-          required: true
+      required: false
 
   - type: textarea
     id: logs
