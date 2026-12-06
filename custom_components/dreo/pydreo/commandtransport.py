@@ -26,12 +26,24 @@ WEBSOCKET_PING_INTERVAL = 15  # seconds between keepalive pings
 WEBSOCKET_PING_MESSAGE = "2"  # Dreo WebSocket keepalive message
 MAX_RETRY_COUNT = 3
 RETRY_DELAY = 5  # seconds between send retries
+WEBSOCKET_RETRY_DELAY = 5
+WEBSOCKET_MAX_RETRY_DELAY = 300
+
+
+class LoginRejected(Exception):
+    """Login cannot proceed with the configured credentials."""
 
 
 class CommandTransport:
     """Command transport class for Dreo API."""
 
-    def __init__(self, recv_callback: Callable[[dict], None], reconnect_callback: Callable[[], None] | None = None):
+    def __init__(
+        self,
+        recv_callback: Callable[[dict], None],
+        reconnect_callback: Callable[[], None] | None = None,
+        *,
+        auth_failed_callback: Callable[[], bool] | None = None,
+    ):
 
         self._event_thread = None
         self._ws = None
@@ -41,11 +53,13 @@ class CommandTransport:
         self._testonly_signal_interrupt = False
         self._auto_reconnect = True
         self._loop = None
+        self._stop_event = None
 
         self._api_server_region = None
         self._token = None
         self._recv_callback = recv_callback
         self._reconnect_callback = reconnect_callback
+        self._auth_failed_callback = auth_failed_callback
 
     @property
     def auto_reconnect(self) -> bool:
@@ -83,6 +97,13 @@ class CommandTransport:
         self._signal_close = True
         self._transport_enabled = False
 
+        loop, stop_event = self._loop, self._stop_event
+        if loop is not None and stop_event is not None:
+            try:
+                loop.call_soon_threadsafe(stop_event.set)
+            except RuntimeError:
+                pass  # The WebSocket loop has already exited.
+
         # Close WebSocket from the WS thread's event loop if available
         if self._loop and self._ws and not getattr(self._ws, "closed", False):
             try:
@@ -111,20 +132,24 @@ class CommandTransport:
         _LOGGER.info("_start_websocket: Starting WebSocket for incoming changes and commands.")
         self._loop = asyncio.get_running_loop()
         self._ws_send_lock = asyncio.Lock()
+        self._stop_event = asyncio.Event()
 
         try:
             connected_once = False
+            retry_delay = WEBSOCKET_RETRY_DELAY
             while not self._signal_close:
                 # Rebuild URL each attempt so a refreshed token is always used
                 url = f"wss://wsb-{self._api_server_region}.dreo-tech.com/websocket?accessToken={self._token}&timestamp={Helpers.api_timestamp()}"
                 try:
-                    async for ws in websockets.connect(url, logger=_WEBSOCKET_LOGGER):
+                    # Give the outer loop control of every failed handshake.
+                    async for ws in websockets.connect(url, process_exception=lambda exc: exc, logger=_WEBSOCKET_LOGGER):
                         if self._signal_close:
                             _LOGGER.info("_start_websocket: Transport has been stopped")
                             break
 
                         try:
                             self._ws = ws
+                            retry_delay = WEBSOCKET_RETRY_DELAY
                             _LOGGER.info("_start_websocket: WebSocket successfully opened")
                             if connected_once and self._reconnect_callback is not None:
                                 try:
@@ -135,6 +160,8 @@ class CommandTransport:
                             await self._ws_handler(ws)
                         except websockets.exceptions.ConnectionClosed:
                             pass
+                        finally:
+                            self._ws = None
 
                         if not self._auto_reconnect:
                             _LOGGER.error("_start_websocket: WebSocket appears closed.  Not Reconnecting.  Restart HA to reconnect.")
@@ -145,14 +172,33 @@ class CommandTransport:
                         break
 
                 except Exception as ex:  # pylint: disable=broad-except
-                    _LOGGER.error("_start_websocket: WebSocket connection failed: %s", type(ex).__name__)
+                    status = ex.response.status_code if isinstance(ex, websockets.exceptions.InvalidStatus) else None
+                    failure = f"HTTP {status}" if status is not None else type(ex).__name__
+                    log = _LOGGER.warning if retry_delay == WEBSOCKET_RETRY_DELAY else _LOGGER.debug
+                    log("_start_websocket: WebSocket connection failed (%s)", failure)
                     if not self._auto_reconnect or self._signal_close:
                         break
-                    await asyncio.sleep(RETRY_DELAY)
+                    if status in (401, 403) and self._auth_failed_callback is not None:
+                        try:
+                            refreshed = await asyncio.to_thread(self._auth_failed_callback)
+                        except LoginRejected:
+                            _LOGGER.error("_start_websocket: Dreo credentials rejected or unavailable. WebSocket reconnect stopped.")
+                            self._transport_enabled = False
+                            break
+                        except Exception:  # pylint: disable=broad-except
+                            refreshed = False
+                        if not refreshed:
+                            log("_start_websocket: Dreo re-login failed. Retrying in %s seconds.", retry_delay)
+                    try:
+                        await asyncio.wait_for(self._stop_event.wait(), timeout=retry_delay)
+                    except TimeoutError:
+                        pass
+                    retry_delay = min(retry_delay * 2, WEBSOCKET_MAX_RETRY_DELAY)
 
         finally:
             # Always clear loop and ws references, even on unhandled BaseException
             self._loop = None
+            self._stop_event = None
             self._ws = None
             _LOGGER.info("_start_websocket: Transport has been stopped and thread done")
 

@@ -8,6 +8,7 @@ import threading
 import sys
 
 import json
+from functools import partial
 from itertools import chain
 from typing import Callable, NoReturn, Optional, Tuple, TypeAlias
 from asyncio.exceptions import CancelledError
@@ -15,7 +16,7 @@ from asyncio.exceptions import CancelledError
 from .constant import *
 from .helpers import Helpers
 from .models import *
-from .commandtransport import CommandTransport
+from .commandtransport import CommandTransport, LoginRejected
 from .pydreobasedevice import PyDreoBaseDevice, UnknownModelError, UnknownProductError
 from .pydreounknowndevice import PyDreoUnknownDevice
 from .pydreotowerfan import PyDreoTowerFan
@@ -143,7 +144,12 @@ class PyDreo:  # pylint: disable=function-redefined
         language: str | None = None,
     ) -> None:
         """Initialize Dreo class with username, password and time zone."""
-        self._transport = CommandTransport(self._transport_consume_message, self._transport_reconnected)
+        self._re_login_lock = threading.Lock()
+        self._transport = CommandTransport(
+            self._transport_consume_message,
+            self._transport_reconnected,
+            auth_failed_callback=partial(self._re_login, raise_on_rejection=True),
+        )
         self._transport_reconnect_generation = 0
         self._transport_reconnect_lock = threading.Lock()
 
@@ -395,8 +401,8 @@ class PyDreo:  # pylint: disable=function-redefined
 
         return proc_return
 
-    def login(self) -> bool:
-        """Return True if log in request succeeds."""
+    def login(self, *, raise_on_rejection: bool = False) -> bool:
+        """Return login success, optionally raising on a credential failure."""
 
         if self.debug_test_mode:
             self.enabled = True
@@ -413,6 +419,8 @@ class PyDreo:  # pylint: disable=function-redefined
 
         user_check = isinstance(self.username, str) and len(self.username) > 0
         pass_check = isinstance(self.password, str) and len(self.password) > 0
+        if raise_on_rejection and not (user_check and pass_check):
+            raise LoginRejected
         if user_check is False:
             _LOGGER.error("login: Username invalid")
             return False
@@ -421,9 +429,13 @@ class PyDreo:  # pylint: disable=function-redefined
             return False
         response, status_code = self.call_dreo_api(DREO_API_LOGIN)
 
+        if raise_on_rejection and status_code in (401, 403):
+            raise LoginRejected
+
         if response is None:
-            status_msg = f"status: {status_code}" if status_code else "no status code"
-            _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
+            if not raise_on_rejection:
+                status_msg = f"status: {status_code}" if status_code else "no status code"
+                _LOGGER.error("login: No response from Dreo API (%s). Check network connectivity and API endpoint.", status_msg)
             return False
 
         if Helpers.code_check(response) and DATA_KEY in response:
@@ -433,12 +445,17 @@ class PyDreo:  # pylint: disable=function-redefined
             if auth_region != self.auth_region:
                 _LOGGER.info("login: Dreo Auth reports different region than current; retrying.")
                 self.auth_region = auth_region
-                return self.login()
+                return self.login(raise_on_rejection=True) if raise_on_rejection else self.login()
             else:
                 self.token = response[DATA_KEY][ACCESS_TOKEN_KEY]
                 self.enabled = True
                 _LOGGER.debug("login: Login successful")
                 return True
+
+        if raise_on_rejection:
+            if isinstance(response, dict) and str(response.get("msg", "")).strip().casefold() == "invalid credentials":
+                raise LoginRejected
+            return False
 
         # Provide more detailed error information
         if response and isinstance(response, dict):
@@ -824,20 +841,29 @@ class PyDreo:  # pylint: disable=function-redefined
 
         return response, status_code
 
-    def _re_login(self) -> bool:
+    def _re_login(self, *, raise_on_rejection: bool = False) -> bool:
         """Re-authenticate to refresh the token. Updates transport if running."""
-        _LOGGER.info("_re_login: Attempting to refresh authentication token")
-        old_token = self.token
-        # Clear token so login() performs a real authentication
-        self.token = None
-        if self.login():
-            _LOGGER.info("_re_login: Re-login successful, token refreshed")
-            # Update the WebSocket transport with the new token
-            if not self.debug_test_mode and self.token != old_token:
-                self._transport.update_token(self.token)
-            return True
-        _LOGGER.error("_re_login: Re-login failed")
-        return False
+        # REST calls and the WebSocket worker can both trigger re-login.
+        with self._re_login_lock:
+            _LOGGER.info("_re_login: Attempting to refresh authentication token")
+            old_token = self.token
+            # Clear token so login() performs a real authentication
+            self.token = None
+            refreshed = False
+            try:
+                refreshed = self.login(raise_on_rejection=True) if raise_on_rejection else self.login()
+            finally:
+                if not refreshed:
+                    self.token = old_token
+            if refreshed:
+                _LOGGER.info("_re_login: Re-login successful, token refreshed")
+                # Update the WebSocket transport with the new token
+                if not self.debug_test_mode and self.token != old_token:
+                    self._transport.update_token(self.token)
+                return True
+            log = _LOGGER.debug if raise_on_rejection else _LOGGER.error
+            log("_re_login: Re-login failed")
+            return False
 
     def set_schedule_call_later(self, schedule_call_later: ScheduleCallLater | None) -> None:
         """Install a host delayed-call scheduler (e.g. HA ``async_call_later``).
