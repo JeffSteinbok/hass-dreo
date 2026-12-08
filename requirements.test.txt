@@ -1,5 +1,5 @@
 # Strictly for tests
-pytest>=9,<10
+pytest>=9.2.0,<10
 pytest-cov
 pytest-mock
 pyyaml
