@@ -107,7 +107,8 @@ The integration supports multiple device types, each mapped to Home Assistant pl
 3. Create or extend device class (e.g., `PyDreoTowerFan`)
 4. Add Home Assistant entity wrapper (e.g., `DreoFanHA`)
 5. Add test coverage with device JSON in `e2e_test_data/`
-6. Update README.md with supported model
+6. Add or update the model's entry in [SUPPORTED_MODELS.md](../SUPPORTED_MODELS.md).
+7. Add or update the model's row in [DEVICE_OWNERS.md](../DEVICE_OWNERS.md) with the GitHub username of the requester or tester and a link to the issue or PR that documents their involvement.
 
 ### Configuration Flow
 
@@ -135,8 +136,8 @@ The integration includes a special debug mode for testing without live devices:
 4. Create/update device class if needed
 5. Add test JSON to `custom_components/dreo/e2e_test_data/`
 6. Write integration test in `tests/dreo/integrationtests/`
-7. Update README.md with the new supported model
-8. Update [DEVICE_OWNERS.md](../DEVICE_OWNERS.md) with the GitHub username of the person who reported the device (from the GitHub issue), the issue number, and the device model, following the existing table format
+7. Add or update the model's entry in [SUPPORTED_MODELS.md](../SUPPORTED_MODELS.md).
+8. Add or update the model's row in [DEVICE_OWNERS.md](../DEVICE_OWNERS.md) with the GitHub username of the requester or tester and a link to the issue or PR that documents their involvement.
 
 ### Fixing a Bug
 

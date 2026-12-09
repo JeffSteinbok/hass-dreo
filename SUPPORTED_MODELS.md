@@ -162,4 +162,4 @@ If you have a Dreo device that's not listed here, please [open an issue](https:/
 - What preset modes are available
 - Any special features
 
-See the [Adding New Devices](#adding-new-devices) section in the main README for more details on how to help add support for your device.
+When adding support for a model, add or update its entry here and its row in [DEVICE_OWNERS.md](DEVICE_OWNERS.md). Record the GitHub username of the requester or tester and link to the issue or PR that documents their involvement. See the [contribution guide](CONTRIBUTING.md) for the full workflow.
