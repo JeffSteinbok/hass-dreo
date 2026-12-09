@@ -326,6 +326,16 @@ def _hpf015s_mcu_override(device) -> None:
 SUPPORTED_DEVICES = {
     # Tower Fans
     "DR-HTF": DreoDeviceDetails(device_type=DreoDeviceType.TOWER_FAN),
+    "DR-HTF006S": DreoDeviceDetails(
+        device_type=DreoDeviceType.TOWER_FAN,
+        preset_modes=[
+            ("normal", 1),
+            ("natural", 2),
+            ("sleep", 3),
+            ("auto", 4),
+        ],
+        device_ranges={SPEED_RANGE: (1, 8)},
+    ),
     "DR-HTF007S": DreoDeviceDetails(
         device_type=DreoDeviceType.TOWER_FAN,
         preset_modes=[

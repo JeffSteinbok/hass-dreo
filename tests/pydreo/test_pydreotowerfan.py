@@ -13,6 +13,31 @@ logger.setLevel(logging.DEBUG)
 class TestPyDreoTowerFan(TestBase):
     """Test PyDreoFan class."""
 
+    def test_HTF006S(self):
+        """Discover the TF306S and use its speed range and numeric presets."""
+        devices = [{"deviceId": "fan", "sn": "SN1", "model": "DR-HTF006S"}]
+        self.mock_api.side_effect = [
+            ({"code": 0, "data": {"list": devices}}, 200),
+            ({"code": 0, "data": {"mixed": {WINDTYPE_KEY: 1}}}, 200),
+        ]
+
+        assert self.pydreo_manager.load_devices() is True
+        fan, = self.pydreo_manager.devices
+        assert isinstance(fan, PyDreoTowerFan)
+        assert fan.speed_range == (1, 8)
+        assert fan.preset_modes == ["normal", "natural", "sleep", "auto"]
+
+        for mode, value in [("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4)]:
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                fan.preset_mode = mode
+                mock_send_command.assert_called_once_with(fan, {WINDTYPE_KEY: value})
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            fan.fan_speed = 8
+            mock_send_command.assert_called_once_with(fan, {WINDLEVEL_KEY: 8})
+        with pytest.raises(ValueError):
+            fan.fan_speed = 9
+
     def test_HTF005S(self):
         """Load fan and test sending commands."""
 
