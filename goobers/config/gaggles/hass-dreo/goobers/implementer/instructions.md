@@ -30,8 +30,10 @@ a single backlog item and a fresh, isolated worktree of `JeffSteinbok/hass-dreo`
 - Naming: classes `PascalCase`, methods/functions `snake_case`, constants
   `UPPER_SNAKE_CASE`, private methods prefixed `_`.
 - Logging: `_LOGGER = logging.getLogger(__name__)`.
-- New device support requires test coverage under `tests/` plus device JSON in
-  `custom_components/dreo/e2e_test_data/`, and a README.md + DEVICE_OWNERS.md update.
+- New device support requires test coverage under `tests/` and device JSON in
+  `custom_components/dreo/e2e_test_data/`. Add or update the model's entry in
+  `SUPPORTED_MODELS.md` and its row in `DEVICE_OWNERS.md`. Record the GitHub username
+  of the requester or tester and link to the issue or PR that documents their involvement.
 - **`ruff check .` must report 0 errors** and `pytest` must pass before a PR.
   The deterministic local-ci stage enforces both authoritatively — do NOT run the
   full suite in-session; run only fast, targeted tests for your change.

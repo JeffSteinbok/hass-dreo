@@ -120,7 +120,8 @@ This script will:
 2. Run the deployment script with `--debug` flag
 3. Test your changes in Home Assistant with the debug mode enabled
 4. When satisfied, deploy without `--debug` flag for normal operation
-5. Update [DEVICE_OWNERS.md](DEVICE_OWNERS.md) with the GitHub username of the person who owns/contributed the device data, following the existing table format
+5. For new model support, add or update the model's row in [DEVICE_OWNERS.md](DEVICE_OWNERS.md) with the GitHub username of the requester or tester and a link to the issue or PR that documents their involvement.
+6. Add or update the model's entry in [SUPPORTED_MODELS.md](SUPPORTED_MODELS.md).
 
 Make sure you have Debug logging enabled in Home Assistant so you can confirm your files are loading correctly.
 
