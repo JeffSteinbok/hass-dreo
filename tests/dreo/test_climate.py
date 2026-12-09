@@ -195,10 +195,10 @@ class TestDreoClimatePlatform(TestDeviceBase):
             mock_pydreo = MagicMock()
             mock_pydreo.devices = [heater]
 
-            mock_hass = MagicMock()
-            mock_hass.data = {DOMAIN: {PYDREO_MANAGER: mock_pydreo}}
-
             mock_config_entry = MagicMock()
+            mock_config_entry.entry_id = "test-entry"
+            mock_hass = MagicMock()
+            mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_pydreo}}}
             mock_add_entities = MagicMock()
 
             asyncio.run(climate.async_setup_entry(mock_hass, mock_config_entry, mock_add_entities))

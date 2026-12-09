@@ -8,6 +8,12 @@ from collections import OrderedDict
 from custom_components.dreo.config_flow import DreoFlowHandler, OptionsFlowHandler, OPTIONS_SCHEMA
 
 
+def mock_unique_id(flow):
+    """Stub Home Assistant's config-entry uniqueness methods."""
+    flow.async_set_unique_id = AsyncMock()
+    flow._abort_if_unique_id_configured = MagicMock()
+
+
 class TestDreoFlowHandler:
     """Tests for DreoFlowHandler."""
 
@@ -66,21 +72,29 @@ class TestDreoFlowHandler:
         assert result == "form_result"
         flow._show_form.assert_called_once_with()
 
-    def test_async_step_user_existing_entry(self):
-        """Test async_step_user with existing entry returns single_instance_allowed abort."""
+    def test_async_step_user_duplicate_account_aborts(self):
+        """Do not allow the same account to be configured twice."""
         flow = DreoFlowHandler()
-        flow._async_current_entries = MagicMock(return_value=[{"some": "entry"}])
+        flow._async_current_entries = MagicMock(return_value=[
+            MagicMock(data={"username": " Test@Example.com "}),
+        ])
         flow.async_abort = MagicMock(return_value="abort_result")
 
-        result = asyncio.run(flow.async_step_user(user_input={}))
+        result = asyncio.run(flow.async_step_user(user_input={
+            "username": "test@example.com",
+            "password": "password",
+        }))
 
         assert result == "abort_result"
-        flow.async_abort.assert_called_once_with(reason="single_instance_allowed")
+        flow.async_abort.assert_called_once_with(reason="already_configured")
 
     def test_async_step_user_login_success_trims_username(self):
         """Use the trimmed username for login, the entry title, and saved data."""
         flow = DreoFlowHandler()
-        flow._async_current_entries = MagicMock(return_value=[])
+        mock_unique_id(flow)
+        flow._async_current_entries = MagicMock(return_value=[
+            MagicMock(data={"username": "other@example.com"}),
+        ])
         flow.async_create_entry = MagicMock(return_value="entry_result")
 
         mock_hass = MagicMock()
@@ -100,6 +114,8 @@ class TestDreoFlowHandler:
         assert result == "entry_result"
         assert flow._username == "Test@example.com"
         assert flow._password == password
+        flow.async_set_unique_id.assert_awaited_once_with("test@example.com")
+        flow._abort_if_unique_id_configured.assert_called_once_with()
 
         # Verify PyDreo was instantiated correctly
         mock_pydreo.assert_called_once_with("Test@example.com", password, region=None)
@@ -116,6 +132,7 @@ class TestDreoFlowHandler:
     def test_async_step_user_login_success_with_eu_region(self):
         """Test async_step_user stores and passes an explicit EU region."""
         flow = DreoFlowHandler()
+        mock_unique_id(flow)
         flow._async_current_entries = MagicMock(return_value=[])
         flow.async_create_entry = MagicMock(return_value="entry_result")
 
@@ -147,6 +164,7 @@ class TestDreoFlowHandler:
         """Report rejected credentials and connection errors separately."""
         flow = DreoFlowHandler()
         flow._async_current_entries = MagicMock(return_value=[])
+        mock_unique_id(flow)
         flow._show_form = MagicMock(return_value="form_with_error")
 
         mock_hass = MagicMock()

@@ -10,6 +10,7 @@ from .pydreo import PyDreo
 from .pydreo.helpers import Helpers
 from .haimports import *
 from .const import DOMAIN, PYDREO_MANAGER
+from .entry_data import get_entry_data
 
 KEYS_TO_REDACT = {
     "sn",
@@ -43,7 +44,7 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    pydreo_manager: PyDreo = get_entry_data(hass, entry)[PYDREO_MANAGER]
 
     return _get_diagnostics(pydreo_manager)
 

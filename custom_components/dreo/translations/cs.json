@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Povolena je pouze jedna instance.",
+      "already_configured": "Tento účet je již nakonfigurován.",
       "reauth_successful": "Ověření bylo úspěšné."
     }
   },

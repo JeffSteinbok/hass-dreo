@@ -239,10 +239,10 @@ class TestAsyncGetConfigEntryDiagnostics:
         mock_manager.raw_response = {"devices": [{"sn": "ABC123"}]}
 
         # Set up hass.data
-        mock_hass.data = {DOMAIN: {PYDREO_MANAGER: mock_manager}}
-
         # Create mock config entry
         mock_entry = MagicMock()
+        mock_entry.entry_id = "test-entry"
+        mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_manager}}}
 
         # Call the async function
         result = asyncio.run(async_get_config_entry_diagnostics(mock_hass, mock_entry))
@@ -269,9 +269,9 @@ class TestAsyncGetConfigEntryDiagnostics:
         mock_manager.devices = devices
         mock_manager.raw_response = {"username": "test@example.com", "devices": [{"sn": f"SN{i}"} for i in range(3)]}
 
-        mock_hass.data = {DOMAIN: {PYDREO_MANAGER: mock_manager}}
-
         mock_entry = MagicMock()
+        mock_entry.entry_id = "test-entry"
+        mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_manager}}}
 
         result = asyncio.run(async_get_config_entry_diagnostics(mock_hass, mock_entry))
 

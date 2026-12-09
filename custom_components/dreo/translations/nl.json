@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Er is slechts één instantie toegestaan.",
+      "already_configured": "Dit account is al geconfigureerd.",
       "reauth_successful": "Opnieuw verifiëren is gelukt."
     }
   },

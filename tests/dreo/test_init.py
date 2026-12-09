@@ -43,15 +43,12 @@ class TestInit:
         assert "model: DR-HAP010S" in services
         assert "serial_number" not in services
 
-    def test_rgbic_segment_service_validates_calls_and_unloads(self, tmp_path, caplog, monkeypatch):
+    def test_rgbic_segment_service_validates_calls_and_unloads(self, tmp_path, caplog):
         from homeassistant.core import HomeAssistant
         from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
         from homeassistant.config_entries import ConfigEntry, ConfigEntryState, SOURCE_USER
-        from homeassistant.helpers import frame
-        from homeassistant.loader import DATA_CUSTOM_COMPONENTS
         from types import MappingProxyType
-        import custom_components.dreo as dreo_integration
-        from custom_components.dreo import async_setup_entry
+        from custom_components.dreo import async_setup_entry, async_unload_entry
         from custom_components.dreo.const import DOMAIN
         from custom_components.dreo.pydreo.constant import DreoDeviceType
         from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
@@ -86,7 +83,6 @@ class TestInit:
                 options={},
                 source=SOURCE_USER,
                 state=ConfigEntryState.LOADED,
-                subentries_data=None,
                 title="Dreo test",
                 unique_id="530S-SERIAL",
                 version=1,
@@ -168,15 +164,7 @@ class TestInit:
                 await call_service({"device_id": "ha-530s", "colors": [1]})
 
             assert hass.services.has_service(DOMAIN, "set_rgbic_segments")
-            integration = MagicMock()
-            integration.domain = DOMAIN
-            integration.is_built_in = False
-            integration.async_get_component = AsyncMock(return_value=dreo_integration)
-            # Recreate the bootstrap state HA uses to recognize custom integrations on unload.
-            hass.data[DATA_CUSTOM_COMPONENTS] = {DOMAIN: integration}
-            monkeypatch.setattr(frame._hass, "hass", hass)
-            async with config_entry.setup_lock:
-                assert await config_entry.async_unload(hass, integration=integration)
+            assert await async_unload_entry(hass, config_entry)
             assert not hass.services.has_service(DOMAIN, "set_rgbic_segments")
 
         asyncio.run(exercise_service())
@@ -263,14 +251,56 @@ class TestInit:
 
         assert result is True
         assert "dreo" in mock_hass.data
-        assert "pydreo_manager" in mock_hass.data["dreo"]
-        assert "platforms" in mock_hass.data["dreo"]
+        assert "pydreo_manager" in mock_hass.data["dreo"][mock_entry.entry_id]
+        assert "platforms" in mock_hass.data["dreo"][mock_entry.entry_id]
 
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert platforms == ({Platform.FAN, Platform.SENSOR, Platform.SWITCH, Platform.NUMBER} if has_fan else set())
 
         mock_pydreo.start_transport.assert_called_once()
         mock_hass.config_entries.async_forward_entry_setups.assert_awaited_once_with(mock_entry, platforms)
+
+    def test_multiple_accounts_keep_independent_runtime_data_and_service(self):
+        """Unloading one account must leave the other account and shared service active."""
+        from custom_components.dreo import async_setup_entry, async_unload_entry
+        from custom_components.dreo.const import DOMAIN, PYDREO_MANAGER
+
+        hass = MagicMock(data={})
+        hass.async_add_executor_job = AsyncMock(side_effect=[True, True, True, True, None, None])
+        hass.config_entries.async_forward_entry_setups = AsyncMock()
+        hass.config_entries.async_unload_platforms = AsyncMock(return_value=True)
+        hass.services.has_service.side_effect = [False, True]
+
+        entries = [
+            MagicMock(
+                entry_id=f"account-{index}",
+                data={"username": f"account{index}@example.com", "password": "password"},
+                options={},
+            )
+            for index in (1, 2)
+        ]
+        managers = [MagicMock(devices=[]), MagicMock(devices=[])]
+
+        async def exercise():
+            with (
+                patch("custom_components.dreo.pydreo.PyDreo", side_effect=managers),
+                patch("custom_components.dreo._install_ha_call_later_scheduler"),
+            ):
+                for entry in entries:
+                    assert await async_setup_entry(hass, entry)
+
+            assert hass.data[DOMAIN][entries[0].entry_id][PYDREO_MANAGER] is managers[0]
+            assert hass.data[DOMAIN][entries[1].entry_id][PYDREO_MANAGER] is managers[1]
+
+            assert await async_unload_entry(hass, entries[0])
+            assert entries[1].entry_id in hass.data[DOMAIN]
+            hass.services.async_remove.assert_not_called()
+
+            assert await async_unload_entry(hass, entries[1])
+            assert DOMAIN not in hass.data
+            hass.services.async_remove.assert_called_once_with(DOMAIN, "set_rgbic_segments")
+
+        asyncio.run(exercise())
 
     def test_purifier_only_setup_forwards_light_platform(self):
         """Load the light platform when the only device is an air purifier."""
@@ -320,7 +350,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.CLIMATE in platforms
         assert Platform.SENSOR in platforms
         assert Platform.SWITCH in platforms
@@ -359,7 +389,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.FAN in platforms
         assert Platform.LIGHT in platforms
         assert Platform.SENSOR in platforms
@@ -396,7 +426,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.FAN in platforms
         assert Platform.LIGHT in platforms
         assert Platform.SENSOR in platforms
@@ -435,7 +465,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.HUMIDIFIER in platforms
         assert Platform.SENSOR in platforms
         assert Platform.SWITCH in platforms
@@ -472,7 +502,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.HUMIDIFIER in platforms
         assert Platform.FAN in platforms
         assert Platform.SENSOR in platforms
@@ -509,7 +539,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.SENSOR in platforms
         assert Platform.SWITCH in platforms
         assert Platform.NUMBER in platforms
@@ -547,7 +577,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        platforms = mock_hass.data["dreo"]["platforms"]
+        platforms = mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         assert Platform.FAN in platforms
         assert Platform.SENSOR in platforms
         assert Platform.SWITCH in platforms
@@ -630,9 +660,10 @@ class TestInit:
         mock_hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
         platforms = {Platform.FAN, Platform.SENSOR}
         domain_data = {"pydreo_manager": mock_pydreo, "platforms": platforms}
-        mock_hass.data = {"dreo": domain_data}
-        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=unload_ok)
         mock_entry = MagicMock()
+        mock_entry.entry_id = "test-entry"
+        mock_hass.data = {"dreo": {"test-entry": domain_data}}
+        mock_hass.config_entries.async_unload_platforms = AsyncMock(return_value=unload_ok)
 
         assert asyncio.run(async_unload_entry(mock_hass, mock_entry)) is unload_ok
         mock_hass.config_entries.async_unload_platforms.assert_awaited_once_with(mock_entry, platforms)
@@ -643,7 +674,7 @@ class TestInit:
         else:
             mock_hass.async_add_executor_job.assert_not_called()
             mock_pydreo.stop_transport.assert_not_called()
-            assert mock_hass.data["dreo"] is domain_data
+            assert mock_hass.data["dreo"]["test-entry"] is domain_data
 
     def test_ha_call_later_scheduler_does_not_shadow_callback_decorator(self):
         """HA schedule_call_later must not name-shadow @callback; work must run via executor."""
@@ -731,7 +762,7 @@ class TestInit:
             result = asyncio.run(async_setup_entry(mock_hass, mock_entry))
 
         assert result is True
-        assert Platform.FAN in mock_hass.data["dreo"]["platforms"]
+        assert Platform.FAN in mock_hass.data["dreo"][mock_entry.entry_id]["platforms"]
         warning_msgs = " ".join(str(c) for c in mock_logger.warning.call_args_list)
         assert "failed to install HA call_later scheduler" in warning_msgs
         assert "threading.Timer fallback" in warning_msgs

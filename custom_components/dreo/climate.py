@@ -8,10 +8,8 @@ from .pydreo.constant import DreoDeviceType
 from .dreoairconditioner import DreoAirConditionerHA
 from .dreoheater import DreoHeaterHA
 
-from .const import (
-    DOMAIN,
-    PYDREO_MANAGER,
-)
+from .const import PYDREO_MANAGER
+from .entry_data import get_entry_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -45,7 +43,7 @@ async def async_setup_entry(
     _LOGGER.info("get_entries: Starting Dreo Climate Platform")
     _LOGGER.debug("get_entries: async_setup_entry")
 
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    pydreo_manager: PyDreo = get_entry_data(hass, config_entry)[PYDREO_MANAGER]
 
     climate_entities_ha = get_entries(pydreo_manager.devices)
 

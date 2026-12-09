@@ -318,10 +318,10 @@ class TestDreoFanHA(TestDeviceBase):
             mock_pydreo = MagicMock()
             mock_pydreo.devices = [mocked_fan]
 
-            mock_hass = MagicMock()
-            mock_hass.data = {DOMAIN: {PYDREO_MANAGER: mock_pydreo}}
-
             mock_config_entry = MagicMock()
+            mock_config_entry.entry_id = "test-entry"
+            mock_hass = MagicMock()
+            mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_pydreo}}}
             mock_add_entities = MagicMock()
 
             asyncio.run(fan.async_setup_entry(mock_hass, mock_config_entry, mock_add_entities))

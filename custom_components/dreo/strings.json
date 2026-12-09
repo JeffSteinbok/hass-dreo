@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "[%key:common::config_flow::abort::single_instance_allowed%]",
+      "already_configured": "[%key:common::config_flow::abort::already_configured%]",
       "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]"
     }
   },

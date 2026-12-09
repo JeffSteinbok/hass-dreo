@@ -12,7 +12,8 @@ from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType, HEATER_AXIS_HORIZONTAL_SPANS, HEATER_AXIS_VERTICAL_SPANS
 
-from .const import DOMAIN, PYDREO_MANAGER
+from .const import PYDREO_MANAGER
+from .entry_data import get_entry_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -125,7 +126,7 @@ async def async_setup_entry(
     """Set up the Dreo Select platform."""
     _LOGGER.info("Starting Dreo Select Platform")
 
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    pydreo_manager: PyDreo = get_entry_data(hass, config_entry)[PYDREO_MANAGER]
     async_add_entities(get_entries(pydreo_manager.devices))
 
 

@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Only one instance is allowed.",
+      "already_configured": "This account is already configured.",
       "reauth_successful": "Reauthentication successful."
     }
   },

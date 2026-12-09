@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Разрешена е само една инстанция.",
+      "already_configured": "Този акаунт вече е конфигуриран.",
       "reauth_successful": "Удостоверяването е успешно."
     }
   },

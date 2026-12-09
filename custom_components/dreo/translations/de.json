@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Es ist nur eine Instanz erlaubt.",
+      "already_configured": "Dieses Konto ist bereits konfiguriert.",
       "reauth_successful": "Erneute Authentifizierung erfolgreich."
     }
   },
