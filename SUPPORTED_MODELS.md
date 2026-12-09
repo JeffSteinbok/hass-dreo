@@ -10,6 +10,7 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HTF002S
 - DR-HTF004S
 - DR-HTF005S
+- DR-HTF006S (TF306S)
 - DR-HTF007S
 - DR-HTF008S
 - DR-HTF009S
