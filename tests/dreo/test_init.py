@@ -47,6 +47,7 @@ class TestInit:
         from homeassistant.core import HomeAssistant
         from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
         from homeassistant.config_entries import ConfigEntry, ConfigEntryState, SOURCE_USER
+        from inspect import signature
         from types import MappingProxyType
         from custom_components.dreo import async_setup_entry, async_unload_entry
         from custom_components.dreo.const import DOMAIN
@@ -74,6 +75,11 @@ class TestInit:
             manager.load_devices.return_value = True
             manager.devices = [compatible, incompatible]
 
+            config_entry_kwargs = (
+                {"subentries_data": MappingProxyType({})}
+                if "subentries_data" in signature(ConfigEntry).parameters
+                else {}
+            )
             config_entry = ConfigEntry(
                 data={"username": "test@example.com", "password": "password"},
                 discovery_keys=MappingProxyType({}),
@@ -83,6 +89,7 @@ class TestInit:
                 options={},
                 source=SOURCE_USER,
                 state=ConfigEntryState.LOADED,
+                **config_entry_kwargs,
                 title="Dreo test",
                 unique_id="530S-SERIAL",
                 version=1,
