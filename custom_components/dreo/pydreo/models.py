@@ -87,9 +87,12 @@ class DreoDeviceDetails:
     ambient_light_on_key: str | None
     """Override the humidifier's boolean ambient light state and command key."""
 
-    filter_life_percent: bool
-    """True if the "lifetime" state key is the remaining filter life in percent. Opt-in per
-    model: other models report it in other units (e.g. hours on the DR-HAP002S/HAP003S)."""
+    filter_life_percent: bool | None
+    """True when "lifetime" is confirmed as remaining filter life in percent.
+
+    False explicitly leaves the sensor disabled. None is the default for models
+    without a classification. Purifier fixtures with "lifetime" require a model-specific decision.
+    """
 
     supports_rgbic_effect_api: bool
     """Whether this model supports the RGBIC effect REST API."""
@@ -121,7 +124,7 @@ class DreoDeviceDetails:
         cooking_range: dict = None,
         override_fn: Callable | None = None,
         ambient_light_levels: tuple | None = None,
-        filter_life_percent: bool = False,
+        filter_life_percent: bool | None = None,
         supports_rgbic_effect_api: bool = False,
         supports_rgbic_atmosphere_light: bool = False,
         supports_rgbic_mode_light: bool = False,
@@ -570,14 +573,23 @@ SUPPORTED_DEVICES = {
     "DR-HCF521S": DreoDeviceDetails(device_type=DreoDeviceType.CEILING_FAN, device_ranges={SPEED_RANGE: (1, 12)}),
     # Air Purifiers
     "DR-HAP": DreoDeviceDetails(device_type=DreoDeviceType.AIR_PURIFIER),
+    "DR-HAP002S": DreoDeviceDetails(
+        device_type=DreoDeviceType.AIR_PURIFIER,
+        filter_life_percent=False,  # Can exceed 100.
+    ),
     "DR-HAP003S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
+        filter_life_percent=False,  # Can exceed 100.
         # Newer hardware and firmware revisions ("midea" or "001" MCU, seriesName "Macro Max S/AS") reject the plain
         # "auto" mode command and requires "auto-silent" instead.  The override sets a flag on
         # the device instance so PyDreoAirPurifier._send_command can remap the command value.
         # Units with the "SC95F8616B-2/US" MCU need "auto-regular" instead (issue #957).
         # The original revision ("meidi" MCU, seriesName "Macro Max S") is left untouched.
         override_fn=_hap003s_mcu_override,
+    ),
+    "DR-HAP005S": DreoDeviceDetails(
+        device_type=DreoDeviceType.AIR_PURIFIER,
+        filter_life_percent=False,  # Units unconfirmed.
     ),
     # DR-HAP006S diagnostics report no controlsConf, so speed range and preset modes cannot be
     # auto-detected. Hardcode the known fan capabilities. The device also rejects the plain "auto"
@@ -593,6 +605,7 @@ SUPPORTED_DEVICES = {
     # capabilities to keep the Home Assistant fan entity available.
     "DR-HAP009S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
+        filter_life_percent=False,  # Units unconfirmed.
         preset_modes=[("auto", "auto"), ("manual", "manual"), ("sleep", "sleep"), ("turbo", "turbo")],
         device_ranges={SPEED_RANGE: (1, 4)},
         # The device rejects the plain "auto" mode command and requires "auto-regular" (issue #860).
@@ -603,6 +616,7 @@ SUPPORTED_DEVICES = {
     # DR-HAP008S (338S) also rejects plain "auto" with error 500003 and needs "auto-regular" (issue #932).
     "DR-HAP008S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
+        filter_life_percent=False,  # Units unconfirmed.
         preset_modes=[("auto", "auto"), ("manual", "manual"), ("sleep", "sleep"), ("turbo", "turbo")],
         device_ranges={SPEED_RANGE: (1, 4)},
         ambient_light_levels=(1, 2, 3),
@@ -618,6 +632,7 @@ SUPPORTED_DEVICES = {
         device_ranges={SPEED_RANGE: (1, 4)},
         override_fn=_hap009s_override,
         supports_rgbic_mode_light=True,
+        filter_life_percent=True,
     ),
     # DR-HAP007S (Air Purifier 337S/337AS) diagnostics report an empty controlsConf object, so the
     # speed range and preset modes cannot be auto-detected; it reports mode "turbo" with windlevel 4.
