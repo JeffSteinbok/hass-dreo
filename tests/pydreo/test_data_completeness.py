@@ -9,6 +9,9 @@ import json
 from pathlib import Path
 import pytest
 
+from custom_components.dreo.pydreo.constant import DATA_KEY, LIFETIME_KEY, MIXED_KEY
+from custom_components.dreo.pydreo.models import SUPPORTED_DEVICES
+
 
 API_RESPONSES_DIR = Path(__file__).parent / "api_responses"
 
@@ -52,6 +55,31 @@ def get_device_id_from_devices_file(file_path: Path) -> str:
 
 class TestDeviceDataCompleteness:
     """Test class to validate completeness of test data files."""
+
+    def test_air_purifier_lifetime_fixtures_have_explicit_units(self):
+        """Require a per-model filter-life decision when a purifier reports lifetime."""
+        unclassified_models = set()
+        for device_file in API_RESPONSES_DIR.glob("get_devices_*.json"):
+            devices = json.loads(device_file.read_text(encoding="utf-8"))[DATA_KEY]["list"]
+            for device in devices:
+                model = device.get("model") or ""
+                if not model.startswith("DR-HAP"):
+                    continue
+                state_file = API_RESPONSES_DIR / f"get_device_state_{device['sn']}.json"
+                if not state_file.exists():
+                    continue
+                response = json.loads(state_file.read_text(encoding="utf-8"))
+                if LIFETIME_KEY not in response.get(DATA_KEY, {}).get(MIXED_KEY, {}):
+                    continue
+                details = SUPPORTED_DEVICES.get(model)
+                if details is None or details.filter_life_percent is None:
+                    unclassified_models.add(model)
+
+        assert not unclassified_models, (
+            "Set filter_life_percent explicitly for air purifiers with lifetime fixtures "
+            "(True only when confirmed as remaining percent): "
+            + ", ".join(sorted(unclassified_models))
+        )
 
     def test_all_devices_have_state_files(self):
         """Test that every get_devices_*.json has a corresponding get_device_state_*_1.json file."""
