@@ -178,6 +178,10 @@ Copy the `dreo` directory into your `/config/custom_components` directory, then 
 5. Enter your `Dreo` username & password (same login you use on the Dreo app)
 6. If your Dreo account is registered in Europe, pick **Europe** from the Region dropdown. Most users can leave this on **Auto-detect**.
 
+You can add multiple Dreo accounts by repeating these steps. If a device is shared
+between accounts, only the first loaded account manages it; reload another account
+after unloading the first to make that account manage the shared device.
+
 ## Troubleshooting login and setup
 
 If you can't sign in or finish setup, check the following:

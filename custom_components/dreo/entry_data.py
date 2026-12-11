@@ -1,13 +1,16 @@
-"""Helpers for accessing Dreo config-entry runtime data."""
+"""Runtime data for a Dreo config entry."""
 
-from typing import Any
+from dataclasses import dataclass
 
-from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import Platform
 
-from .const import DOMAIN
+from .pydreo import PyDreo, PyDreoBaseDevice
 
 
-def get_entry_data(hass: HomeAssistant, config_entry: ConfigEntry) -> dict[str, Any]:
-    """Return runtime data for a config entry."""
-    return hass.data[DOMAIN][config_entry.entry_id]
+@dataclass
+class DreoEntryData:
+    """Data owned by one Dreo account."""
+
+    manager: PyDreo
+    devices: list[PyDreoBaseDevice]
+    platforms: set[Platform]

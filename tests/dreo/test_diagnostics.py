@@ -4,7 +4,7 @@ import asyncio
 from unittest.mock import MagicMock
 from homeassistant.components.diagnostics import REDACTED
 from custom_components.dreo.diagnostics import _redact_values, _get_diagnostics, async_get_config_entry_diagnostics, KEYS_TO_REDACT
-from custom_components.dreo.const import DOMAIN, PYDREO_MANAGER
+from custom_components.dreo.const import DOMAIN
 
 
 class TestRedactValues:
@@ -242,7 +242,7 @@ class TestAsyncGetConfigEntryDiagnostics:
         # Create mock config entry
         mock_entry = MagicMock()
         mock_entry.entry_id = "test-entry"
-        mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_manager}}}
+        mock_entry.runtime_data = MagicMock(manager=mock_manager)
 
         # Call the async function
         result = asyncio.run(async_get_config_entry_diagnostics(mock_hass, mock_entry))
@@ -271,7 +271,7 @@ class TestAsyncGetConfigEntryDiagnostics:
 
         mock_entry = MagicMock()
         mock_entry.entry_id = "test-entry"
-        mock_hass.data = {DOMAIN: {"test-entry": {PYDREO_MANAGER: mock_manager}}}
+        mock_entry.runtime_data = MagicMock(manager=mock_manager)
 
         result = asyncio.run(async_get_config_entry_diagnostics(mock_hass, mock_entry))
 

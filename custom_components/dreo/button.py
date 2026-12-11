@@ -8,10 +8,8 @@ import logging
 
 from .haimports import *
 from .dreobasedevice import DreoBaseDeviceHA
-from .pydreo import PyDreo, PyDreoBaseDevice
+from .pydreo import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType
-from .const import PYDREO_MANAGER
-from .entry_data import get_entry_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -80,8 +78,8 @@ async def async_setup_entry(
     """Set up the Dreo Button platform."""
     _LOGGER.info("Starting Dreo Button Platform")
 
-    pydreo_manager: PyDreo = get_entry_data(hass, config_entry)[PYDREO_MANAGER]
-    async_add_entities(get_entries(pydreo_manager.devices))
+    devices = config_entry.runtime_data.devices
+    async_add_entities(get_entries(devices))
 
 
 class DreoButtonHA(DreoBaseDeviceHA, ButtonEntity):

@@ -6,13 +6,10 @@ from dataclasses import dataclass
 import logging
 
 from .haimports import *
-from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType, TIMER_MAX_MINUTES
 from .dreobasedevice import DreoBaseDeviceHA
 
-from .const import PYDREO_MANAGER
-from .entry_data import get_entry_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -283,9 +280,9 @@ async def async_setup_entry(
     """Set up the Dreo Number platform."""
     _LOGGER.info("async_setup_entry: Starting Dreo Number Platform")
 
-    pydreo_manager: PyDreo = get_entry_data(hass, config_entry)[PYDREO_MANAGER]
+    devices = config_entry.runtime_data.devices
 
-    async_add_entities(get_entries(pydreo_manager.devices))
+    async_add_entities(get_entries(devices))
 
 
 class DreoNumberHA(DreoBaseDeviceHA, NumberEntity):

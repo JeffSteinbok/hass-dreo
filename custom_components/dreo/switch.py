@@ -9,11 +9,9 @@ import logging
 from .haimports import *
 from .dreobasedevice import DreoBaseDeviceHA
 from .dreochefmaker import DreoChefMakerHA
-from .pydreo import PyDreo, PyDreoBaseDevice
+from .pydreo import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType
 
-from .const import PYDREO_MANAGER
-from .entry_data import get_entry_data
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -201,19 +199,18 @@ async def async_setup_entry(
     """
     _LOGGER.info("get_entries: Starting Dreo Switch Platform")
 
-    # Get the PyDreo manager from Home Assistant's data storage
-    pydreo_manager: PyDreo = get_entry_data(hass, config_entry)[PYDREO_MANAGER]
+    devices = config_entry.runtime_data.devices
 
     switch_entities_ha: list[SwitchEntity] = []
 
     # Special case: ChefMaker devices get their own switch class
     # (ChefMaker has complex cooking modes that need custom handling)
-    for pydreo_device in pydreo_manager.devices:
+    for pydreo_device in devices:
         if pydreo_device.type == DreoDeviceType.CHEF_MAKER:
             switch_entities_ha.append(DreoChefMakerHA(pydreo_device))
 
     # Add standard feature switches for all devices
-    switch_entities_to_add = get_entries(pydreo_manager.devices)
+    switch_entities_to_add = get_entries(devices)
     switch_entities_ha.extend(switch_entities_to_add)
 
     # Register all switch entities with Home Assistant

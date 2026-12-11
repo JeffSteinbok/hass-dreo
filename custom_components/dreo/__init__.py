@@ -9,14 +9,14 @@ from functools import partial
 from typing import TYPE_CHECKING
 
 from .haimports import *
-from .const import DOMAIN, PYDREO_MANAGER, DREO_PLATFORMS, CONF_AUTO_RECONNECT, DEBUG_TEST_MODE
-from .entry_data import get_entry_data
+from .const import DOMAIN, CONF_AUTO_RECONNECT, DEBUG_TEST_MODE
+from .entry_data import DreoEntryData
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from .pydreo.pydreoairpurifier import RgbicSegmentColorValidationError
 
 if TYPE_CHECKING:
-    from .pydreo import PyDreo
+    from .pydreo import PyDreo, PyDreoBaseDevice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,7 +28,7 @@ RGBIC_SEGMENT_SERVICE_SCHEMA = vol.Schema(
 )
 
 
-def _resolve_rgbic_segment_device(hass: HomeAssistant, manager: "PyDreo", device_id: str):
+def _resolve_rgbic_segment_device(hass: HomeAssistant, devices: list["PyDreoBaseDevice"], device_id: str):
     """Resolve a selected Home Assistant device to a compatible Dreo purifier."""
     registry_device = dr.async_get(hass).async_get(device_id)
     if registry_device is None:
@@ -40,7 +40,7 @@ def _resolve_rgbic_segment_device(hass: HomeAssistant, manager: "PyDreo", device
             break
     if serial is None:
         return None
-    for device in manager.devices:
+    for device in devices:
         if device.serial_number == serial and device.device_definition.supports_rgbic_mode_light:
             return device
     return None
@@ -223,12 +223,31 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         _LOGGER.error("async_setup_entry: Unable to load devices from the dreo server")
         raise ConfigEntryNotReady("Unable to load devices from the Dreo server")
 
+    # Reserve devices before the next await so concurrent account setups cannot
+    # both expose the same serial number.
+    entries = hass.data.setdefault(DOMAIN, {})
+    managed_serials = {
+        device.serial_number
+        for entry in entries.values()
+        for device in entry.runtime_data.devices
+    }
+    devices = []
+    for device in pydreo_manager.devices:
+        if device.serial_number in managed_serials:
+            _LOGGER.warning(
+                "Skipping Dreo device %s: already managed by another account; "
+                "reload this account after unloading the other account",
+                device.serial_number,
+            )
+            continue
+        devices.append(device)
+
     _LOGGER.debug("async_setup_entry: Checking for supported installed device types")
     device_types = set()
-    for device in pydreo_manager.devices:
+    for device in devices:
         device_types.add(device.type)
     _LOGGER.debug("async_setup_entry: Device types found are: %s", device_types)
-    _LOGGER.info("async_setup_entry: %d Dreo devices found", len(pydreo_manager.devices))
+    _LOGGER.info("async_setup_entry: %d Dreo devices available for this account", len(devices))
 
     platforms = set()
     if (
@@ -303,19 +322,17 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     pydreo_manager.start_transport()
 
-    hass.data.setdefault(DOMAIN, {})[config_entry.entry_id] = {
-        PYDREO_MANAGER: pydreo_manager,
-        DREO_PLATFORMS: platforms,
-    }
+    config_entry.runtime_data = DreoEntryData(pydreo_manager, devices, platforms)
+    entries[config_entry.entry_id] = config_entry
 
     async def _async_set_rgbic_segments(call: ServiceCall) -> None:
         """Set the ordered RGBIC segment colors on a selected compatible device."""
         selected_device_id = call.data.get("device_id")
         colors = call.data.get("colors")
         device = None
-        for entry_data in hass.data.get(DOMAIN, {}).values():
+        for entry in hass.data.get(DOMAIN, {}).values():
             device = _resolve_rgbic_segment_device(
-                hass, entry_data[PYDREO_MANAGER], selected_device_id
+                hass, entry.runtime_data.devices, selected_device_id
             )
             if device is not None:
                 break
@@ -343,7 +360,16 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     _LOGGER.debug("async_setup_entry: Platforms are: %s", platforms)
 
-    await hass.config_entries.async_forward_entry_setups(config_entry, platforms)
+    setup_complete = False
+    try:
+        await hass.config_entries.async_forward_entry_setups(config_entry, platforms)
+        setup_complete = True
+    finally:
+        if not setup_complete:
+            try:
+                await hass.async_add_executor_job(pydreo_manager.stop_transport)
+            finally:
+                _remove_runtime_entry(hass, config_entry)
 
     async def _update_listener(hass: HomeAssistant, config_entry: ConfigEntry):
         """Handle options update."""
@@ -357,19 +383,24 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
 async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Unload a config entry."""
-    entry_data = get_entry_data(hass, config_entry)
-    pydreo_manager = entry_data[PYDREO_MANAGER]
+    entry_data = config_entry.runtime_data
+    pydreo_manager = entry_data.manager
     if unload_ok := await hass.config_entries.async_unload_platforms(
         config_entry,
-        entry_data[DREO_PLATFORMS],
+        entry_data.platforms,
     ):
         await hass.async_add_executor_job(pydreo_manager.stop_transport)
-        hass.data[DOMAIN].pop(config_entry.entry_id)
-        if not hass.data[DOMAIN]:
-            hass.data.pop(DOMAIN)
-            hass.services.async_remove(DOMAIN, "set_rgbic_segments")
+        _remove_runtime_entry(hass, config_entry)
 
     return unload_ok
+
+
+def _remove_runtime_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Release the account's device reservations and shared service if last."""
+    hass.data[DOMAIN].pop(config_entry.entry_id)
+    if not hass.data[DOMAIN]:
+        hass.data.pop(DOMAIN)
+        hass.services.async_remove(DOMAIN, "set_rgbic_segments")
 
 
 async def async_remove_config_entry_device(hass: HomeAssistant, config_entry: ConfigEntry, device_entry: DeviceEntry) -> bool:
