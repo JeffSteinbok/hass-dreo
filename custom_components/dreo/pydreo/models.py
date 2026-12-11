@@ -618,6 +618,7 @@ SUPPORTED_DEVICES = {
         device_ranges={SPEED_RANGE: (1, 4)},
         override_fn=_hap009s_override,
         supports_rgbic_mode_light=True,
+        filter_life_percent=True,
     ),
     # DR-HAP007S (Air Purifier 337S/337AS) diagnostics report an empty controlsConf object, so the
     # speed range and preset modes cannot be auto-detected; it reports mode "turbo" with windlevel 4.

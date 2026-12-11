@@ -417,3 +417,17 @@ class TestDreoAirPurifier(IntegrationTestBase):
             with patch(PATCH_SEND_COMMAND) as mock_send_command:
                 ha_fan.set_percentage(100)
                 mock_send_command.assert_called_once_with(pydreo_ap, {WINDLEVEL_KEY: 4})
+
+    def test_HAP010S_filter_life(self):
+        """Create the 530S filter life sensor from REST state and apply WebSocket updates."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HAP010S.json"
+            self.pydreo_manager.load_devices()
+            pydreo_ap = self.pydreo_manager.devices[0]
+
+            sensors = sensor.get_entries([pydreo_ap])
+            filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
+            assert filter_life.native_value == 100
+
+            pydreo_ap.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
+            assert filter_life.native_value == 99
