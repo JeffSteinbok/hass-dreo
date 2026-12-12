@@ -4,13 +4,12 @@ from __future__ import annotations
 import logging
 
 from .haimports import *
-from .pydreo import PyDreo, PyDreoBaseDevice
+from .pydreo import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType
 
 from .dreodehumidifier import DreoDehumidifierHA
 from .dreohumidifier import DreoHumidifierHA
 
-from .const import DOMAIN, PYDREO_MANAGER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,9 +39,9 @@ async def async_setup_entry(
     _LOGGER.info("get_entries: Starting Dreo Humidifier Platform")
     _LOGGER.debug("Dreo Humidifier:async_setup_entry")
 
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    devices = config_entry.runtime_data.devices
 
-    humidifier_entities_ha = get_entries(pydreo_manager.devices)
+    humidifier_entities_ha = get_entries(devices)
 
     _LOGGER.debug("Humidifier:async_setup_entry: Adding Humidifiers (%s)", len(humidifier_entities_ha))
     async_add_entities(humidifier_entities_ha)

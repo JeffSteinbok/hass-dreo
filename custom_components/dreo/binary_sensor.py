@@ -7,7 +7,6 @@ from dataclasses import dataclass
 import logging
 
 from .dreobasedevice import DreoBaseDeviceHA
-from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.constant import DreoDeviceType
 from .pydreo.pydreohumidifier import WATER_LEVEL_STATUS_KEY, WATER_LEVEL_EMPTY
@@ -20,7 +19,6 @@ from .pydreo.pydreodehumidifier import (
     ERROR_CODE_WATER_EMPTY as DEHUMIDIFIER_WATER_EMPTY,
 )
 from .haimports import *
-from .const import DOMAIN, PYDREO_MANAGER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -158,8 +156,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up the Dreo Binary Sensor platform."""
     _LOGGER.info("Starting Dreo Binary Sensor Platform")
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
-    async_add_entities(get_entries(pydreo_manager.devices))
+    devices = config_entry.runtime_data.devices
+    async_add_entities(get_entries(devices))
 
 
 class DreoBinarySensorHA(DreoBaseDeviceHA, BinarySensorEntity):

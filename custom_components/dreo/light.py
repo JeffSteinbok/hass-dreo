@@ -6,7 +6,6 @@ import logging
 import math
 
 from .haimports import *
-from .pydreo import PyDreo
 from .pydreo.pydreoaircirculator import PyDreoAirCirculator
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.pydreoceilingfan import PyDreoCeilingFan
@@ -15,7 +14,6 @@ from .pydreo.pydreoheater import PyDreoHeater
 from .pydreo.constant import DreoDeviceType
 from .dreobasedevice import DreoBaseDeviceHA
 
-from .const import DOMAIN, PYDREO_MANAGER
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -94,16 +92,15 @@ async def async_setup_entry(
     """Set up the Dreo Light platform.
 
     Called by Home Assistant when the integration is loaded. Retrieves all devices
-    from the PyDreo manager and creates appropriate light entities for each device
+    for this entry and creates appropriate light entities for each device
     that supports lighting features.
     """
     _LOGGER.info("get_entries: Starting Dreo Light Platform")
 
-    # Get the PyDreo manager from Home Assistant's data storage
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    devices = config_entry.runtime_data.devices
 
     # Discover and register all light entities
-    async_add_entities(get_entries(pydreo_manager.devices))
+    async_add_entities(get_entries(devices))
 
 
 class DreoLightHA(DreoBaseDeviceHA, LightEntity):

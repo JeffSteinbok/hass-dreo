@@ -7,17 +7,12 @@ from dataclasses import dataclass
 import logging
 
 from .dreobasedevice import DreoBaseDeviceHA
-from .pydreo import PyDreo
 from .pydreo.pydreobasedevice import PyDreoBaseDevice
 from .pydreo.constant import MODE_KEY, PM25_KEY, DreoDeviceType
 
 
 from .haimports import *
 
-from .const import (
-    DOMAIN,
-    PYDREO_MANAGER,
-)
 
 from .pydreo.pydreochefmaker import (
     MODE_OFF,
@@ -253,9 +248,9 @@ async def async_setup_entry(
     """Set up the Dreo Sensor platform."""
     _LOGGER.info("get_entries: Starting Dreo Sensor Platform")
 
-    pydreo_manager: PyDreo = hass.data[DOMAIN][PYDREO_MANAGER]
+    devices = config_entry.runtime_data.devices
 
-    async_add_entities(get_entries(pydreo_manager.devices))
+    async_add_entities(get_entries(devices))
 
 
 class DreoSensorHA(DreoBaseDeviceHA, SensorEntity):

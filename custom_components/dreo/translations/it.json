@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "È consentita una sola istanza.",
+      "already_configured": "Questo account è già configurato.",
       "reauth_successful": "Nuova autenticazione riuscita."
     }
   },

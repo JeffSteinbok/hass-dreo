@@ -25,6 +25,7 @@
     },
     "abort": {
       "single_instance_allowed": "Dozwolona jest tylko jedna instancja.",
+      "already_configured": "To konto jest już skonfigurowane.",
       "reauth_successful": "Ponowne uwierzytelnienie zakończyło się pomyślnie."
     }
   },

@@ -83,18 +83,25 @@ class DreoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None):
         """Handle a flow start."""
-        if self._async_current_entries():
-            return self.async_abort(reason="single_instance_allowed")
-
         if not user_input:
             return self._show_form()
 
         self._username = user_input[CONF_USERNAME].strip()
         self._password = user_input[CONF_PASSWORD]
+        if any(
+            (entry.data.get(CONF_USERNAME) or "").strip().casefold()
+            == self._username.casefold()
+            for entry in self._async_current_entries()
+        ):
+            return self.async_abort(reason="already_configured")
+
         region = user_input.get(CONF_REGION, CONF_REGION_AUTO)
         errors = await self._async_validate_login(self._username, self._password, region)
         if errors:
             return self._show_form(errors=errors)
+
+        await self.async_set_unique_id(self._username.casefold())
+        self._abort_if_unique_id_configured()
 
         return self.async_create_entry(
             title=self._username,
