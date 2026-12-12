@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from custom_components.dreo import light
-from custom_components.dreo.const import DOMAIN, PYDREO_MANAGER
 from custom_components.dreo.light import DreoLightHA, DreoRGBLightHA, DreoRGBICLightHA, DreoHumidifierLightHA
 from custom_components.dreo.light import Dreo530SRGBICLightHA, DreoAirPurifierAmbientLightHA
 from custom_components.dreo.haimports import (
@@ -463,11 +462,10 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         return self.pydreo_manager.devices[0]
 
     @staticmethod
-    def _hass_stub(manager):
-        """Minimal hass with the integration manager, matching production setup."""
+    def _hass_stub():
+        """Minimal hass for entity lifecycle tests."""
         return type("Hass", (), {
             "async_add_executor_job": AsyncMock(side_effect=lambda fn, *args: fn(*args)),
-            "data": {DOMAIN: {PYDREO_MANAGER: manager}},
         })()
 
     def test_get_entries_exposes_only_rgbic_light_and_brightness_range(self):
@@ -716,7 +714,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         # Register the ordinary entity callback, then deliver the first state
         # report as the WebSocket thread would after platform setup.
         manager = device._dreo
-        entity.hass = self._hass_stub(manager)
+        entity.hass = self._hass_stub()
         with patch.object(manager, "get_rgbic_effect_catalog", return_value=None), patch.object(
             entity, "async_write_ha_state"
         ), patch(PATCH_UPDATE_HA_STATE) as schedule_update:
@@ -761,7 +759,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
                 "colorList": ["#ffffff"] * 17,
             }],
         }]}
-        entity.hass = self._hass_stub(device._dreo)
+        entity.hass = self._hass_stub()
 
         with patch.object(device._dreo, "get_rgbic_effect_catalog", return_value=catalog), patch.object(
             entity, "async_write_ha_state"
@@ -962,7 +960,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         device = self._make_530s()
         manager = device._dreo
         entity = light.get_entries([device])[0]
-        entity.hass = self._hass_stub(manager)
+        entity.hass = self._hass_stub()
         started = threading.Event()
         release = threading.Event()
         phase = {"block": True}
@@ -1050,7 +1048,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         }]}
         device.set_rgbic_effect_catalog(catalog)
         entity = light.get_entries([device])[0]
-        entity.hass = self._hass_stub(device._dreo)
+        entity.hass = self._hass_stub()
 
         def stale_catalog(_device):
             assert device.set_rgbic_effect(color_rgb=(255, 0, 0)) is True
@@ -1200,7 +1198,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         with patch.object(manager, "get_rgbic_effect_catalog", return_value=catalog), patch.object(
             entity, "async_write_ha_state"
         ) as write_state:
-            entity.hass = self._hass_stub(manager)
+            entity.hass = self._hass_stub()
             asyncio.run(entity.async_added_to_hass())
         assert entity.effect_list == ["Effect One", Dreo530SRGBICLightHA.INDICATOR_EFFECT]
         write_state.assert_called_once()
@@ -1208,7 +1206,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         with patch.object(manager, "get_rgbic_effect_catalog", return_value=None), patch.object(
             entity, "async_write_ha_state"
         ), patch("custom_components.dreo.light.DreoLightHA.async_added_to_hass"):
-            entity.hass = self._hass_stub(manager)
+            entity.hass = self._hass_stub()
             asyncio.run(entity.async_added_to_hass())
         # A failed/empty later fetch must not discard the last successfully
         # loaded catalog from this PyDreo device.
@@ -1217,7 +1215,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         with patch.object(manager, "get_rgbic_effect_catalog", side_effect=RuntimeError("catalog unavailable")), patch.object(
             entity, "async_write_ha_state"
         ), patch("custom_components.dreo.light.DreoLightHA.async_added_to_hass"):
-            entity.hass = self._hass_stub(manager)
+            entity.hass = self._hass_stub()
             asyncio.run(entity.async_added_to_hass())
         assert entity.effect_list == ["Effect One", Dreo530SRGBICLightHA.INDICATOR_EFFECT]
 
