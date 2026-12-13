@@ -46,6 +46,7 @@ from .constant import (
 from .commandoutbox import OutboxTiming
 from .helpers import Helpers
 from .pydreofanbase import PyDreoFanBase
+from .controls import controls_conf, numeric_modes
 from .models import DreoDeviceDetails
 
 _LOGGER = logging.getLogger(__name__)
@@ -280,56 +281,26 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @staticmethod
     def parse_swing_angle_range(details: Dict[str, list], direction: str) -> tuple[int, int] | None:
         """Parse the swing angle range from the details."""
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is None:
-            return None
-
-        swing_angle = controls_conf.get("swingAngle", None)
-        if swing_angle is None:
+        swing_angle = controls_conf(details).get("swingAngle")
+        if not isinstance(swing_angle, dict):
             _LOGGER.debug("get_angle_range: no swing angle detected")
             return None
 
         fixed_angle = swing_angle.get("fixedAngle", None)
-        if fixed_angle is None:
+        if not isinstance(fixed_angle, dict):
             _LOGGER.debug("get_angle_range: no fixed angle detected")
             return None
 
         angle = fixed_angle.get(direction + "Angle", None)
         zero_angle = fixed_angle.get(direction + "ZeroAngle", None)
-        if angle is None or zero_angle is None:
+        if type(angle) is not int or type(zero_angle) is not int:
             return None
 
         return -zero_angle, angle - zero_angle
 
-    def parse_preset_modes(self, details: Dict[str, list]) -> tuple[str, int]:
-        """Parse the preset modes from the details."""
-        preset_modes = []
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            control = controls_conf.get("control", None)
-            if control is not None:
-                for control_item in control:
-                    if control_item.get("type", None) == "Mode":
-                        for mode_item in control_item.get("items", None):
-                            text = self.get_mode_string(mode_item.get("text", None))
-                            value = mode_item.get("value", None)
-                            preset_modes.append((text, value))
-            schedule = controls_conf.get("schedule", None)
-            if schedule is not None:
-                modes = schedule.get("modes", None)
-                if modes is not None:
-                    for mode_item in modes:
-                        text = self.get_mode_string(mode_item.get("title", None))
-                        value = mode_item.get("value", None)
-                        if (text, value) not in preset_modes:
-                            preset_modes.append((text, value))
-
-        preset_modes.sort(key=lambda tup: tup[1])  # sorts in place
-        if len(preset_modes) == 0:
-            _LOGGER.debug("parse_preset_modes: No preset modes detected")
-            preset_modes = None
-        _LOGGER.debug("parse_preset_modes: Detected preset modes - %s", preset_modes)
-        return preset_modes
+    def parse_preset_modes(self, details: dict) -> list[tuple[str, int]] | None:
+        """Parse numeric presets from the device controls."""
+        return numeric_modes(details, self.device_definition.preset_modes)
 
     @property
     def horizontal_angle_range(self):

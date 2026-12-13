@@ -150,6 +150,12 @@ SWITCHES: tuple[DreoSwitchEntityDescription, ...] = (
 )
 
 
+_PREFERENCE_SWITCHES = {description.translation_key: description for description in SWITCHES}
+_PREFERENCE_SWITCHES["ambient_light"] = DreoSwitchEntityDescription(
+    key="Ambient Light", translation_key="ambient_light", icon="mdi:lightbulb"
+)
+
+
 def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoSwitchHA]:
     """Get the Dreo Switches for the devices.
 
@@ -167,21 +173,26 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoSwitchHA]:
 
     for pydreo_device in pydreo_devices:
         _LOGGER.debug("get_entries: Adding switches for %s", pydreo_device.name)
-        switch_keys: list[str] = []  # Track keys to prevent duplicates
+        switch_keys: set[str] = set()  # Track keys to prevent duplicates
+
+        # Keep existing IDs and display semantics. Some devices advertise
+        # "Light" for the inverse of the existing Display Auto Off switch.
+        has_display = pydreo_device.is_feature_supported("display_auto_off") or pydreo_device.is_feature_supported("display_light")
+        for translation_key, cmd in pydreo_device.preference_switches():
+            if translation_key in ("display_auto_off", "display_light") and has_display:
+                continue
+            description = _PREFERENCE_SWITCHES[translation_key]
+            if description.key not in switch_keys:
+                switch_keys.add(description.key)
+                switch_ha_collection.append(DreoSwitchHA(pydreo_device, description, cmd))
 
         # Check each switch definition to see if this device supports it
         for switch_definition in SWITCHES:
             _LOGGER.debug("get_entries: checking attribute: %s on %s", switch_definition.attr_name, pydreo_device.name)
 
-            # Only create switch if device supports this feature
-            if pydreo_device.is_feature_supported(switch_definition.attr_name):
-                # Prevent duplicate switches (shouldn't happen, but defensive coding)
-                if switch_definition.key in switch_keys:
-                    _LOGGER.error("get_entries: Duplicate switch key %s", switch_definition.key)
-                    continue
-
+            if switch_definition.key not in switch_keys and pydreo_device.is_feature_supported(switch_definition.attr_name):
                 _LOGGER.debug("get_entries: Adding switch %s", switch_definition.key)
-                switch_keys.append(switch_definition.key)
+                switch_keys.add(switch_definition.key)
                 switch_ha_collection.append(DreoSwitchHA(pydreo_device, switch_definition))
 
     return switch_ha_collection
@@ -224,12 +235,14 @@ class DreoSwitchHA(DreoBaseDeviceHA, SwitchEntity):
         self,
         pydreo_base_device: PyDreoBaseDevice,
         description: DreoSwitchEntityDescription,
+        preference_cmd: str | None = None,
     ) -> None:
         super().__init__(pydreo_base_device)
         self.pydreo_device = pydreo_base_device
 
         # Note this is a "magic" HA property.  Don't rename
         self.entity_description = description
+        self._preference_cmd = preference_cmd
 
         self._attr_has_entity_name = True
         del self._attr_name
@@ -249,14 +262,15 @@ class DreoSwitchHA(DreoBaseDeviceHA, SwitchEntity):
         Reads the current state from the PyDreo device object. The device object
         is updated automatically via WebSocket messages from Dreo's servers.
         """
-        _LOGGER.debug(
-            "is_on for %s %s is %s",
-            self.pydreo_device.name,
-            self.entity_description.key,
-            getattr(self.pydreo_device, self.entity_description.attr_name),
-        )
-        # Get the boolean value from the device's attribute (e.g., device.childlockon)
+        if self._preference_cmd is not None:
+            return self.pydreo_device.preference_enabled(self._preference_cmd)
         return getattr(self.pydreo_device, self.entity_description.attr_name)
+
+    def _set_enabled(self, enabled: bool) -> None:
+        if self._preference_cmd is not None:
+            self.pydreo_device.set_preference(self._preference_cmd, enabled)
+        else:
+            setattr(self.pydreo_device, self.entity_description.attr_name, enabled)
 
     def turn_on(
         self,
@@ -273,8 +287,7 @@ class DreoSwitchHA(DreoBaseDeviceHA, SwitchEntity):
         part of the Home Assistant API signature.
         """
         _LOGGER.debug("turn_on: Turning on switch %s %s", self.pydreo_device.name, self.entity_description.key)
-        # Setting this attribute triggers PyDreo to send a command to the device
-        setattr(self.pydreo_device, self.entity_description.attr_name, True)
+        self._set_enabled(True)
 
     def turn_off(self, **kwargs: Any) -> None:
         """Disable the switch feature.
@@ -283,5 +296,4 @@ class DreoSwitchHA(DreoBaseDeviceHA, SwitchEntity):
         a command to the device via Dreo's API/WebSocket.
         """
         _LOGGER.debug("Turning off %s %s", self.pydreo_device.name, self.entity_description.key)
-        # Setting this attribute triggers PyDreo to send a command to the device
-        setattr(self.pydreo_device, self.entity_description.attr_name, False)
+        self._set_enabled(False)

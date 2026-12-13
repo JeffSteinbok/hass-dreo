@@ -163,6 +163,9 @@
       "display_auto_off": {
         "name": "Automatyczne wyłączanie wyświetlacza"
       },
+      "ambient_light": {
+        "name": "Światło otoczenia"
+      },
       "panel_sound": {
         "name": "Dźwięk panelu"
       },

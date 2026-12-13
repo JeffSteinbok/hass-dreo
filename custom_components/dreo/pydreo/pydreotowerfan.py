@@ -3,9 +3,10 @@
 import logging
 from typing import TYPE_CHECKING, Dict
 
-from .constant import SHAKEHORIZON_KEY, SHAKEHORIZONANGLE_KEY, OSCILLATION_KEY, HORIZONTAL_OSCILLATION_ANGLE_KEY, SPEED_RANGE
+from .constant import SHAKEHORIZON_KEY, SHAKEHORIZONANGLE_KEY, OSCILLATION_KEY, HORIZONTAL_OSCILLATION_ANGLE_KEY
 
 from .pydreofanbase import PyDreoFanBase
+from .controls import numeric_modes
 from .models import DreoDeviceDetails
 
 _LOGGER = logging.getLogger(__name__)
@@ -20,15 +21,6 @@ class PyDreoTowerFan(PyDreoFanBase):
     def __init__(self, device_definition: DreoDeviceDetails, details: Dict[str, list], dreo: "PyDreo"):
         """Initialize air devices."""
         super().__init__(device_definition, details, dreo)
-
-        self._speed_range = None
-        if device_definition.device_ranges is not None and SPEED_RANGE in device_definition.device_ranges:
-            self._speed_range = device_definition.device_ranges[SPEED_RANGE]
-        if self._speed_range is None:
-            self._speed_range = self.parse_speed_range(details)
-        self._preset_modes = device_definition.preset_modes
-        if self._preset_modes is None:
-            self._preset_modes = self.parse_preset_modes(details)
 
         self._shakehorizon = None
         self._oscillating = None
@@ -56,47 +48,9 @@ class PyDreoTowerFan(PyDreoFanBase):
             return right - left
         return None
 
-    def parse_speed_range_from_control_node(self, control_node) -> tuple[int, int]:
-        """Parse the speed range from a control node"""
-        for control_item in control_node:
-            if control_item.get("type", None) == "Speed":
-                items = control_item.get("items", None)
-                if items is not None and len(items) >= 2:
-                    speed_low = items[0].get("value", None)
-                    speed_high = items[1].get("value", None)
-                    return (speed_low, speed_high)
-                _LOGGER.warning("parse_speed_range_from_control_node: Speed items missing or too few: %s", items)
-        return None
-
-    def parse_preset_modes(self, details: Dict[str, list]) -> tuple[str, int]:
-        """Parse the preset modes from the details."""
-        preset_modes = []
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            control = controls_conf.get("control", None)
-            if control is not None:
-                for control_item in control:
-                    if control_item.get("type", None) == "Mode":
-                        for mode_item in control_item.get("items", None):
-                            text = self.get_mode_string(mode_item.get("text", None))
-                            value = mode_item.get("value", None)
-                            preset_modes.append((text, value))
-            schedule = controls_conf.get("schedule", None)
-            if schedule is not None:
-                modes = schedule.get("modes", None)
-                if modes is not None:
-                    for mode_item in modes:
-                        text = self.get_mode_string(mode_item.get("title", None))
-                        value = mode_item.get("value", None)
-                        if (text, value) not in preset_modes:
-                            preset_modes.append((text, value))
-
-        preset_modes.sort(key=lambda tup: tup[1])  # sorts in place
-        if len(preset_modes) == 0:
-            _LOGGER.debug("parse_preset_modes: No preset modes detected")
-            preset_modes = None
-        _LOGGER.debug("parse_preset_modes: Detected preset modes - %s", preset_modes)
-        return preset_modes
+    def parse_preset_modes(self, details: dict) -> list[tuple[str, int]] | None:
+        """Parse numeric presets from the device controls."""
+        return numeric_modes(details, self.device_definition.preset_modes)
 
     @property
     def oscillating(self) -> bool:
