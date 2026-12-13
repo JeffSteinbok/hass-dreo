@@ -286,7 +286,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, ["Air Quality Level", "pm25"])
+            self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "Air Quality Level", "pm25"])
 
     def test_HAP007S(self):
         """Load HAP007S (337S/337AS) air purifier with empty controlsConf and test HA entities."""

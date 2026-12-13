@@ -591,8 +591,10 @@ SUPPORTED_DEVICES = {
     # which its controlsConf schedule modes also advertise.
     "DR-HAP005S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
-        filter_life_percent=False,  # Units unconfirmed.
         override_fn=_hap009s_override,
+        # "lifetime" is the remaining filter life in percent: a new filter reads 100 and the
+        # Dreo app's Filter screen shows the same value as a percentage.
+        filter_life_percent=True,
     ),
     # DR-HAP006S diagnostics report no controlsConf, so speed range and preset modes cannot be
     # auto-detected. Hardcode the known fan capabilities. The device also rejects the plain "auto"
