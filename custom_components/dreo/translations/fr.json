@@ -261,6 +261,9 @@
       "pm25": {
         "name": "PM2.5"
       },
+      "air_quality_level": {
+        "name": "Niveau de qualité de l'air"
+      },
       "water": {
         "name": "Niveau d'eau",
         "state": {
