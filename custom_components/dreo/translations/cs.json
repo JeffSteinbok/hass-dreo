@@ -163,6 +163,9 @@
       "display_auto_off": {
         "name": "Automatické vypnutí displeje"
       },
+      "ambient_light": {
+        "name": "Noční osvětlení"
+      },
       "panel_sound": {
         "name": "Zvuk panelu"
       },

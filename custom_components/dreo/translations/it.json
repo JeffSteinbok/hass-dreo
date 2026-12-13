@@ -163,6 +163,9 @@
       "display_auto_off": {
         "name": "Spegnimento automatico display"
       },
+      "ambient_light": {
+        "name": "Luce ambientale"
+      },
       "panel_sound": {
         "name": "Suono pannello"
       },

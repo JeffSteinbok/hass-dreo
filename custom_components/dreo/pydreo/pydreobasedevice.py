@@ -3,21 +3,22 @@
 import threading
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Dict
 from typing import TYPE_CHECKING
 
 from .commandoutbox import CommandOutbox, OutboxTiming
 from .constant import (
+    DreoDeviceType,
     REPORTED_KEY,
     POWERON_KEY,
     CONNECTED_KEY,
     STATE_KEY,
-    PRESET_MODE_STRINGS,
     TIMERON_KEY,
     TIMEROFF_KEY,
     TIMER_MAX_MINUTES,
 )
+from .controls import controls_conf, objects, preference_toggles
 from .helpers import Helpers
 from .models import DreoDeviceDetails
 
@@ -66,7 +67,8 @@ class PyDreoBaseDevice:
         self._series = details.get("series", None)
         self._series_name = details.get("seriesName", None)
         self._color = details.get("color", None)
-        # self._temperatureUnit = details['controlsConf']['preference']
+        self._preference_toggles = preference_toggles(details) if device_definition.device_type != DreoDeviceType.UNKNOWN else {}
+        self._preference_states: dict[str, bool] = {}
 
         self._dreo = dreo
         self._is_on = False
@@ -114,17 +116,21 @@ class PyDreoBaseDevice:
     def is_preference_supported(self, preference_type: str, details: dict) -> bool:
         """Check if a preference type is supported."""
         _LOGGER.debug("is_preference_supported: Checking for preference type %s", preference_type)
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            preferences = controls_conf.get("preference", None)
-            if preferences is not None:
-                for preference in preferences:
-                    if preference.get("type", None) == preference_type:
-                        _LOGGER.debug("is_preference_supported: Found preference type %s", preference_type)
-                        return True
+        return any(item.get("type") == preference_type for item in objects(controls_conf(details).get("preference")))
 
-        _LOGGER.debug("is_preference_supported: Preference type %s not found", preference_type)
-        return False
+    def preference_switches(self) -> Iterator[tuple[str, str]]:
+        """Only REST-confirmed boolean preferences can create entities."""
+        for cmd in self._preference_states:
+            yield self._preference_toggles[cmd]["key"], cmd
+
+    def preference_enabled(self, cmd: str) -> bool:
+        """Translate a raw device flag into the advertised switch polarity."""
+        return self._preference_states[cmd] != self._preference_toggles[cmd]["reverse"]
+
+    def set_preference(self, cmd: str, enabled: bool) -> None:
+        """Use the same polarity for writes and reads."""
+        if self.preference_enabled(cmd) != enabled:
+            self._send_command(cmd, enabled != self._preference_toggles[cmd]["reverse"])
 
     def get_setting(self, dreo: "PyDreo", setting_name: str, default_value: any) -> any:
         """Get the value of a preference."""
@@ -137,19 +143,15 @@ class PyDreoBaseDevice:
         _LOGGER.debug("get_setting: %s -> %s", setting_name, setting_val)
         return setting_val
 
-    def get_mode_string(self, mode_id: str) -> str:
-        """Get the mode string from the device definition."""
-        if mode_id in PRESET_MODE_STRINGS:
-            text = PRESET_MODE_STRINGS[mode_id]
-        else:
-            text = mode_id
-
-        return text
-
     def handle_server_update_base(self, message):
         """Initial method called when we get a WebSocket message."""
         if _LOGGER.isEnabledFor(logging.DEBUG):
             _LOGGER.debug("handle_server_update_base: %s received %s", self.name, Helpers.api_log_json(message))
+
+        for cmd in tuple(self._preference_states):
+            value = self.get_server_update_key_value(message, cmd)
+            if isinstance(value, bool):
+                self._preference_states[cmd] = value
 
         val_connected = self.get_server_update_key_value(message, CONNECTED_KEY)
         if isinstance(val_connected, bool):
@@ -261,6 +263,16 @@ class PyDreoBaseDevice:
         """Process the state dictionary from the REST API."""
         if _LOGGER.isEnabledFor(logging.DEBUG):
             _LOGGER.debug("update_state: %s", Helpers.api_log_json(state))
+
+        for cmd in self._preference_toggles:
+            # Leave leveled and RGBIC lights to the dedicated light platform.
+            if cmd == "rgbalwayson" and (
+                "rgblevel" in state or self.device_definition.ambient_light_levels or self.device_definition.supports_rgbic_mode_light
+            ):
+                continue
+            value = self.get_state_update_value(state, cmd)
+            if isinstance(value, bool):
+                self._preference_states[cmd] = value
 
         # TODO: Inconsistent placement of POWERON between BaseDevice and Fan for State/WebSocket
         self._is_on = self.get_state_update_value(state, POWERON_KEY)

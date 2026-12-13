@@ -163,6 +163,9 @@
       "display_auto_off": {
         "name": "Display automatisch uit"
       },
+      "ambient_light": {
+        "name": "Sfeerverlichting"
+      },
       "panel_sound": {
         "name": "Paneelgeluid"
       },

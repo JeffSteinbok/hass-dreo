@@ -27,6 +27,7 @@ from .constant import (
 )
 
 from .pydreobasedevice import PyDreoBaseDevice
+from .controls import controls_conf, objects, speed_limits
 from .models import DreoDeviceDetails
 from .helpers import Helpers
 
@@ -50,9 +51,8 @@ class PyDreoFanBase(PyDreoBaseDevice):
             self._speed_range = device_definition.device_ranges[SPEED_RANGE]
         if self._speed_range is None:
             self._speed_range = self.parse_speed_range(details)
-        self._preset_modes = device_definition.preset_modes
-        if self._preset_modes is None:
-            self._preset_modes = self.parse_preset_modes(details)
+        self._preset_modes = self.parse_preset_modes(details) or device_definition.preset_modes
+        _LOGGER.debug("Resolved presets for %s: %s", self.model, self._preset_modes)
 
         # Check to see if temperature calibration is supported.
         self._temperature_offset = None
@@ -83,42 +83,24 @@ class PyDreoFanBase(PyDreoBaseDevice):
         self._locate_me_on = None
         self._pm25 = None
 
-    def parse_speed_range(self, details: Dict[str, list]) -> tuple[int, int]:
-        """Parse the speed range from the details."""
-        # There are a bunch of different places this could be, so we're going to look in
-        # multiple places.
-        speed_range: tuple[int, int] = None
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            extra_configs = controls_conf.get("extraConfigs")
-            if extra_configs is not None:
-                _LOGGER.debug("parse_speed_range: Detected extraConfigs")
-                for extra_config_item in extra_configs:
-                    if extra_config_item.get("key", None) == "control":
-                        _LOGGER.debug("parse_speed_range: Detected extraConfigs/control")
-                        speed_range = self.parse_speed_range_from_control_node(extra_config_item.get("value", None))
-                        if speed_range is not None:
-                            _LOGGER.debug("parse_speed_range: Detected speed range from extraConfig - %s", speed_range)
-                            return speed_range
+    def parse_speed_range(self, details: dict) -> tuple[int, int] | None:
+        """Look for speed limits in extra controls first, then the main menu."""
+        conf = controls_conf(details)
+        for extra in objects(conf.get("extraConfigs")):
+            if extra.get("key") == "control":
+                limits = self.parse_speed_range_from_control_node(extra.get("value"))
+                if limits is not None:
+                    return limits
+        return self.parse_speed_range_from_control_node(conf.get("control"))
 
-            control_node = controls_conf.get("control", None)
-            if control_node is not None:
-                speed_range = self.parse_speed_range_from_control_node(control_node)
-                _LOGGER.debug("parse_speed_range: Detected speed range from controlsConf - %s", speed_range)
-                return speed_range
-        return None
-
-    def parse_speed_range_from_control_node(self, control_node) -> tuple[int, int]:
-        """Parse the speed range from a control node"""
-        for control_item in control_node:
-            if control_item.get("type", None) == "Speed":
-                items = control_item.get("items", None)
-                if items is not None and len(items) >= 2:
-                    speed_low = items[0].get("value", None)
-                    speed_high = items[1].get("value", None)
-                    speed_range = (speed_low, speed_high)
-                    return speed_range
-                _LOGGER.warning("parse_speed_range_from_control_node: Speed items missing or too few: %s", items)
+    def parse_speed_range_from_control_node(self, control_node) -> tuple[int, int] | None:
+        """Only complete, ordered numeric endpoints constitute a range."""
+        for control in objects(control_node):
+            if control.get("type") != "Speed":
+                continue
+            limits = speed_limits(control)
+            if limits is not None:
+                return limits
         return None
 
     def parse_preset_modes(self, details: Dict[str, list]) -> tuple[str, int]:

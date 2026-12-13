@@ -9,7 +9,6 @@ from .constant import (
     FANON_KEY,
     LIGHTON_KEY,
     WINDLEVEL_KEY,
-    SPEED_RANGE,
     BRIGHTNESS_KEY,
     COLORTEMP_KEY,
     POWERON_KEY,
@@ -24,6 +23,7 @@ from .constant import (
 )
 
 from .pydreofanbase import PyDreoFanBase
+from .controls import numeric_modes
 from .models import DreoDeviceDetails
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,15 +113,6 @@ class PyDreoCeilingFan(PyDreoFanBase):
         """Initialize air devices."""
         super().__init__(device_definition, details, dreo)
 
-        self._speed_range = None
-        if device_definition.device_ranges is not None and SPEED_RANGE in device_definition.device_ranges:
-            self._speed_range = device_definition.device_ranges[SPEED_RANGE]
-        if self._speed_range is None:
-            self._speed_range = self.parse_speed_range(details)
-        self._preset_modes = device_definition.preset_modes
-        if self._preset_modes is None:
-            self._preset_modes = self.parse_preset_modes(details)
-
         self._fan_speed = None
         self._poweron: bool = None  # whole-device gate; None until first seen
         self._fanon: bool = None  # retained fan-motor state
@@ -175,26 +166,9 @@ class PyDreoCeilingFan(PyDreoFanBase):
         self._rgbic_color: tuple[int, int, int] | None = None
         self._rgbic_effect_name: str | None = None
 
-    def parse_preset_modes(self, details: Dict[str, list]) -> tuple[str, int]:
-        """Parse the preset modes from the details."""
-        preset_modes = []
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            control = controls_conf.get("control", None)
-            if control is not None:
-                for control_item in control:
-                    if control_item.get("type", None) == "CFFan":
-                        for mode_item in control_item.get("items", None):
-                            text = self.get_mode_string(mode_item.get("text", None))
-                            value = mode_item.get("value", None)
-                            preset_modes.append((text, value))
-
-        preset_modes.sort(key=lambda tup: tup[1])  # sorts in place
-        if len(preset_modes) == 0:
-            _LOGGER.debug("parse_preset_modes: No preset modes detected")
-            preset_modes = None
-        _LOGGER.debug("parse_preset_modes: Detected preset modes - %s", preset_modes)
-        return preset_modes
+    def parse_preset_modes(self, details: dict) -> list[tuple[str, int]] | None:
+        """Parse numeric presets from the device controls."""
+        return numeric_modes(details, self.device_definition.preset_modes, "CFFan")
 
     # ------------------------------------------------------------------
     # The power gate

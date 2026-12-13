@@ -16,6 +16,7 @@ from .constant import (
     RGBON_KEY,
 )
 from .pydreofanbase import PyDreoFanBase
+from .controls import objects, purifier_modes, speed_limits
 from .models import DreoDeviceDetails
 
 _LOGGER = logging.getLogger(__name__)
@@ -95,39 +96,19 @@ class PyDreoAirPurifier(PyDreoFanBase):
         self._rgbic_catalog_refresh_disposed = False
         self._rgbic_mode_authoritative = False
 
-    def parse_speed_range_from_control_node(self, control_node) -> tuple[int, int]:
-        """Parse the speed range from a control node"""
-        # This is done differently for air purifiers than for other fan types
-        for control_item in control_node:
-            if control_item.get("value", None) == "manual":
-                speed_low = control_item.get("items", None)[0].get("value", None)
-                speed_high = control_item.get("items", None)[1].get("value", None)
-                speed_range = (speed_low, speed_high)
-                return speed_range
+    def parse_speed_range_from_control_node(self, control_node) -> tuple[int, int] | None:
+        """Purifiers put speed limits under the manual preset."""
+        for control in objects(control_node):
+            if control.get("value") == "manual":
+                limits = speed_limits(control)
+                if limits is not None:
+                    return limits
         return None
 
-    def parse_preset_modes(self, details: Dict[str, list]) -> tuple[str, str]:
-        """Parse the preset modes from the details."""
-        preset_modes = []
-        controls_conf = details.get("controlsConf", None)
-        if controls_conf is not None:
-            control = controls_conf.get("control", None)
-            if control is not None:
-                for control_item in control:
-                    if control_item.get("type", None) == "Mode":
-                        for mode_item in control_item.get("items", None):
-                            value = mode_item.get("value", None)
-                            preset_modes.append((value, value))
-                    elif control_item.get("type", None) == "Manual":
-                        value = control_item.get("value", None)
-                        preset_modes.append((value, value))
-
-        preset_modes.sort(key=lambda tup: tup[1])  # sorts in place
-        if len(preset_modes) == 0:
-            _LOGGER.debug("parse_preset_modes: No preset modes detected")
-            preset_modes = None
-        _LOGGER.debug("parse_preset_modes: Detected preset modes - %s", preset_modes)
-        return preset_modes
+    def parse_preset_modes(self, details: dict) -> list[tuple[str, str]] | None:
+        """Expose base names even when the command includes a variant."""
+        self._mode_commands = purifier_modes(details)
+        return self.device_definition.preset_modes or [(name, name) for name in sorted(self._mode_commands)] or None
 
     @property
     def oscillating(self) -> bool:
@@ -830,21 +811,11 @@ class PyDreoAirPurifier(PyDreoFanBase):
             self._schedule_rgbic_catalog_refresh()
 
     def _send_command(self, command_key: str, value) -> None:
-        """Override to remap the 'auto' mode command for models that reject the plain "auto" string.
-
-        Some hardware/firmware revisions reject the plain "auto" mode command and require a
-        variant instead.  Newer DR-HAP003S units ("midea"/"001" MCU) require "auto-silent"
-        (_auto_mode_uses_auto_silent); DR-HAP009S requires "auto-regular"
-        (_auto_mode_command_value).  The device reports the variant back as its state;
-        PyDreoFanBase.preset_mode normalizes mode variants by stripping any "-<suffix>" (so
-        "auto-silent"/"auto-regular" resolve to "auto").  This keeps the Home Assistant-facing
-        preset name stable across hardware/firmware variants.
-        """
-        if command_key == "mode" and value == "auto":
-            if self._auto_mode_uses_auto_silent:
-                value = "auto-silent"
-            elif self._auto_mode_command_value is not None:
-                value = self._auto_mode_command_value
-            if value != "auto":
-                _LOGGER.debug("PyDreoAirPurifier._send_command: remapping 'auto' to '%s' for %s", value, self.model)
+        """Prefer advertised mode commands, retaining MCU and model fallbacks."""
+        if command_key == "mode":
+            advertised = self._mode_commands.get(value)
+            if advertised is not None:
+                value = advertised
+            elif value == "auto":
+                value = "auto-silent" if self._auto_mode_uses_auto_silent else self._auto_mode_command_value or value
         super()._send_command(command_key, value)

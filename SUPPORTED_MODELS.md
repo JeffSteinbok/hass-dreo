@@ -65,8 +65,8 @@ This document lists all Dreo device models that have been tested and confirmed t
 
 - DR-HAP001S
 - DR-HAP002S
-- DR-HAP003S
-- DR-HAP005S
+- DR-HAP003S — Auto command varies by firmware. Adaptive Brightness is available when the device advertises and reports light detection.
+- DR-HAP005S (505S/New 505S) — Auto and the Ambient Light switch depend on the controls reported by the device.
 - DR-HAP007S (337S/337AS)
 - DR-HAP008S
 - DR-HAP010S (530S) — filter life sensor and RGBIC ambient ring ([530S RGB color notes](#dr-hap010s-530s-rgbic-color))
