@@ -483,6 +483,38 @@ class TestPyDreoAirPurifier(TestBase):
         assert air_purifier.speed_range == (1, 4)
         assert air_purifier.preset_modes == ["manual"]
 
+    def test_HAP005S_2(self):
+        """Test DR-HAP005S Air Purifier (505S/New 505S) auto mode.
+
+        This revision rejects plain "auto" ("instruction validate failed", 500003), reports
+        its auto state as "auto-regular", and switches to auto when sent "auto-regular".
+        """
+
+        self.get_devices_file_name = "get_devices_HAP005S_2.json"
+        self.pydreo_manager.load_devices()
+        assert len(self.pydreo_manager.devices) == 1
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier.model == "DR-HAP005S"
+        assert air_purifier.series_name == "505S/New 505S"
+        assert air_purifier.speed_range == (1, 4)
+        assert "auto" in air_purifier.preset_modes
+        assert air_purifier.preset_mode == "auto"
+
+        for start_mode in ("sleep", "manual"):
+            air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: start_mode}})
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                air_purifier.preset_mode = "auto"
+                mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: "auto-regular"})
+            air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "auto-regular"}})
+            assert air_purifier.preset_mode == "auto"
+
+        # sleep and manual are sent unchanged
+        for mode in ("sleep", "manual"):
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                air_purifier.preset_mode = mode
+                mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: mode})
+            air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: mode}})
+
     def test_HAP007S(self):
         """Test DR-HAP007S Air Purifier (337S/337AS) with empty controlsConf."""
 

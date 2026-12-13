@@ -299,7 +299,7 @@ def _hap003s_mcu_override(device) -> None:
 
 
 def _hap009s_override(device) -> None:
-    """Remap the "auto" mode command to "auto-regular" for DR-HAP007S, DR-HAP008S, DR-HAP009S and DR-HAP010S air purifiers.
+    """Remap the "auto" mode command to "auto-regular" for DR-HAP005S, DR-HAP007S, DR-HAP008S, DR-HAP009S and DR-HAP010S air purifiers.
 
     The DR-HAP009S rejects the plain "auto" mode command ("instruction validate failed",
     error 500003) and requires "auto-regular" instead (issue #860).  The device reports
@@ -587,9 +587,12 @@ SUPPORTED_DEVICES = {
         # The original revision ("meidi" MCU, seriesName "Macro Max S") is left untouched.
         override_fn=_hap003s_mcu_override,
     ),
+    # DR-HAP005S (505S) rejects plain "auto" with error 500003 and needs "auto-regular",
+    # which its controlsConf schedule modes also advertise.
     "DR-HAP005S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
         filter_life_percent=False,  # Units unconfirmed.
+        override_fn=_hap009s_override,
     ),
     # DR-HAP006S diagnostics report no controlsConf, so speed range and preset modes cannot be
     # auto-detected. Hardcode the known fan capabilities. The device also rejects the plain "auto"
