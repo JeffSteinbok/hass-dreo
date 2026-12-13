@@ -234,6 +234,9 @@
       },
       "purifyon": {
         "name": "Purification"
+      },
+      "ambient_light": {
+        "name": "Ambient Light"
       }
     },
     "sensor": {

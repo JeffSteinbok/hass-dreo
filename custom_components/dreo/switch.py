@@ -147,6 +147,12 @@ SWITCHES: tuple[DreoSwitchEntityDescription, ...] = (
         attr_name="purifyon",
         icon="mdi:air-filter",
     ),
+    DreoSwitchEntityDescription(
+        key="Ambient Light",
+        translation_key="ambient_light",
+        attr_name="ambient_light_switch",
+        icon="mdi:lightbulb-night",
+    ),
 )
 
 

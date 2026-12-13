@@ -12,6 +12,7 @@ from custom_components.dreo.pydreo.pydreoairpurifier import RgbicSegmentColorVal
 
 from .imports import *
 from .testbase import TestBase, PATCH_SEND_COMMAND
+from custom_components.dreo.pydreo.constant import RGB_ALWAYS_ON
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.DEBUG)
@@ -482,6 +483,49 @@ class TestPyDreoAirPurifier(TestBase):
         assert air_purifier.series_name == "Macro AP505S"
         assert air_purifier.speed_range == (1, 4)
         assert air_purifier.preset_modes == ["manual"]
+
+    def test_HAP005S_ambient_light_switch(self):
+        """DR-HAP005S reports an on/off-only ambient light ("rgbalwayson", no "rgblevel")."""
+
+        self.get_devices_file_name = "get_devices_HAP005S.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+
+        # No level list, so no ambient light entity; the on/off switch is exposed instead
+        assert air_purifier.device_definition.ambient_light_levels is None
+        assert air_purifier.ambient_light_on is None
+        assert air_purifier.is_feature_supported("ambient_light_switch")
+        assert air_purifier.ambient_light_switch is False
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.ambient_light_switch = True
+            mock_send_command.assert_called_once_with(air_purifier, {RGB_ALWAYS_ON: True})
+        air_purifier.handle_server_update({REPORTED_KEY: {RGB_ALWAYS_ON: True}})
+        assert air_purifier.ambient_light_switch is True
+
+        # Setting the current value sends nothing
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.ambient_light_switch = True
+            mock_send_command.assert_not_called()
+
+        air_purifier.handle_server_update({REPORTED_KEY: {RGB_ALWAYS_ON: False}})
+        assert air_purifier.ambient_light_switch is False
+
+    @pytest.mark.parametrize("devices_file", ["get_devices_HAP008S.json", "get_devices_HAP009S.json"])
+    def test_ambient_light_switch_not_on_leveled_purifier(self, devices_file):
+        """Purifiers reporting a brightness level ("rgblevel") get no on/off-only ambient light switch.
+
+        HAP008S has a dimmable ambient light entity; HAP009S reports "rgblevel" but has no level list yet.
+        """
+
+        self.get_devices_file_name = devices_file
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert not air_purifier.is_feature_supported("ambient_light_switch")
+        air_purifier.handle_server_update({REPORTED_KEY: {RGB_ALWAYS_ON: True}})
+        assert air_purifier.ambient_light_switch is None
+        with pytest.raises(NotImplementedError):
+            air_purifier.ambient_light_switch = True
 
     def test_HAP007S(self):
         """Test DR-HAP007S Air Purifier (337S/337AS) with empty controlsConf."""

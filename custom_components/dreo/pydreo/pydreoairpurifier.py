@@ -62,6 +62,8 @@ class PyDreoAirPurifier(PyDreoFanBase):
         self._purify_on: bool | None = None
         self._ambient_light_on: bool | None = None
         self._ambient_light_level: int | None = None
+        # On/off-only ambient light (rgbalwayson with no rgblevel), e.g. DR-HAP005S (505S).
+        self._ambient_light_switch_on: bool | None = None
         # RGBIC mode-based ambient light (brightness values physically observed: 30, 50, 70, and 100).
         self._rgbon: bool | None = None
         self._rgbbri: int | None = None
@@ -167,6 +169,28 @@ class PyDreoAirPurifier(PyDreoFanBase):
     def ambient_light_level(self) -> int | None:
         """Return the last ambient light brightness level."""
         return self._ambient_light_level
+
+    def _supports_ambient_light_switch(self) -> bool:
+        """On/off ambient light applies only to models without level or RGBIC light support."""
+        return (
+            self.device_definition.ambient_light_levels is None
+            and not self.device_definition.supports_rgbic_mode_light
+        )
+
+    @property
+    def ambient_light_switch(self) -> bool | None:
+        """Return whether the on/off-only ambient light is on (None if unsupported)."""
+        return self._ambient_light_switch_on
+
+    @ambient_light_switch.setter
+    def ambient_light_switch(self, value: bool) -> None:
+        """Turn the on/off-only ambient light on or off."""
+        if not self._supports_ambient_light_switch() or self._ambient_light_switch_on is None:
+            raise NotImplementedError("PyDreoAirPurifier: Attempting to set ambient light on a device that doesn't support it.")
+        if self._ambient_light_switch_on == value:
+            _LOGGER.debug("ambient_light_switch: value already %s, skipping command", value)
+            return
+        self._send_command(RGB_ALWAYS_ON, value)
 
     def set_ambient_light(self, on: bool, level: int | None = None) -> None:
         """Send changed power and brightness together."""
@@ -728,6 +752,11 @@ class PyDreoAirPurifier(PyDreoFanBase):
                 self.get_state_update_value(state, RGB_ALWAYS_ON),
                 self.get_state_update_value(state, RGB_LEVEL),
             )
+        elif self._supports_ambient_light_switch() and self.get_state_update_value(state, RGB_LEVEL) is None:
+            # Only purifiers whose ambient light is on/off-only (no "rgblevel") get the switch.
+            val = self.get_state_update_value(state, RGB_ALWAYS_ON)
+            if isinstance(val, bool):
+                self._ambient_light_switch_on = val
         if self._device_definition.supports_rgbic_mode_light:
             self._rgbon = self.get_state_update_value(state, RGBON_KEY)
             self._rgbbri = self.get_state_update_value(state, RGB_BRI)
@@ -767,6 +796,10 @@ class PyDreoAirPurifier(PyDreoFanBase):
                 self.get_server_update_key_value(message, RGB_ALWAYS_ON),
                 self.get_server_update_key_value(message, RGB_LEVEL),
             )
+        elif self._ambient_light_switch_on is not None:
+            val = self.get_server_update_key_value(message, RGB_ALWAYS_ON)
+            if isinstance(val, bool):
+                self._ambient_light_switch_on = val
 
         if not self._device_definition.supports_rgbic_mode_light:
             return
