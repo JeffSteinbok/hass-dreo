@@ -111,6 +111,14 @@ SENSORS: tuple[DreoSensorEntityDescription, ...] = (
         exists_fn=lambda device: device.is_feature_supported(PM25_KEY),
     ),
     DreoSensorEntityDescription(
+        key="Air Quality Level",
+        translation_key="air_quality_level",
+        state_class=SensorStateClass.MEASUREMENT,
+        icon="mdi:air-filter",
+        value_fn=lambda device: device.air_quality_level,
+        exists_fn=lambda device: (device.type in {DreoDeviceType.AIR_PURIFIER}) and device.is_feature_supported("air_quality_level"),
+    ),
+    DreoSensorEntityDescription(
         key="Water Level",
         translation_key="water",
         device_class=SensorDeviceClass.ENUM,

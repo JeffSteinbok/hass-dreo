@@ -515,6 +515,33 @@ class TestPyDreoAirPurifier(TestBase):
                 mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: mode})
             air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: mode}})
 
+    def test_air_quality_level(self):
+        """The device's "aq" level is read from REST state and updated over the websocket."""
+
+        self.get_devices_file_name = "get_devices_HAP005S.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier.air_quality_level == 1
+        assert air_purifier.is_feature_supported("air_quality_level")
+
+        air_purifier.handle_server_update({REPORTED_KEY: {"aq": 3, "pm25": 85}})
+        assert air_purifier.air_quality_level == 3
+        assert air_purifier.pm25 == 85
+
+        # Messages without "aq", or with a non-integer value, leave the level unchanged
+        air_purifier.handle_server_update({REPORTED_KEY: {"pm25": 80}})
+        air_purifier.handle_server_update({REPORTED_KEY: {"aq": True}})
+        assert air_purifier.air_quality_level == 3
+
+    def test_air_quality_level_not_reported(self):
+        """Purifiers that don't report "aq" get no air quality level."""
+
+        self.get_devices_file_name = "get_devices_HAP008S.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier.air_quality_level is None
+        assert not air_purifier.is_feature_supported("air_quality_level")
+
     def test_HAP007S(self):
         """Test DR-HAP007S Air Purifier (337S/337AS) with empty controlsConf."""
 

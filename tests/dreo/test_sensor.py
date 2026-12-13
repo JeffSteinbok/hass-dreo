@@ -119,6 +119,14 @@ class TestDreoSensorHA(TestDeviceBase):
         pm25_sensor = next(e for e in entities if e.entity_description.key == "pm25")
         assert pm25_sensor.native_unit_of_measurement == MICROGRAMS_PER_CUBIC_METER
 
+    def test_sensor_air_quality_level(self):
+        """Test the air quality level sensor is created for purifiers reporting "aq"."""
+        device = self.create_mock_device(name="Test Purifier", serial_number="PUR001", type="Air Purifier", features={"air_quality_level": 2})
+
+        entities = sensor.get_entries([device])
+        aq_sensor = next(e for e in entities if e.entity_description.key == "Air Quality Level")
+        assert aq_sensor.native_value == 2
+
     def test_sensor_pm25_unit_constant_value(self):
         """Test PM2.5 unit constant resolves to the micrograms-per-cubic-metre unit.
 

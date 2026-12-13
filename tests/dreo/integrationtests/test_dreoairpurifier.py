@@ -56,7 +56,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, [])
+            self.verify_expected_entities(sensors, ["Air Quality Level"])
 
     def test_HAP003S(self):
         """Load HAP003S air purifier (Macro Max S) — original revision ("meidi" MCU)."""
@@ -111,7 +111,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, [])
+            self.verify_expected_entities(sensors, ["Air Quality Level"])
 
     def test_HAP003S_2(self):
         """Load HAP003S air purifier (Macro Max S/AS) — newer "midea" MCU revision."""
@@ -167,7 +167,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, ["pm25"])
+            self.verify_expected_entities(sensors, ["Air Quality Level", "pm25"])
 
     def test_HAP003S_3(self):
         """Load HAP003S air purifier (Macro Max S/AS) — newer "001" MCU revision."""
@@ -222,7 +222,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, ["pm25"])
+            self.verify_expected_entities(sensors, ["Air Quality Level", "pm25"])
 
     def test_HAP003S_4(self):
         """Load HAP003S air purifier (Macro Max S/AS) with the "SC95F8616B-2/US" MCU (issue #957)."""
@@ -286,7 +286,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             switches = switch.get_entries([pydreo_ap])
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, ["pm25"])
+            self.verify_expected_entities(sensors, ["Air Quality Level", "pm25"])
 
     def test_HAP007S(self):
         """Load HAP007S (337S/337AS) air purifier with empty controlsConf and test HA entities."""
@@ -320,7 +320,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
 
             # Filter life (percent, matches the Dreo app) and PM2.5 sensors
             sensors = sensor.get_entries([pydreo_ap])
-            self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "pm25"])
+            self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "Air Quality Level", "pm25"])
             filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
             assert filter_life.native_value == 89
 
