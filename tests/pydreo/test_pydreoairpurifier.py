@@ -483,6 +483,59 @@ class TestPyDreoAirPurifier(TestBase):
         assert air_purifier.speed_range == (1, 4)
         assert air_purifier.preset_modes == ["manual"]
 
+    def test_auto_mode_from_advertised_schedule(self):
+        """Without a model override, "auto" uses the variant advertised in controlsConf.schedule.modes.
+
+        DR-HAP005S "505S/New 505S" advertises "auto-regular" and rejects plain "auto" (500003).
+        """
+
+        self.get_devices_file_name = "get_devices_HAP005S_2.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier._auto_mode_command_value is None  # no model override involved
+        assert air_purifier._auto_mode_advertised_value == "auto-regular"
+
+        air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "sleep"}})
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.preset_mode = "auto"
+            mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: "auto-regular"})
+
+    def test_auto_mode_from_reported_state(self):
+        """Without an override or advertised value, "auto" follows the variant the device reports."""
+
+        self.get_devices_file_name = "get_devices_HAP003S.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier._auto_mode_advertised_value is None
+        air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "turbo"}})
+
+        # The original revision reports plain "auto": keep sending "auto"
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.preset_mode = "auto"
+            mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: "auto"})
+
+        # Once the device reports a variant as its own mode, send that variant
+        air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "auto-regular"}})
+        air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "turbo"}})
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.preset_mode = "auto"
+            mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: "auto-regular"})
+
+    def test_auto_mode_override_wins(self):
+        """Model overrides take precedence over device-described variants."""
+
+        self.get_devices_file_name = "get_devices_HAP003S_2.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier._auto_mode_uses_auto_silent is True
+        air_purifier._auto_mode_advertised_value = "auto-regular"
+        air_purifier._auto_mode_reported_value = "auto-regular"
+        assert air_purifier._auto_mode_command() == "auto-silent"
+
+        air_purifier._auto_mode_uses_auto_silent = False
+        air_purifier._auto_mode_command_value = "auto-other"
+        assert air_purifier._auto_mode_command() == "auto-other"
+
     def test_HAP007S(self):
         """Test DR-HAP007S Air Purifier (337S/337AS) with empty controlsConf."""
 

@@ -6,6 +6,7 @@ import time
 from typing import TYPE_CHECKING, Dict, NamedTuple
 
 from .constant import (
+    WIND_MODE_KEY,
     LIFETIME_KEY,
     PURIFYON_KEY,
     RGB_ALWAYS_ON,
@@ -55,6 +56,11 @@ class PyDreoAirPurifier(PyDreoFanBase):
         # reject "auto" (e.g. DR-HAP009S requires "auto-regular").  None means send "auto" unchanged.
         # Takes effect only when _auto_mode_uses_auto_silent is not set.
         self._auto_mode_command_value: str | None = None
+        # Device-described auto variants, used only when no model override above applies:
+        # the auto value advertised in controlsConf.schedule.modes (e.g. "auto-regular"), and the
+        # "auto-<variant>" the device has reported as its own mode state.
+        self._auto_mode_advertised_value: str | None = self._parse_advertised_auto_mode(details)
+        self._auto_mode_reported_value: str | None = None
         # Remaining filter life in percent ("lifetime"), only for models flagged filter_life_percent.
         self._filter_life: int | None = None
         # Purification toggle. On this model fan speed changes have no physical
@@ -128,6 +134,43 @@ class PyDreoAirPurifier(PyDreoFanBase):
             preset_modes = None
         _LOGGER.debug("parse_preset_modes: Detected preset modes - %s", preset_modes)
         return preset_modes
+
+    @staticmethod
+    def _parse_advertised_auto_mode(details: Dict[str, list]) -> str | None:
+        """Return the auto mode variant advertised in controlsConf.schedule.modes, if any.
+
+        Schedule modes carry the exact command value the device accepts (e.g. "auto-regular"),
+        unlike controlsConf.control, which lists plain "auto" even on units that reject it.
+        """
+        controls_conf = details.get("controlsConf") or {}
+        schedule = controls_conf.get("schedule") or {}
+        for mode in schedule.get("modes") or []:
+            if not isinstance(mode, dict) or mode.get("cmd") != WIND_MODE_KEY:
+                continue
+            value = mode.get("value")
+            if isinstance(value, str) and value.startswith("auto-"):
+                return value
+        return None
+
+    def _note_reported_mode(self, mode) -> None:
+        """Remember an "auto-<variant>" mode the device reports as its own state."""
+        if isinstance(mode, str) and mode.startswith("auto-"):
+            self._auto_mode_reported_value = mode
+
+    def _auto_mode_command(self) -> str:
+        """Return the command value to send for the "auto" preset.
+
+        Model overrides win; otherwise use what the device itself describes, falling back to "auto".
+        """
+        if self._auto_mode_uses_auto_silent:
+            return "auto-silent"
+        if self._auto_mode_command_value is not None:
+            return self._auto_mode_command_value
+        if self._auto_mode_advertised_value is not None:
+            return self._auto_mode_advertised_value
+        if self._auto_mode_reported_value is not None:
+            return self._auto_mode_reported_value
+        return "auto"
 
     @property
     def oscillating(self) -> bool:
@@ -722,6 +765,7 @@ class PyDreoAirPurifier(PyDreoFanBase):
         if self._device_definition.filter_life_percent:
             self._filter_life = self.get_state_update_value(state, LIFETIME_KEY)
         self._purify_on = self.get_state_update_value(state, PURIFYON_KEY)
+        self._note_reported_mode(self.get_state_update_value(state, WIND_MODE_KEY))
 
         if self.device_definition.ambient_light_levels is not None:
             self._update_ambient_light(
@@ -761,6 +805,8 @@ class PyDreoAirPurifier(PyDreoFanBase):
         val_purify_on = self.get_server_update_key_value(message, PURIFYON_KEY)
         if isinstance(val_purify_on, bool):
             self._purify_on = val_purify_on
+
+        self._note_reported_mode(self.get_server_update_key_value(message, WIND_MODE_KEY))
 
         if self.device_definition.ambient_light_levels is not None:
             self._update_ambient_light(
@@ -835,16 +881,14 @@ class PyDreoAirPurifier(PyDreoFanBase):
         Some hardware/firmware revisions reject the plain "auto" mode command and require a
         variant instead.  Newer DR-HAP003S units ("midea"/"001" MCU) require "auto-silent"
         (_auto_mode_uses_auto_silent); DR-HAP009S requires "auto-regular"
-        (_auto_mode_command_value).  The device reports the variant back as its state;
+        (_auto_mode_command_value).  Without a model override, the variant the device advertises in
+        controlsConf.schedule.modes or reports as its own state is used.  The device reports the variant back as its state;
         PyDreoFanBase.preset_mode normalizes mode variants by stripping any "-<suffix>" (so
         "auto-silent"/"auto-regular" resolve to "auto").  This keeps the Home Assistant-facing
         preset name stable across hardware/firmware variants.
         """
-        if command_key == "mode" and value == "auto":
-            if self._auto_mode_uses_auto_silent:
-                value = "auto-silent"
-            elif self._auto_mode_command_value is not None:
-                value = self._auto_mode_command_value
+        if command_key == WIND_MODE_KEY and value == "auto":
+            value = self._auto_mode_command()
             if value != "auto":
                 _LOGGER.debug("PyDreoAirPurifier._send_command: remapping 'auto' to '%s' for %s", value, self.model)
         super()._send_command(command_key, value)
