@@ -6,6 +6,7 @@ import time
 from typing import TYPE_CHECKING, Dict, NamedTuple
 
 from .constant import (
+    AIR_QUALITY_LEVEL_KEY,
     LIFETIME_KEY,
     PURIFYON_KEY,
     RGB_ALWAYS_ON,
@@ -63,6 +64,8 @@ class PyDreoAirPurifier(PyDreoFanBase):
         self._purify_on: bool | None = None
         self._ambient_light_on: bool | None = None
         self._ambient_light_level: int | None = None
+        # Device-computed air quality level ("aq", 1-4); drives the app's air quality color and the AQ light ring.
+        self._air_quality_level: int | None = None
         # RGBIC mode-based ambient light (brightness values physically observed: 30, 50, 70, and 100).
         self._rgbon: bool | None = None
         self._rgbbri: int | None = None
@@ -138,6 +141,14 @@ class PyDreoAirPurifier(PyDreoFanBase):
             _LOGGER.debug("purifyon: purifyon - value already %s, skipping command", value)
             return
         self._send_command(PURIFYON_KEY, value)
+
+    @property
+    def air_quality_level(self) -> int | None:
+        """Return the device's air quality level ("aq"), or None if not reported.
+
+        Observed on DR-HAP005S, matching the Dreo app: 1 = blue, 2 = green, 3 = orange (4 = red per the manual).
+        """
+        return self._air_quality_level
 
     @property
     def ambient_light_on(self) -> bool | None:
@@ -703,6 +714,9 @@ class PyDreoAirPurifier(PyDreoFanBase):
         if self._device_definition.filter_life_percent:
             self._filter_life = self.get_state_update_value(state, LIFETIME_KEY)
         self._purify_on = self.get_state_update_value(state, PURIFYON_KEY)
+        val_aq = self.get_state_update_value(state, AIR_QUALITY_LEVEL_KEY)
+        if isinstance(val_aq, int) and not isinstance(val_aq, bool):
+            self._air_quality_level = val_aq
 
         if self.device_definition.ambient_light_levels is not None:
             self._update_ambient_light(
@@ -742,6 +756,10 @@ class PyDreoAirPurifier(PyDreoFanBase):
         val_purify_on = self.get_server_update_key_value(message, PURIFYON_KEY)
         if isinstance(val_purify_on, bool):
             self._purify_on = val_purify_on
+
+        val_aq = self.get_server_update_key_value(message, AIR_QUALITY_LEVEL_KEY)
+        if isinstance(val_aq, int) and not isinstance(val_aq, bool):
+            self._air_quality_level = val_aq
 
         if self.device_definition.ambient_light_levels is not None:
             self._update_ambient_light(

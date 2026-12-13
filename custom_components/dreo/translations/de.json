@@ -261,6 +261,9 @@
       "pm25": {
         "name": "Feinstaub"
       },
+      "air_quality_level": {
+        "name": "Luftqualitätsstufe"
+      },
       "water": {
         "name": "Wasserstand",
         "state": {
