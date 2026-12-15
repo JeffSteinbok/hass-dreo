@@ -483,6 +483,12 @@ class TestPyDreoAirPurifier(TestBase):
         assert air_purifier.speed_range == (1, 4)
         assert air_purifier.preset_modes == ["manual"]
 
+        # "lifetime" is filter life remaining in percent
+        assert air_purifier.is_feature_supported("filter_life")
+        assert air_purifier.filter_life == 100
+        air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
+        assert air_purifier.filter_life == 99
+
     def test_HAP005S_2(self):
         """Test DR-HAP005S Air Purifier (505S/New 505S) auto mode.
 
@@ -514,6 +520,13 @@ class TestPyDreoAirPurifier(TestBase):
                 air_purifier.preset_mode = mode
                 mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: mode})
             air_purifier.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: mode}})
+
+        # This revision's "lifetime" is filter life remaining in percent: the owner's new
+        # filter reports 100, matching the Dreo app's Filter screen, and later dropped to 99.
+        assert air_purifier.is_feature_supported("filter_life")
+        assert air_purifier.filter_life == 100
+        air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
+        assert air_purifier.filter_life == 99
 
     def test_air_quality_level(self):
         """The device's "aq" level is read from REST state and updated over the websocket."""
