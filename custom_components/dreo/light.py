@@ -175,11 +175,7 @@ class DreoLightHA(DreoBaseDeviceHA, LightEntity):
 
     @property
     def color_mode(self) -> ColorMode:
-        """Return the active color mode.
-
-        For Dreo devices, the color mode is fixed based on capabilities and doesn't
-        change at runtime.
-        """
+        """Return the default active color mode based on device capabilities."""
         return self._color_mode
 
     @property
@@ -332,6 +328,14 @@ class Dreo530SRGBICLightHA(DreoLightHA):
         self._attr_unique_id = f"{device.serial_number}-rgb-light"
         self._attr_icon = "mdi:led-strip-variant"
         self._color_mode = ColorMode.RGB
+
+    @property
+    def color_mode(self) -> ColorMode:
+        """Report brightness for effects without a single whole-ring color."""
+        # HA skips scene restoration if RGB mode is saved without an RGB value.
+        if self.effect is not None and self.rgb_color is None:
+            return ColorMode.BRIGHTNESS
+        return self._color_mode
 
     @property
     def rgb_color(self) -> tuple[int, int, int] | None:
