@@ -19,6 +19,7 @@ HEATER_EXHAUSTIVE_MODELS = [
     "get_devices_HSH011.json",
     "get_devices_HSH011S.json",
     "get_devices_HSH016S.json",
+    "get_devices_HSH017S.json",
     "get_devices_HSH034S.json",
     "get_devices_HSH040S.json",
     "get_devices_HSH041S.json",

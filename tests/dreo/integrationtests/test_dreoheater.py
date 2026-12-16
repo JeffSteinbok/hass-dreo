@@ -841,6 +841,39 @@ class TestDreoHeater(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_heater])
             self.verify_expected_entities(sensors, ["Fault"])
 
+    def test_HSH017S_temperature_calibration(self):
+        """Replay the calibrated readings and offset writes from issue #1120."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HSH017S.json"
+            self.pydreo_manager.load_devices()
+            heater = self.pydreo_manager.devices[0]
+            heater_ha = dreoheater.DreoHeaterHA(heater)
+            assert heater_ha.native_current_temperature == 48
+
+            offset = self.get_entity_by_key(number.get_entries([heater]), "Temperature Offset")
+            offset.hass = MagicMock()
+            offset.hass.config.units.temperature_unit = UnitOfTemperature.CELSIUS
+            assert (offset.native_min_value, offset.native_max_value) == (-5, 5)
+            assert offset.native_value == -1
+
+            with patch(PATCH_SEND_COMMAND) as send:
+                offset.set_native_value(-2)
+                send.assert_called_once_with(heater, {TEMPOFFSET_KEY: -4})
+            heater.handle_server_update({REPORTED_KEY: {TEMPERATURE_KEY: 46, TEMPOFFSET_KEY: -4}})
+            assert offset.native_value == -2
+            assert heater_ha.native_current_temperature == 46
+
+            with patch(PATCH_SEND_COMMAND) as send:
+                offset.set_native_value(-1)
+                send.assert_called_once_with(heater, {TEMPOFFSET_KEY: -2})
+            heater.handle_server_update({REPORTED_KEY: {TEMPOFFSET_KEY: -2}})
+            assert offset.native_value == -1
+            assert heater_ha.native_current_temperature == 46
+
+            offset.hass.config.units.temperature_unit = UnitOfTemperature.FAHRENHEIT
+            assert (offset.native_min_value, offset.native_max_value) == (-10, 10)
+            assert offset.native_value == -2
+
     def test_HSH006S(self):
         """Load DR-HSH006S (Atom 316S) from the issue #953 diagnostics and test HA entities."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):

@@ -684,8 +684,11 @@ SUPPORTED_DEVICES = {
             HeaterOscillationAngles.ONE_TWENTY,
         ],
     ),
+    # Issue #1120: the heater reports calibrated temperatures and stores 2°F per °C of offset.
     "DR-HSH017S": DreoHeaterDeviceDetails(
         swing_modes=[SWING_OFF, SWING_ON],
+        device_ranges={TEMPERATURE_OFFSET_RANGE: (-10, 10)},
+        temperature_includes_offset=True,
     ),
     # DR-HSH034S (714S) oscillates horizontally (30/60/90°) and vertically (30/60°), each on its own
     # (issue #982). "oscmode" is a bitmask of the oscillating axes (1 horizontal, 2 vertical); 4 is

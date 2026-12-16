@@ -1,0 +1,19 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "sn": "HSH017S_1",
+    "productId": "**REDACTED**",
+    "mixed": {
+      "connected": {"state": true},
+      "wrong": {"state": 0},
+      "poweron": {"state": true},
+      "mode": {"state": "eco"},
+      "htalevel": {"state": 3},
+      "ecolevel": {"state": 41},
+      "tempunit": {"state": 2},
+      "temperature": {"state": 48},
+      "tempoffset": {"state": -2}
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "totalNum": 1,
+    "totalPage": 1,
+    "list": [
+      {
+        "deviceId": "1120017",
+        "sn": "HSH017S_1",
+        "brand": "Dreo",
+        "model": "DR-HSH017S",
+        "productId": "**REDACTED**",
+        "productName": "Heater",
+        "deviceName": "DEBUGTEST - Heater - DR-HSH017S",
+        "shared": false,
+        "series": null,
+        "seriesName": "517S/517AS/517BS",
+        "color": "w",
+        "controlsConf": {
+          "template": "DR-HSH017S",
+          "category": "Space Heater"
+        }
+      }
+    ]
+  }
+}
