@@ -2,9 +2,11 @@
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from homeassistant.components.light.reproduce_state import async_reproduce_states
+from homeassistant.core import State
 
 from custom_components.dreo import light
 from custom_components.dreo.light import DreoLightHA, DreoRGBLightHA, DreoRGBICLightHA, DreoHumidifierLightHA
@@ -488,6 +490,28 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         device.handle_server_update({"reported": {"rgbbri": 1}})
         assert device.rgbbri == 1
 
+    def test_indicator_scene_restores_from_off(self):
+        """Reproduce #1119 with the reported scene and sanitized 530S diagnostics."""
+        device = self._make_530s()
+        reported = {"rgbon": False, "rgbbri": 50, "rgbmode": 1, "rgbeffectid": "1701000000000000011"}
+        device.handle_server_update({"reported": {**reported, "rgbon": True}})
+        entity = light.get_entries([device])[0]
+        saved = State("light.purifier_rgb", "on", entity.state_attributes)
+        assert saved.attributes["color_mode"] == ColorMode.BRIGHTNESS
+        assert saved.attributes[ATTR_RGB_COLOR] is None
+        assert entity.supported_color_modes == {ColorMode.RGB}
+
+        device.handle_server_update({"reported": reported})
+        hass = Mock()
+        hass.states.get.return_value = State(saved.entity_id, "off", entity.state_attributes)
+        hass.services.async_call = AsyncMock()
+        asyncio.run(async_reproduce_states(hass, [saved]))
+
+        hass.services.async_call.assert_awaited_once_with(
+            "light", "turn_on", {"entity_id": saved.entity_id, "effect": "indicator", "brightness": 128},
+            context=None, blocking=True,
+        )
+
     def test_rgb_color_uses_existing_530s_entity_and_catalog_constant_entry(self):
         device = self._make_530s()
         device.handle_server_update({"reported": {
@@ -528,6 +552,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         entity = entities[0]
         assert isinstance(entity, Dreo530SRGBICLightHA)
         assert entity.rgb_color == (255, 255, 255)
+        assert entity.color_mode == ColorMode.RGB
 
         with patch(PATCH_UPDATE_HA_STATE), patch.object(
             device._dreo, "set_rgbic_effect", return_value=True
@@ -539,6 +564,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         assert set_effect.call_args_list[1].args == (device, "Respirar")
         assert entity.rgb_color is None
         assert entity.effect == "Respirar"
+        assert entity.color_mode == ColorMode.BRIGHTNESS
         assert "Wave" in entity.effect_list
 
     def test_effect_controls_use_catalog_basics_scenes_and_auto_mode(self):
@@ -837,6 +863,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         assert variant in entity.effect_list
         assert entity.rgb_color is None
         assert entity.effect == variant
+        assert entity.color_mode == ColorMode.BRIGHTNESS
 
         with patch.object(device._dreo, "set_rgbic_effect", return_value=True) as write:
             assert device.set_rgbic_effect(variant) is True
@@ -851,6 +878,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         device.set_rgbic_effect_catalog(whole_catalog)
         assert entity.effect == "Luz constante"
         assert entity.rgb_color == (18, 52, 86)
+        assert entity.color_mode == ColorMode.RGB
 
     def test_constant_selection_and_rgb_color_return_to_whole_mode(self):
         device = self._make_530s()
@@ -1090,6 +1118,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
         device.handle_server_update_base({"reported": {"rgbeffectid": "1701000000000000011"}})
         assert device.rgbeffectid == "1701000000000000011"
         assert entity.effect is None
+        assert entity.color_mode == ColorMode.RGB
 
     def test_unknown_device_report_invalidates_optimistic_ha_effect_immediately(self):
         device = self._make_530s()
