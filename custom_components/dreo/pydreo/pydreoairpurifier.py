@@ -801,7 +801,14 @@ class PyDreoAirPurifier(PyDreoFanBase):
                     self._rgbic_effect_name = self._rgbic_effect_id_to_name.get(val_effect_id)
                 elif changed or not was_reported:
                     self._rgbic_effect_name = None
-                if changed and self._rgbic_color_effect_id is not None and val_effect_id != self._rgbic_color_effect_id:
+                # Local RGB writes leave the reported ID unchanged. A repeated known
+                # effect must also clear that color or HA will restore RGB instead.
+                # A repeated unknown ID supplies no new selection to restore.
+                if (
+                    self._rgbic_color_effect_id is not None
+                    and val_effect_id != self._rgbic_color_effect_id
+                    and (changed or self._rgbic_effect_name is not None)
+                ):
                     self._rgbic_color = None
 
                 constant_active = (

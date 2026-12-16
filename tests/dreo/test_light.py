@@ -493,34 +493,38 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
     def test_indicator_scene_restores_from_off(self):
         """Reproduce #1119 with the reported scene and sanitized 530S diagnostics."""
         device = self._make_530s()
-        reported = {"rgbon": False, "rgbbri": 50, "rgbmode": 1, "rgbeffectid": "1701000000000000011"}
-        device.handle_server_update({"reported": {**reported, "rgbon": True}})
+        device.handle_server_update({"reported": {
+            "rgbon": True, "rgbbri": 50, "rgbmode": 1, "rgbeffectid": "1701000000000000011",
+        }})
         entity = light.get_entries([device])[0]
-        saved = State("light.purifier_rgb", "on", entity.state_attributes)
-        assert saved.attributes["color_mode"] == ColorMode.BRIGHTNESS
-        assert saved.attributes[ATTR_RGB_COLOR] is None
+        self._assert_scene_restores_from_off(entity, "indicator")
+
+    @staticmethod
+    def _assert_scene_restores_from_off(entity, effect, rgb_color=None):
+        """Check the service data HA derives from the 530S entity's saved state."""
+        saved = State("light.purifier_rgb", entity.state, entity.state_attributes)
         assert entity.supported_color_modes == {ColorMode.RGB}
 
-        device.handle_server_update({"reported": reported})
+        entity.device.handle_server_update({"reported": {"rgbon": False}})
         hass = Mock()
-        hass.states.get.return_value = State(saved.entity_id, "off", entity.state_attributes)
+        hass.states.get.return_value = State(saved.entity_id, entity.state, entity.state_attributes)
         hass.services.async_call = AsyncMock()
         asyncio.run(async_reproduce_states(hass, [saved]))
 
+        expected = {"entity_id": saved.entity_id, "brightness": 128}
+        if effect is not None:
+            expected[ATTR_EFFECT] = effect
+        if rgb_color is not None:
+            expected[ATTR_RGB_COLOR] = rgb_color
         hass.services.async_call.assert_awaited_once_with(
-            "light", "turn_on", {"entity_id": saved.entity_id, "effect": "indicator", "brightness": 128},
-            context=None, blocking=True,
+            "light", "turn_on", expected, context=None, blocking=True,
         )
+        assert saved.attributes["color_mode"] == (ColorMode.RGB if rgb_color is not None else ColorMode.BRIGHTNESS)
+        assert saved.attributes[ATTR_RGB_COLOR] == rgb_color
 
-    def test_rgb_color_uses_existing_530s_entity_and_catalog_constant_entry(self):
-        device = self._make_530s()
-        device.handle_server_update({"reported": {
-            "rgbon": True,
-            "rgbbri": 50,
-            "rgbmode": 2,
-            "rgbeffectid": "constant-id",
-        }})
-        device.set_rgbic_effect_catalog({
+    @staticmethod
+    def _530s_catalog(selected="whole"):
+        return {
             "basicEffects": [{
                 "id": "constant-id",
                 "referencedId": "constant-ref",
@@ -528,7 +532,7 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
                 "name": "Luz constante",
                 "layouts": [{
                     "viewType": "SEGMENT_COLOR_LIST",
-                    "currentSelected": "whole",
+                    "currentSelected": selected,
                     "wholeColorList": ["#ffffff"],
                     "colorList": ["#abcdef"] * 17,
                 }],
@@ -546,7 +550,49 @@ class TestDreo530SRGBICLightHA(TestDeviceBase, IntegrationTestBase):
                 "name": "Wave",
                 "layouts": [],
             }],
-        })
+        }
+
+    @pytest.mark.parametrize(("effect_id", "effect", "color"), [
+        ("breath-id", "Respirar", None),
+        ("scene-id", "Wave", None),
+        ("unknown-id", None, (255, 0, 0)),
+    ])
+    def test_scene_restore_after_repeated_effect_report_and_local_rgb_write(self, effect_id, effect, color):
+        """Only a resolved repeat supersedes the intervening HA color selection."""
+        device = self._make_530s()
+        device.set_rgbic_effect_catalog(self._530s_catalog())
+        device.handle_server_update({"reported": {
+            "rgbon": True, "rgbbri": 50, "rgbmode": 2, "rgbeffectid": effect_id,
+        }})
+        entity = light.get_entries([device])[0]
+        with patch.object(device._dreo, "set_rgbic_effect", return_value=True):
+            entity.turn_on(rgb_color=(255, 0, 0))
+        assert entity.rgb_color == (255, 0, 0)
+
+        device.handle_server_update_base({"reported": {"rgbeffectid": effect_id}})
+        self._assert_scene_restores_from_off(entity, effect, color)
+
+    @pytest.mark.parametrize(("selected", "effect", "color"), [
+        ("segment", "Luz constante (segments)", None),
+        ("whole", "Luz constante", (255, 255, 255)),
+    ])
+    def test_constant_scene_restores_selected_layout(self, selected, effect, color):
+        device = self._make_530s()
+        device.handle_server_update({"reported": {
+            "rgbon": True, "rgbbri": 50, "rgbmode": 2, "rgbeffectid": "constant-id",
+        }})
+        device.set_rgbic_effect_catalog(self._530s_catalog(selected))
+        self._assert_scene_restores_from_off(light.get_entries([device])[0], effect, color)
+
+    def test_rgb_color_uses_existing_530s_entity_and_catalog_constant_entry(self):
+        device = self._make_530s()
+        device.handle_server_update({"reported": {
+            "rgbon": True,
+            "rgbbri": 50,
+            "rgbmode": 2,
+            "rgbeffectid": "constant-id",
+        }})
+        device.set_rgbic_effect_catalog(self._530s_catalog())
         entities = light.get_entries([device])
         assert len(entities) == 1
         entity = entities[0]
