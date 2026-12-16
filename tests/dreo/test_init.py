@@ -464,6 +464,7 @@ class TestInit:
 
         forward_entry_setups.assert_awaited_once()
         assert Platform.LIGHT in forward_entry_setups.await_args.args[1]
+        assert Platform.BUTTON in forward_entry_setups.await_args.args[1]
 
     def test_successful_setup_with_heater(self):
         """Test successful setup with a HEATER device."""

@@ -528,6 +528,27 @@ class TestPyDreoAirPurifier(TestBase):
         air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
         assert air_purifier.filter_life == 99
 
+    def test_HAP005S_2_reset_filter(self):
+        """reset_filter sends "lifetime": 100, as the device's own reset does (verified on a 505S: 99 -> 100)."""
+        self.get_devices_file_name = "get_devices_HAP005S_2.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            air_purifier.reset_filter()
+            mock_send_command.assert_called_once_with(air_purifier, {"lifetime": 100})
+        air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": 100}})
+        assert air_purifier.filter_life == 100
+
+    def test_reset_filter_not_supported_without_filter_life(self):
+        """reset_filter raises on purifiers whose "lifetime" is not known to be a percentage."""
+        self.get_devices_file_name = "get_devices_HAP009S.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier.filter_life is None
+        with pytest.raises(NotImplementedError):
+            air_purifier.reset_filter()
+
     def test_air_quality_level(self):
         """The device's "aq" level is read from REST state and updated over the websocket."""
 

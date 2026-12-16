@@ -267,6 +267,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         or DreoDeviceType.AIR_PURIFIER in device_types
     ):
         platforms.add(Platform.LIGHT)
+    if DreoDeviceType.AIR_PURIFIER in device_types:
+        # Reset Filter, for purifiers that report filter life in percent.
+        platforms.add(Platform.BUTTON)
     if DreoDeviceType.CEILING_FAN in device_types:
         # Diagnostic main-power sensor; see binary_sensor.py.
         platforms.add(Platform.BINARY_SENSOR)
