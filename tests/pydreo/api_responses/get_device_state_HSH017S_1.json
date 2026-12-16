@@ -1,0 +1,128 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "sn": "HSH017S_1",
+    "productId": "**REDACTED**",
+    "mixed": {
+      "wifi_rssi": {
+        "state": -37,
+        "timestamp": 1797342732
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "scheid": {
+        "state": 0,
+        "timestamp": 1797342732
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 1796296081
+        },
+        "timestamp": null
+      },
+      "scheon": {
+        "state": false,
+        "timestamp": 1797342732
+      },
+      "mode": {
+        "state": "eco",
+        "timestamp": 1797342732
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "network_latency": {
+        "state": 68,
+        "timestamp": 1797342732
+      },
+      "module_hardware_model": {
+        "state": "HeFi",
+        "timestamp": 1797342732
+      },
+      "mcu_firmware_version": {
+        "state": "1.0.5",
+        "timestamp": 1797342732
+      },
+      "temperature": {
+        "state": 48,
+        "timestamp": 1797345481
+      },
+      "cooldown": {
+        "state": 0,
+        "timestamp": 1797342732
+      },
+      "winopenon": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "winopened": {
+        "state": 1797312847,
+        "timestamp": 1797342732
+      },
+      "ptcon": {
+        "state": false,
+        "timestamp": 1797342732
+      },
+      "muteon": {
+        "state": false,
+        "timestamp": 1797342732
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B-2/EU",
+        "timestamp": 1797342732
+      },
+      "tempunit": {
+        "state": 2,
+        "timestamp": 1797342732
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1797342732
+      },
+      "module_firmware_version": {
+        "state": "3.8.7",
+        "timestamp": 1797342732
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 1796296081
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 2,
+        "timestamp": 1797342732
+      },
+      "ledkepton": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "ecolevel": {
+        "state": 41,
+        "timestamp": 1797342732
+      },
+      "childlockon": {
+        "state": true,
+        "timestamp": 1797342732
+      },
+      "htalevel": {
+        "state": 3,
+        "timestamp": 1797342732
+      },
+      "tempoffset": {
+        "state": -2,
+        "timestamp": 1797345480
+      }
+    }
+  }
+}
