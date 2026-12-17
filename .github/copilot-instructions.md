@@ -157,11 +157,12 @@ The integration includes a special debug mode for testing without live devices:
 ## CI/CD Workflows
 
 - **CI Validation** (`ci.yaml`) - Runs on PRs and pushes to main/beta
-  - Executes pytest suite
-  - Runs Ruff linting
+  - Requires the `gate` check for all changes. Only exact release version edits skip pytest and Ruff.
 - **HACS Validation** (`hacs_validate.yaml`) - Validates HACS compatibility
 - **Hassfest** (`hassfest.yaml`) - Validates Home Assistant integration
-- **Release** (`release.yaml`) - Automated release process
+- **Release** (`prepare-release.yaml`, `release.yaml`) - Follow [RELEASE.md](../RELEASE.md). Use the version-bump PR for every release.
+
+Never push directly to `main` or bypass branch protection. Wait for all checks to pass and required reviews to complete before merging.
 
 ## Important Notes
 

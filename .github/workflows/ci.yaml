@@ -1,22 +1,108 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
-
 name: CI Validation
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - beta
+    branches: [main, beta]
   pull_request:
-    branches:
-      - main
-      - beta
+    branches: [main, beta]
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.diff.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Identify an exact version bump
+        id: diff
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && !github.event.created && !github.event.forced)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Use the base's classifier, including when the PR edits or removes it.
+          script=.github/scripts/release_version.py
+          if ! git cat-file -e "$BASE:$script"; then
+            exit 0
+          fi
+          git show "$BASE:$script" > "$RUNNER_TEMP/classify.py"
+          version=$(python3 -I "$RUNNER_TEMP/classify.py" classify "$BASE" "$GITHUB_SHA")
+          if [[ -n "$version" && -n "$PR_HEAD" ]]; then
+            # Check both the merge result and the PR's own diff.
+            fork=$(git merge-base "$BASE" "$PR_HEAD")
+            proposed=$(python3 -I "$RUNNER_TEMP/classify.py" classify "$fork" "$PR_HEAD")
+            if [[ "$proposed" != "$version" ]]; then
+              exit 0
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: changes
+    if: needs.changes.outputs.version == ''
     uses: ./.github/workflows/common-tests.yaml
+
+  # Keep the existing required check names through the ruleset migration.
+  # Calling reusable workflows here would prefix both check names.
+  hacs:
+    name: HACS Validation
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa # main
+        with:
+          category: integration
+
+  hassfest:
+    name: hassfest Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
+
+  gate:
+    if: always()
+    needs: [changes, test, hacs, hassfest]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require validation and the expected test result
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          HACS: ${{ needs.hacs.result }}
+          HASSFEST: ${{ needs.hassfest.result }}
+          TESTS: ${{ needs.test.result }}
+          VERSION: ${{ needs.changes.outputs.version }}
+        run: |
+          [[ "$CHANGES" == success && "$HACS" == success && "$HASSFEST" == success ]] || exit 1
+          expected=success
+          if [[ -n "$VERSION" ]]; then expected=skipped; fi
+          test "$TESTS" = "$expected"
+
+  draft:
+    needs: [changes, gate]
+    if: >-
+      !cancelled() && needs.gate.result == 'success' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.version != ''
+    permissions:
+      contents: write
+      pull-requests: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: ./.github/workflows/release.yaml
+    with:
+      version: ${{ needs.changes.outputs.version }}

@@ -3,7 +3,7 @@
 [![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
 
 [![CI Validation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml)
-[![Release Automation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/release.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/release.yaml)
+[![Release Automation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/prepare-release.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/prepare-release.yaml)
 [![PyPI](https://img.shields.io/pypi/v/pydreo-community?label=pydreo-community)](https://pypi.org/project/pydreo-community/)
 
 > [!WARNING]

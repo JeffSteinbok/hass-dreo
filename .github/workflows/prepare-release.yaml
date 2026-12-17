@@ -1,0 +1,58 @@
+name: Release Automation
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump_type:
+        description: Version bump type
+        required: true
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions: {}
+
+jobs:
+  propose:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Prepare the version commit
+        id: bump
+        env:
+          BUMP_TYPE: ${{ inputs.bump_type }}
+        run: |
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          version=$(python3 -I .github/scripts/release_version.py prepare "$BUMP_TYPE")
+          if git show-ref --verify --quiet "refs/tags/v$version"; then
+            echo "::error::Tag v$version already exists"
+            exit 1
+          fi
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git commit -m "Bump version to $version" -- custom_components/dreo/manifest.json pyproject.toml
+          verified=$(python3 -I .github/scripts/release_version.py classify "$GITHUB_SHA" HEAD)
+          [[ -n "$version" && "$verified" == "$version" ]] || exit 1
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Create the release branch and pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          branch="release/$VERSION"
+          ref="refs/heads/$branch"
+          # An empty expected value requires that the branch does not exist.
+          git -c credential.helper='!gh auth git-credential' push --no-follow-tags \
+            --force-with-lease="$ref:" origin "HEAD:$ref"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$branch" \
+            --title "Bump version to $VERSION" \
+            --body "Approve the workflow runs and review the three version fields. Wait for gate and all checks before merging. CI on main will build the draft for v$VERSION."

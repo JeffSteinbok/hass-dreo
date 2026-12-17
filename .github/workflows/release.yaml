@@ -1,28 +1,37 @@
-name: Release Automation
+name: Draft Release
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      bump_type:
-        description: 'Version bump type'
+      version:
+        type: string
         required: true
-        type: choice
-        options:
-          - patch
-          - minor
-          - major
-        default: patch
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  test:
-    uses: ./.github/workflows/common-tests.yaml
+  verify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Require a merged release PR for this commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg branch "release/$VERSION" '
+              any(.[]; .merged_at != null and .merge_commit_sha == $sha and
+                  .base.repo.full_name == $repo and .base.ref == "main" and
+                  .head.repo.full_name == $repo and .head.ref == $branch and
+                  .user.login == "github-actions[bot]")'
 
   build:
-    if: github.ref_type == 'branch'
-    needs: test
+    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -30,82 +39,43 @@ jobs:
       attestations: write
       artifact-metadata: write
     outputs:
-      bundle-id: ${{ steps.upload-bundle.outputs.artifact-id }}
       package-id: ${{ steps.upload-package.outputs.artifact-id }}
-
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        persist-credentials: false
-    - name: Set up Python 3.13
-      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-      with:
-        python-version: "3.13"
-    - name: Install dependencies
-      run: python -m pip install bump-my-version==1.8.7 build==1.6.1 setuptools==84.2.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build Python package
+        run: |
+          python -m pip install build==1.6.1 setuptools==84.2.1
+          python -m build --no-isolation
 
-    - name: Configure Git
-      run: |
-        git config --local user.email "github-actions[bot]@users.noreply.github.com"
-        git config --local user.name "github-actions[bot]"
+      - name: Record release artifact checksums
+        working-directory: dist
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          {
+            printf 'tag v%s\ncommit %s\n' "$VERSION" "$GITHUB_SHA"
+            sha256sum -- ./*.whl ./*.tar.gz
+          } > release-provenance.txt
 
-    - name: Bump version
-      id: bump
-      env:
-        BUMP_TYPE: ${{ inputs.bump_type }}
-      run: |
-        CURRENT_VERSION=$(bump-my-version show current_version)
-        echo "Current version: $CURRENT_VERSION"
-        echo "Bumping part: $BUMP_TYPE"
+      - name: Attest release artifact checksums
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/release-provenance.txt
 
-        bump-my-version bump "$BUMP_TYPE"
-
-        NEW_VERSION=$(bump-my-version show current_version)
-        echo "New version: $NEW_VERSION"
-        echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-
-    - name: Build Python package
-      run: python -m build --no-isolation
-
-    - name: Record release artifact checksums
-      if: github.ref == 'refs/heads/main'
-      working-directory: dist
-      env:
-        VERSION: ${{ steps.bump.outputs.version }}
-      run: |
-        {
-          printf 'tag v%s\ncommit %s\n' "$VERSION" "$(git rev-parse HEAD)"
-          sha256sum -- ./*.whl ./*.tar.gz
-        } > release-provenance.txt
-
-    - name: Attest release artifact checksums
-      if: github.ref == 'refs/heads/main'
-      uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-      with:
-        subject-path: dist/release-provenance.txt
-
-    - name: Bundle the release commit and tag
-      env:
-        VERSION: ${{ steps.bump.outputs.version }}
-      run: git bundle create "$RUNNER_TEMP/release.bundle" "refs/tags/v$VERSION" "^$GITHUB_SHA"
-
-    - name: Upload release bundle
-      id: upload-bundle
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: release-bundle
-        path: ${{ runner.temp }}/release.bundle
-        if-no-files-found: error
-        overwrite: true
-
-    - name: Upload package artifacts
-      id: upload-package
-      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-      with:
-        name: python-package
-        path: dist/
-        if-no-files-found: error
-        overwrite: true
+      - name: Upload package artifacts
+        id: upload-package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-package
+          path: dist/
+          if-no-files-found: error
+          overwrite: true
 
   release:
     needs: build
@@ -113,132 +83,22 @@ jobs:
     permissions:
       contents: write
     steps:
-    - name: Check out the dispatch commit
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        ref: ${{ github.sha }}
-        persist-credentials: false
+      - name: Download package artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.package-id }}
+          path: dist/
 
-    - name: Download release bundle
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-      with:
-        artifact-ids: ${{ needs.build.outputs.bundle-id }}
-        path: ${{ runner.temp }}/release-bundle
-
-    - name: Verify the release commit and tag
-      id: verify
-      env:
-        BUMP_TYPE: ${{ inputs.bump_type }}
-      run: |
-        # Derive the expected version from the dispatch commit and workflow input.
-        current_version=$(git show "$GITHUB_SHA:pyproject.toml" | sed -n 's/^version = "\(.*\)"$/\1/p')
-        if [[ ! "$current_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-          echo "::error::Expected the checked-out project version in MAJOR.MINOR.PATCH format."
-          exit 1
-        fi
-        IFS=. read -r major minor patch <<< "$current_version"
-        case "$BUMP_TYPE" in
-          major) version="$((major + 1)).0.0" ;;
-          minor) version="$major.$((minor + 1)).0" ;;
-          patch) version="$major.$minor.$((patch + 1))" ;;
-          *) echo "::error::Unsupported version bump."; exit 1 ;;
-        esac
-
-        bundle="$RUNNER_TEMP/release-bundle/release.bundle"
-        tag_ref="refs/tags/v$version"
-        git bundle verify "$bundle"
-        git -c fetch.fsckObjects=true fetch --no-tags "$bundle" "$tag_ref:$tag_ref"
-        commit=$(git rev-parse --verify "$tag_ref^{commit}")
-        if [[ "$(git rev-list --parents -n 1 "$commit")" != "$commit $GITHUB_SHA" ]]; then
-          echo "::error::The release commit must have the dispatch commit as its only parent."
-          exit 1
-        fi
-
-        # Require the exact version edits with no other path or mode changes.
-        manifest=custom_components/dreo/manifest.json
-        git diff --exit-code "$GITHUB_SHA" "$commit" -- . ":(exclude)$manifest" ':(exclude)pyproject.toml'
-        test -z "$(git diff --summary "$GITHUB_SHA" "$commit")"
-        old_version_pattern=${current_version//./[.]}
-        expected_manifest=$(git show "$GITHUB_SHA:$manifest" |
-          sed "s/\"version\": \"$old_version_pattern\"/\"version\": \"$version\"/g" | git hash-object --stdin)
-        expected_project=$(git show "$GITHUB_SHA:pyproject.toml" |
-          sed -E "s/^(version|current_version) = \"$old_version_pattern\"$/\\1 = \"$version\"/" | git hash-object --stdin)
-        test "$expected_manifest" = "$(git rev-parse "$commit:$manifest")"
-        test "$expected_project" = "$(git rev-parse "$commit:pyproject.toml")"
-
-        # The push operates on refs. Keep the transferred tree out of the working directory.
-        git update-ref --no-deref HEAD "$commit" "$GITHUB_SHA"
-        echo "version=$version" >> "$GITHUB_OUTPUT"
-
-    - name: Push version bump
-      env:
-        RELEASE_BRANCH: ${{ github.ref_name }}
-        VERSION: ${{ steps.verify.outputs.version }}
-        PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
-      run: |
-        auth=$(printf 'x-access-token:%s' "$PAT_TOKEN" | base64 -w0)
-        echo "::add-mask::$auth"
-        export GIT_CONFIG_COUNT=1
-        export GIT_CONFIG_KEY_0='http.https://github.com/.extraheader'
-        export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
-
-        branch_ref="refs/heads/$RELEASE_BRANCH"
-        tag_ref="refs/tags/v$VERSION"
-        bump_commit=$(git rev-parse HEAD)
-        checkout_commit=$(git rev-parse HEAD^)
-        tag_object=$(git rev-parse "$tag_ref")
-
-        for attempt in 1 2 3; do
-          if output=$(LC_ALL=C git push --porcelain --atomic --no-follow-tags \
-            --force-with-lease="$branch_ref:$checkout_commit" \
-            origin "HEAD:$branch_ref" "$tag_ref" 2>&1); then
-            printf '%s\n' "$output"
-            exit 0
-          fi
-          printf '%s\n' "$output" >&2
-
-          # A connection failure can occur after the server updates both refs.
-          if refs=$(git ls-remote --refs origin "$branch_ref" "$tag_ref"); then
-            remote_branch=$(awk -v ref="$branch_ref" '$2 == ref { print $1 }' <<< "$refs")
-            remote_tag=$(awk -v ref="$tag_ref" '$2 == ref { print $1 }' <<< "$refs")
-            if [[ "$remote_branch" == "$bump_commit" && "$remote_tag" == "$tag_object" ]]; then
-              exit 0
-            fi
-            if [[ "$remote_branch" != "$checkout_commit" ]]; then
-              echo "::error::The remote branch $RELEASE_BRANCH moved since checkout. Dispatch a new release from its current tip."
-              exit 1
-            fi
-            if [[ -n "$remote_tag" && "$remote_tag" != "$tag_object" ]]; then
-              echo "::error::The remote tag v$VERSION already points to a different object."
-              exit 1
-            fi
-          fi
-
-          # Retry GitHub's generic remote failure and transport errors.
-          if [[ "$attempt" == 3 ]] ||
-            ! grep -Eq -e '\[remote rejected\][[:blank:]]+\(failed\)$' \
-              -e 'returned error: 50[0234]([^0-9]|$)' \
-              -e 'Connection (reset|timed out)|Operation timed out|remote end hung up unexpectedly' <<< "$output"; then
-            echo "::error::Atomic push of the version bump and v$VERSION failed on attempt $attempt."
-            exit 1
-          fi
-          sleep 5
-        done
-
-    - name: Download package artifacts
-      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-      with:
-        artifact-ids: ${{ needs.build.outputs.package-id }}
-        path: dist/
-
-    - name: Create GitHub Release
-      uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-      with:
-        tag_name: v${{ steps.verify.outputs.version }}
-        name: Release v${{ steps.verify.outputs.version }}
-        draft: true
-        prerelease: false
-        generate_release_notes: true
-        files: dist/*
-
-  # PyPI publishing is handled by publish.yaml, triggered when the draft release is published
+      - name: Create an annotated tag and draft for the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          tag="v$VERSION"
+          object=$(gh api "$repo/git/tags" -f tag="$tag" -f message="Release $tag" \
+            -f object="$GITHUB_SHA" -f type=commit --jq .sha)
+          # Create only. Never move an existing tag or update a branch.
+          gh api "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$object"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Release $tag" --draft --generate-notes dist/*
