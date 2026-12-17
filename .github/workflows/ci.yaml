@@ -18,5 +18,80 @@ permissions:
   contents: read
 
 jobs:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.diff.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate manifest and check for an exact version bump
+        id: diff
+        env:
+          # Compare the PR merge result with its base, or the entire push with its predecessor.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          version=$(python3 scripts/release.py classify "$BASE")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: classify
+    if: ${{ !cancelled() && needs.classify.outputs.version == '' }}
     uses: ./.github/workflows/common-tests.yaml
+
+  gate:
+    if: always()
+    needs: [classify, test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require validation and the expected test result
+        env:
+          VALIDATION: ${{ needs.classify.result }}
+          VERSION: ${{ needs.classify.outputs.version }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          test "$VALIDATION" = success
+          if [ -n "$VERSION" ]; then
+            test "$TESTS" = skipped
+          else
+            test "$TESTS" = success
+          fi
+
+  publish:
+    needs: [classify, gate]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.gate.result == 'success' && needs.classify.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      TAG: v${{ needs.classify.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify merged release PR and tag its exact commit
+        shell: bash
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            python3 scripts/release.py verify "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$TAG"
+          git push origin "$GITHUB_SHA:refs/tags/$TAG"
+          remote=$(git ls-remote --exit-code --refs origin "refs/tags/$TAG")
+          test "${remote%%[[:space:]]*}" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Build Python package
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Create draft release
+        # PyPI publishing is handled by publish.yaml when the draft release is published.
+        run: |
+          gh release create "$TAG" dist/* --draft --verify-tag --target "$GITHUB_SHA" \
+            --title "Release $TAG" --generate-notes

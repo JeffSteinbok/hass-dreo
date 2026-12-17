@@ -199,6 +199,7 @@ The integration includes a special debug mode for testing without live devices:
 
 > **Always run Ruff before pushing**: `ruff check .` must report 0 errors before any commit is pushed.
 
+- **Never push to `main` or bypass branch protection.** Use a branch and PR, wait for all checks, and release only via the Release Automation version-bump PR (see `AGENTS.md`)
 - Focus on minimal, surgical changes
 - Follow existing patterns in the codebase
 - **Run Ruff before pushing** — `ruff check .` must pass with 0 errors

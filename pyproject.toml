@@ -35,7 +35,7 @@ include = ["pydreo*"]
 [tool.bumpversion]
 current_version = "1.11.7"
 commit = true
-tag = true
+tag = false
 tag_name = "v{new_version}"
 message = "Bump version: {current_version} → {new_version}"
 serialize = ["{major}.{minor}.{patch}"]
