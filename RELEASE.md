@@ -6,7 +6,7 @@ Have an administrator review and approve these settings separately before the fi
 
 - In **Settings → Actions → General → Workflow permissions**, allow GitHub Actions to create and approve pull requests. The proposal job uses the repository `GITHUB_TOKEN` to create a branch and PR. It never approves or merges. No release PAT is needed.
 - After [CI Validation](.github/workflows/ci.yaml) has reported `gate`, require that single check from GitHub Actions in the `main` ruleset. Replace individual test and validation contexts, including any old names. Require a PR and an up-to-date branch. Change administrator bypass from **Always** to **For pull requests only**. Never use a bypass to merge.
-- Keep the `pypi` environment and PyPI trusted publisher restricted to the [publish workflow](.github/workflows/publish.yaml) and reviewed release tags. Protect `v*` tags against changes and deletion while allowing the draft job to create them.
+- In **Settings → Environments → pypi**, choose **Selected branches and tags** and [add a deployment rule](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) with **Ref type** set to **Tag** and the pattern `v*`. Allow only matching tags to deploy. Configure the PyPI trusted publisher for the [publish workflow](.github/workflows/publish.yaml) and the `pypi` environment. Protect `v*` tags against changes and deletion while allowing the draft job to create them.
 
 ## Propose and merge a release
 
@@ -22,6 +22,11 @@ Have an administrator review and approve these settings separately before the fi
 3. Confirm the draft has one wheel (`.whl`), one source distribution (`.tar.gz`), and `release-provenance.txt` from the same successful build. Check that the filenames match the release version and that the provenance file lists the tag, commit, and matching checksums.
 4. Click **Publish release** when ready to publish both the GitHub release and the Python package. Publishing the draft triggers **Publish to PyPI**. The [published event includes prereleases](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#release), so marking a numeric tag as a prerelease will still trigger package verification and upload if verification passes. Keep the draft unpublished while testing. PyPI distribution filenames cannot be reused, even after deletion. [PyPI upload rules](https://docs.pypi.org/publishing/troubleshooting/#why-am-i-getting-a-filename-or-contents-already-exists-or-filename-has-been-previously-used-error)
 5. In **Actions**, check that **Publish to PyPI** successfully verified the tag and assets and uploaded the wheel and source distribution. Then confirm that the expected version and both files appear on PyPI. [pydreo-community on PyPI](https://pypi.org/project/pydreo-community/#history)
+
+### Retire the old release token
+
+1. Verify that the new PR-based process completed a release without the old token. With explicit approval from the repository administrator, remove the `PAT_TOKEN` repository secret.
+2. Confirm that no other repository, workflow or service uses the underlying personal access token. With separate authorization from the token owner, revoke that token.
 
 ### Pending Release Notes
 
