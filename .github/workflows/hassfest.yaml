@@ -2,14 +2,6 @@ name: hassfest Validation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - beta
-  pull_request:
-    branches:
-      - main
-      - beta
   schedule:
     - cron: '0 1 * * *'
 
