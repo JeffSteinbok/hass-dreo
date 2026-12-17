@@ -79,3 +79,24 @@ class TestDreoButtonHA(TestDeviceBase):
         entities[0].press()
 
         device.reset_filter.assert_called_once_with()
+
+    def test_reset_filter_button_only_for_purifiers_with_filter_life(self):
+        """Create the filter reset button only for purifiers reporting filter life in percent."""
+        with_filter = self.create_mock_device(
+            type=DreoDeviceType.AIR_PURIFIER,
+            name="Test Purifier",
+            serial_number="AP001",
+            features={"filter_life": 99},
+        )
+        without_filter = self.create_mock_device(
+            type=DreoDeviceType.AIR_PURIFIER,
+            name="Other Purifier",
+            serial_number="AP002",
+            features={},
+        )
+        with_filter.reset_filter = MagicMock()
+
+        entities = button.get_entries([with_filter, without_filter])
+        assert [(entity.device, entity.entity_description.key) for entity in entities] == [(with_filter, "Reset Filter")]
+        entities[0].press()
+        with_filter.reset_filter.assert_called_once_with()

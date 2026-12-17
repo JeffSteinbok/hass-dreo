@@ -126,6 +126,16 @@ class PyDreoAirPurifier(PyDreoFanBase):
         """Return the remaining filter life in percent, if the purifier reports it."""
         return self._filter_life
 
+    def reset_filter(self) -> None:
+        """Reset the filter life to 100%, as the device's own filter reset does.
+
+        Only for models whose "lifetime" is a percentage (filter_life_percent). A reset on the
+        DR-HAP005S, from the device or this command, is answered with "lifetime": 100.
+        """
+        if self._filter_life is None:
+            raise NotImplementedError("Filter life is not supported.")
+        self._send_command(LIFETIME_KEY, 100)
+
     @property
     def purifyon(self) -> bool | None:
         """Is purification on?"""

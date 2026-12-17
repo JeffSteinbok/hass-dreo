@@ -52,7 +52,8 @@ BUTTONS: tuple[DreoButtonEntityDescription, ...] = (
         icon="mdi:air-filter",
         entity_category=EntityCategory.CONFIG,
         press_method="reset_filter",
-        exists_fn=lambda device: device.type == DreoDeviceType.HUMIDIFIER and device.is_feature_supported("filtertime"),
+        exists_fn=lambda device: (device.type == DreoDeviceType.HUMIDIFIER and device.is_feature_supported("filtertime"))
+        or (device.type == DreoDeviceType.AIR_PURIFIER and device.is_feature_supported("filter_life")),
     ),
 )
 
