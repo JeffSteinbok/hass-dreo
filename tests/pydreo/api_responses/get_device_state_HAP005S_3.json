@@ -1,0 +1,116 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "wifi_rssi": {
+        "state": -20,
+        "timestamp": 1797364220
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 1797364220
+      },
+      "lifetime": {
+        "state": 99,
+        "timestamp": 1797395582
+      },
+      "scheid": {
+        "state": 0,
+        "timestamp": 1797364220
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 1797148217
+        },
+        "timestamp": null
+      },
+      "scheon": {
+        "state": false,
+        "timestamp": 1797364220
+      },
+      "mode": {
+        "state": "auto-regular",
+        "timestamp": 1797381239
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1797364220
+      },
+      "network_latency": {
+        "state": 80,
+        "timestamp": 1797364220
+      },
+      "rgbalwayson": {
+        "state": true,
+        "timestamp": 1797364220
+      },
+      "module_hardware_model": {
+        "state": "HeFi",
+        "timestamp": 1797364220
+      },
+      "mcu_firmware_version": {
+        "state": "0.5.6",
+        "timestamp": 1797364220
+      },
+      "module_hardware_mac": "**REDACTED**",
+      "muteon": {
+        "state": false,
+        "timestamp": 1797364220
+      },
+      "wifi_ssid": "**REDACTED**",
+      "mcu_hardware_model": {
+        "state": "SC95F8573/US",
+        "timestamp": 1797364220
+      },
+      "windlevel": {
+        "state": 3,
+        "timestamp": 1797397722
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1797364220
+      },
+      "module_firmware_version": {
+        "state": "3.7.6",
+        "timestamp": 1797364220
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1797364220
+      },
+      "aq": {
+        "state": 3,
+        "timestamp": 1797398210
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 1797148217
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 0,
+        "timestamp": 1797364220
+      },
+      "pm25": {
+        "state": 46,
+        "timestamp": 1797398210
+      },
+      "ledalwayson": {
+        "state": true,
+        "timestamp": 1797364220
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1797364220
+      }
+    },
+    "sn": "HAP005S_3",
+    "productId": "**REDACTED**",
+    "region": "us-east-2/emq",
+    "deviceInfo": null
+  }
+}

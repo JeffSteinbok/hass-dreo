@@ -1,0 +1,315 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 100,
+    "totalNum": 1,
+    "totalPage": 1,
+    "familyRooms": null,
+    "list": [
+      {
+        "deviceId": "1834678463454253064",
+        "sn": "HAP005S_3",
+        "brand": "Dreo",
+        "model": "DR-HAP005S",
+        "productId": "**REDACTED**",
+        "productName": "Air Purifier",
+        "deviceName": "DEBUGTEST - Air Purifier - DR-HAP005S (505S/New 505S) filter at 99%",
+        "shared": false,
+        "series": null,
+        "seriesName": "505S/New 505S",
+        "type": 0,
+        "owner": true,
+        "familyId": null,
+        "familyName": null,
+        "roomId": null,
+        "roomName": null,
+        "roomNameI18Key": "",
+        "color": "b",
+        "widgetOnImage": "https://resources.dreo-tech.com/app/preSigned202502/24f926c6b9401c4ca1bcad11f181156209.png",
+        "widgetOffImage": "https://resources.dreo-tech.com/app/preSigned202502/2491f0263810d34f77b9a8a27a3e16960d.png",
+        "widgetAbnormalImage": null,
+        "variantIconMd5": null,
+        "controlsConf": {
+          "template": "DR-HAP005S",
+          "lottie": {
+            "frames": [
+              {
+                "value": 0,
+                "frame": [
+                  0
+                ]
+              },
+              {
+                "value": 1,
+                "frame": [
+                  2
+                ]
+              },
+              {
+                "value": 2,
+                "frame": [
+                  4
+                ]
+              },
+              {
+                "value": 3,
+                "frame": [
+                  6
+                ]
+              },
+              {
+                "value": 4,
+                "frame": [
+                  8
+                ]
+              }
+            ],
+            "key": "aq"
+          },
+          "schedule": {
+            "modes": [
+              {
+                "icon": "ic_auto_wind_color",
+                "title": "device_fans_mode_auto",
+                "cmd": "mode",
+                "value": "auto-regular",
+                "valueType": 2,
+                "isSelected": true,
+                "attention": [
+                  "mode",
+                  "poweron"
+                ],
+                "controls": []
+              },
+              {
+                "icon": "ic_sleep_wind_color",
+                "title": "device_fans_mode_sleep",
+                "cmd": "mode",
+                "value": "sleep",
+                "valueType": 2,
+                "isSelected": false,
+                "attention": [
+                  "mode",
+                  "poweron"
+                ],
+                "controls": []
+              },
+              {
+                "icon": "ic_manul_wind_color",
+                "title": "device_control_mode_manual",
+                "cmd": "mode",
+                "value": "manual",
+                "valueType": 2,
+                "isSelected": false,
+                "attention": [
+                  "mode",
+                  "windlevel",
+                  "poweron"
+                ],
+                "controls": [
+                  {
+                    "type": 0,
+                    "title": "device_control_mode_manual_level",
+                    "startColor": "#1FD3E0",
+                    "endColor": "#4663F7",
+                    "cmd": [
+                      "windlevel"
+                    ],
+                    "value": 2,
+                    "valueType": 1,
+                    "startValue": 1,
+                    "endValue": 4,
+                    "groupId": 0,
+                    "isSelected": false,
+                    "icon": ""
+                  }
+                ]
+              }
+            ]
+          },
+          "timer": {
+            "minHour": 0,
+            "maxHour": 23
+          },
+          "cards": [
+            {
+              "type": 8,
+              "title": "",
+              "icon": "",
+              "image": "",
+              "url": "dreo://nav/device/schedule?deviceSn={sn}",
+              "show": true,
+              "key": ""
+            },
+            {
+              "type": 3,
+              "title": "",
+              "icon": "",
+              "image": "",
+              "url": "",
+              "show": true
+            },
+            {
+              "type": 6,
+              "title": "device_settings_title",
+              "icon": "ic_setting",
+              "image": "",
+              "url": "dreo://nav/device/setting?deviceSn=${sn}",
+              "show": true,
+              "key": "setting"
+            }
+          ],
+          "urlConfig": [
+            {
+              "key": "filter",
+              "url": "https://www.dreo.com/zh/products/dreo-air-purifiers-replacement-filter-for-macro-max-s?utm_source=app&utm_medium=airFilterLife003&utm_campaign=airFilter003"
+            }
+          ],
+          "feature": {
+            "schedule": {
+              "enable": true,
+              "localSupport": true,
+              "module": [
+                {
+                  "type": "HeFi",
+                  "version": "3.2.0"
+                }
+              ]
+            }
+          },
+          "preference": [
+            {
+              "id": "200",
+              "type": "Light",
+              "title": "device_control_light",
+              "image": "ic_display",
+              "reverse": false,
+              "cmd": "ledalwayson"
+            },
+            {
+              "id": "240",
+              "type": "Ambient Light",
+              "title": "dev_ctrl_ambient_light",
+              "image": "ic_lightsensoron",
+              "reverse": false,
+              "cmd": "rgbalwayson"
+            },
+            {
+              "id": "210",
+              "type": "Panel Sound",
+              "title": "device_control_panelsound",
+              "image": "ic_mute",
+              "reverse": true,
+              "cmd": "muteon"
+            },
+            {
+              "id": "220",
+              "type": "Child Lock",
+              "title": "device_control_childlock",
+              "image": "ic_child_lock",
+              "reverse": false,
+              "cmd": "childlockon"
+            }
+          ],
+          "control": [
+            {
+              "id": "100",
+              "type": "Mode",
+              "title": "device_mode",
+              "items": [
+                {
+                  "text": "device_control_mode_auto",
+                  "textColors": [
+                    "#D5D6D7",
+                    "#333333"
+                  ],
+                  "image": "ic_auto_wind",
+                  "imageColors": [
+                    "#D5D6D7",
+                    "#0A80F5"
+                  ],
+                  "cmd": "mode",
+                  "value": "auto"
+                },
+                {
+                  "text": "device_control_mode_sleep",
+                  "textColors": [
+                    "#D5D6D7",
+                    "#333333"
+                  ],
+                  "image": "ic_sleep_wind",
+                  "imageColors": [
+                    "#D5D6D7",
+                    "#6249DF"
+                  ],
+                  "cmd": "mode",
+                  "value": "sleep"
+                }
+              ]
+            },
+            {
+              "id": "110",
+              "type": "Manual",
+              "title": "device_control_mode_manual",
+              "cmd": "mode",
+              "value": "manual",
+              "items": [
+                {
+                  "text": "1",
+                  "cmd": "windlevel",
+                  "value": 1
+                },
+                {
+                  "text": "4",
+                  "cmd": "windlevel",
+                  "value": 4
+                }
+              ]
+            }
+          ],
+          "category": "Air Purifier",
+          "version": {
+            "minControlVer": "2.0.6",
+            "minPairingVer": "2.0.6"
+          },
+          "setting": [
+            {
+              "text": "Firmware Version",
+              "image": "image.png",
+              "value": "1.0.0",
+              "url": "dreo://control"
+            }
+          ]
+        },
+        "mainConf": {
+          "isSmart": true,
+          "isWifi": true,
+          "isBluetooth": null,
+          "isVoiceControl": true
+        },
+        "resourcesConf": {
+          "imageSmallSrc": "https://resources.dreo-tech.com/app/preSigned202502/24fefca95366e74d6e9d74896632a685b2.png",
+          "imageFullSrc": "https://resources.dreo-tech.com/app/preSigned202502/245305af455f1640c0a827f67e94e07ac5.zip",
+          "imageSmallDarkSrc": null,
+          "imageFullDarkSrc": null
+        },
+        "servicesConf": [],
+        "userManuals": [
+          {
+            "url": "https://resources.dreo-tech.com/app/preSigned202501/17ea6edffc26fd4e80ab3e6db36370b40f.pdf",
+            "icon": null,
+            "desc": "DR-HAP005S User Manual V1",
+            "lang": "en"
+          }
+        ],
+        "intro": {
+          "entryEnabled": false,
+          "pairingDisplay": "none",
+          "items": []
+        }
+      }
+    ]
+  }
+}
