@@ -10,6 +10,7 @@ import sys
 import json
 from functools import partial
 from itertools import chain
+from time import monotonic
 from typing import Callable, NoReturn, Optional, Tuple, TypeAlias
 from asyncio.exceptions import CancelledError
 
@@ -35,6 +36,8 @@ _LOGGER = logging.getLogger(__name__)
 _COMMAND_ACK_TIMEOUT = 2  # seconds to wait for server to confirm command
 _ACK_METHOD_NAMES = {"control-report", "control-reply"}  # consider fast server reply and later device confirmation as ack
 _MAX_COMMAND_RETRIES = 2  # retry failed commands up to this many times
+_COMMAND_REFRESH_DELAY = 5
+_COMMAND_REFRESH_RETRY_DELAY = 10  # One final read around 15 seconds after the command (#1129).
 
 
 def _normalize_catalog_language(language: str | None) -> str:
@@ -152,7 +155,11 @@ class PyDreo:
         )
         self._transport_reconnect_generation = 0
         self._transport_reconnect_lock = threading.Lock()
-        self._device_report_generations: dict[str, int] = {}
+        # Reports and, on reply-only models, new commands supersede older snapshots.
+        self._device_state_generations: dict[str, int] = {}
+        self._command_refresh_cancels: dict[str, Callable[[], None]] = {}
+        # Unconfirmed writes survive rescheduling. Only REST or device reports supply state.
+        self._command_refresh_targets: dict[str, dict] = {}
 
         if region in (DREO_AUTH_REGION_NA, DREO_AUTH_REGION_EU):
             self.auth_region = region
@@ -353,21 +360,29 @@ class PyDreo:
         device: PyDreoBaseDevice,
         *,
         expected_transport_reconnect_generation: int | None = None,
+        expected_command_generation: int | None = None,
+        expected_command_params: dict | None = None,
     ) -> bool:
-        """Load a REST state snapshot at initialization or after reconnect."""
+        """Load a REST state snapshot at initialization, after reconnect or after a command."""
         _LOGGER.debug("load_device_state: %s, enabled: %s", device.name, self.enabled)
         if not self.enabled:
             return False
 
         serial_number = device.serial_number
         reconnect_refresh = expected_transport_reconnect_generation is not None
+        command_refresh = expected_command_generation is not None
+        log_failure = _LOGGER.warning if command_refresh else _LOGGER.error
         attempts = 2 if reconnect_refresh else 1
 
         for _ in range(attempts):
             with self._transport_reconnect_lock:
                 if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
                     return False
-                report_generation = self._device_report_generations.get(serial_number, 0)
+                state_generation = self._device_state_generations.get(serial_number, 0)
+                if command_refresh:
+                    if expected_command_generation != state_generation:
+                        return False
+                    self._command_refresh_cancels.pop(serial_number, None)
 
             if self.debug_test_mode:
                 _LOGGER.debug("load_device_state: Debug Test Mode is enabled.  Using test payload.")
@@ -378,19 +393,36 @@ class PyDreo:
             with self._transport_reconnect_lock:
                 if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
                     return False
-                if reconnect_refresh and report_generation != self._device_report_generations.get(serial_number, 0):
-                    # Retry once so fields missing from the report can still recover.
-                    continue
+                if state_generation != self._device_state_generations.get(serial_number, 0):
+                    if command_refresh:
+                        return False
+                    if reconnect_refresh:
+                        # Retry once so fields missing from the report can still recover.
+                        continue
 
-                device.raw_state = response
+                if not command_refresh:
+                    device.raw_state = response
                 if not response or not Helpers.code_check(response):
-                    _LOGGER.error("load_device_state: Error retrieving device state: %s", device.name)
+                    log_failure("load_device_state: Error retrieving device state: %s", device.name)
                     return False
-                if DATA_KEY not in response or MIXED_KEY not in response[DATA_KEY]:
-                    _LOGGER.error("load_device_state: Mixed state in response not found: %s", device.name)
+                if not isinstance(response.get(DATA_KEY), dict) or MIXED_KEY not in response[DATA_KEY]:
+                    log_failure("load_device_state: Mixed state in response not found: %s", device.name)
                     return False
 
-                device.update_state(response[DATA_KEY][MIXED_KEY])
+                mixed = response[DATA_KEY][MIXED_KEY]
+                if command_refresh and (not isinstance(mixed, dict) or not mixed):
+                    return False
+                if expected_command_params and any(
+                    device.get_state_update_value(mixed, key) != value for key, value in expected_command_params.items()
+                ):
+                    # A lagging snapshot could undo a setter's optimistic change and
+                    # make its same-value guard suppress the user's next command.
+                    return False
+                device.update_state(mixed)
+                if command_refresh:
+                    device.raw_state = response
+                    # A reconnect read already in flight must not overwrite this snapshot.
+                    self._advance_device_state_locked(serial_number)
                 return True
 
         _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshots for %s", device.name)
@@ -914,6 +946,76 @@ class PyDreo:
         if not self.debug_test_mode:
             self._transport.start_transport(self.api_server_region, self.token)
 
+    def _advance_device_state_locked(self, serial_number: str, *, keep_targets: bool = False) -> int:
+        """Invalidate both queued and in-flight command reads under the snapshot lock."""
+        generation = self._device_state_generations.get(serial_number, 0) + 1
+        self._device_state_generations[serial_number] = generation
+        if not keep_targets:
+            self._command_refresh_targets.pop(serial_number, None)
+        cancel = self._command_refresh_cancels.pop(serial_number, None)
+        if cancel is not None:
+            try:
+                cancel()
+            except Exception as error:
+                _LOGGER.debug("Could not cancel command refresh (%s)", type(error).__name__)
+        return generation
+
+    def cancel_command_refresh(self, device: PyDreoBaseDevice, *, keep_targets: bool = False) -> None:
+        """Supersede a read as soon as a new batch is queued or the device is disposed."""
+        with self._transport_reconnect_lock:
+            self._advance_device_state_locked(device.serial_number, keep_targets=keep_targets)
+
+    def _schedule_command_refresh(self, device: PyDreoBaseDevice, generation: int, *, retry_delay: float | None = None) -> None:
+        """Check unconfirmed writes once, then accept even an unchanged final snapshot."""
+        serial_number = device.serial_number
+        final = retry_delay is not None
+        with self._transport_reconnect_lock:
+            if not device.refresh_after_command or generation != self._device_state_generations.get(serial_number):
+                return
+            targets = self._command_refresh_targets.get(serial_number)
+            if not targets:
+                # An isolated rejection or send failure has nothing to reconcile.
+                self._command_refresh_targets.pop(serial_number, None)
+                return
+
+        def _refresh() -> None:
+            started = monotonic()
+            try:
+                if self.load_device_state(
+                    device, expected_command_generation=generation, expected_command_params=None if final else targets
+                ):
+                    if device.refresh_after_command:
+                        device._do_callbacks()
+                    return
+            except Exception as error:
+                _LOGGER.warning("Command state refresh failed for %s (%s)", device.name, type(error).__name__)
+
+            with self._transport_reconnect_lock:
+                if generation != self._device_state_generations.get(serial_number):
+                    return
+                next_generation = self._advance_device_state_locked(serial_number, keep_targets=not final)
+            if not final:
+                # Count time spent waiting for REST toward the second delay.
+                remaining = max(0, _COMMAND_REFRESH_RETRY_DELAY - (monotonic() - started))
+                self._schedule_command_refresh(device, next_generation, retry_delay=remaining)
+
+        try:
+            delay = retry_delay if final else _COMMAND_REFRESH_DELAY
+            cancel = self.schedule_call_later(delay, _refresh)
+            with self._transport_reconnect_lock:
+                if generation == self._device_state_generations.get(serial_number):
+                    self._command_refresh_cancels[serial_number] = cancel
+                    return
+            cancel()  # A report, newer command or unload raced the scheduler.
+        except Exception as error:
+            _LOGGER.warning("Could not schedule command refresh (%s)", type(error).__name__)
+
+    def _advance_transport_generation_locked(self) -> None:
+        """Invalidate old reads, including commands still waiting for an ACK."""
+        self._transport_reconnect_generation += 1
+        for serial_number in self._device_state_generations:
+            self._advance_device_state_locked(serial_number)
+
     def _transport_reconnected(self) -> None:
         """Refresh device state after an established WebSocket reconnects."""
         devices = list(self.devices)
@@ -922,7 +1024,7 @@ class PyDreo:
             if isinstance(device, PyDreoAirPurifier) and device.device_definition.supports_rgbic_mode_light
         }
         with self._transport_reconnect_lock:
-            self._transport_reconnect_generation += 1
+            self._advance_transport_generation_locked()
             reconnect_generation = self._transport_reconnect_generation
             for device in rgbic_devices:
                 device.handle_websocket_reconnect()
@@ -965,7 +1067,7 @@ class PyDreo:
     def stop_transport(self) -> None:
         """Close down the transport socket and dispose device resources."""
         with self._transport_reconnect_lock:
-            self._transport_reconnect_generation += 1
+            self._advance_transport_generation_locked()
         # Cancel device-owned delayed work before tearing down the WebSocket so
         # callbacks cannot run after unload.
         for device in list(self.devices):
@@ -1003,9 +1105,7 @@ class PyDreo:
             return
 
         with self._transport_reconnect_lock:
-            self._device_report_generations[message_device_sn] = (
-                self._device_report_generations.get(message_device_sn, 0) + 1
-            )
+            self._advance_device_state_locked(message_device_sn)
 
         if message_method == _DEVICE_OFFLINE_METHOD:
             device.set_connected(False)
@@ -1038,13 +1138,30 @@ class PyDreo:
 
             self._reserve_command_slot(device.serial_number, params)
 
+            command_generation = None
+            schedule_readback = True
             try:
+                if device.refresh_after_command is True:
+                    # Capture before sending: a report may arrive before the ACK waiter wakes.
+                    with self._transport_reconnect_lock:
+                        command_generation = self._advance_device_state_locked(device.serial_number, keep_targets=True)
+                        self._command_refresh_targets.setdefault(device.serial_number, {})
                 self._transport.send_message(content)
-            except Exception:
+                ack_received, rejection = self._wait_for_command_ack(device)
+                schedule_readback = ack_received or attempt == _MAX_COMMAND_RETRIES
+                if command_generation is not None and rejection is None:
+                    # A lost ACK does not imply the write failed. Record the sent keys
+                    # before handing the slot to another sender, unless a report cleared them.
+                    with self._transport_reconnect_lock:
+                        targets = self._command_refresh_targets.get(device.serial_number)
+                        if targets is not None:
+                            targets.update(params)
+            finally:
                 self._release_command_slot()
-                raise
+                # A failed send or rejection must still reconcile earlier writes.
+                if command_generation is not None and schedule_readback:
+                    self._schedule_command_refresh(device, command_generation)
 
-            ack_received, rejection = self._wait_for_command_ack(device)
             if ack_received:
                 if rejection is not None:
                     # Retrying the same payload would be rejected again.
@@ -1072,15 +1189,14 @@ class PyDreo:
             _LOGGER.debug("_reserve_command_slot: Acquired slot")
 
     def _release_command_slot(self) -> None:
-        """Release command slot after error."""
+        """Release the slot after recording this attempt's outcome."""
         with self._command_condition:
             self._clear_pending_command_locked()
 
     def _wait_for_command_ack(self, device: PyDreoBaseDevice) -> Tuple[bool, Optional[Tuple[object, object]]]:
         """Wait for server acknowledgment or timeout.
 
-        Returns (ack_received, rejection). The rejection is read under the lock, before the
-        slot is released: once released, another sender may reserve it and reset it.
+        Return (ack_received, rejection). The caller still owns the command slot.
         """
         _LOGGER.debug("_wait_for_command_ack: Waiting for ack from %s", device.name)
         with self._command_condition:
@@ -1093,8 +1209,6 @@ class PyDreo:
             else:
                 _LOGGER.debug("_wait_for_command_ack: Ack received for %s", device.name)
             rejection = self._command_rejection if ack_received else None
-            # Always clear slot when done (success or timeout)
-            self._clear_pending_command_locked()
             return ack_received, rejection
 
     def _handle_command_ack(self, device_sn: Optional[str], method: Optional[str], reported: Optional[dict]) -> None:

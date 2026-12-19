@@ -47,6 +47,8 @@ class PyDreoBaseDevice:
     # in commandoutbox.py). A device class may override this with
     # ``OutboxTiming.IMMEDIATE`` to restore synchronous per-key sends.
     _COMMAND_TIMING = OutboxTiming(quiet_period=0.10, max_wait=0.25, min_interval=0.50)
+    # Disable readbacks on disposal without modifying the shared model definition.
+    refresh_after_command = False
 
     def __init__(
         self,
@@ -84,6 +86,8 @@ class PyDreoBaseDevice:
         self._rgbic_effect_cancel: Callable[[], None] | None = None
         self._rgbic_effect_generation = 0
         self._rgbic_effect_disposed = False
+        if device_definition.refresh_after_command:
+            self.refresh_after_command = True
 
         self._outbox = CommandOutbox(
             name=self._name,
@@ -196,6 +200,8 @@ class PyDreoBaseDevice:
         ``_send_command`` calls make no such grouping promise, though the
         outbox may still merge them with a concurrent burst.
         """
+        if self.refresh_after_command:
+            self._dreo.cancel_command_refresh(self, keep_targets=True)
         self._outbox.submit(params)
 
     def _apply_optimistic_state(self, params: dict) -> None:
@@ -400,6 +406,9 @@ class PyDreoBaseDevice:
         with self._lock:
             self._rgbic_effect_disposed = True
             self._cancel_pending_rgbic_effect_locked()
+        if self.refresh_after_command:
+            self.refresh_after_command = False
+            self._dreo.cancel_command_refresh(self)
         self._outbox.cancel()
 
     def add_attr_callback(self, cb):

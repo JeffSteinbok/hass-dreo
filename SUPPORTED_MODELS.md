@@ -77,6 +77,7 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HHM001S
 - DR-HHM003S (HM713S/813S)
 - DR-HHM004S
+- DR-HHM005S (735S/835S) — checks for missing state updates after five seconds and checks again around 15 seconds if the cloud has yet to reflect the command.
 - DR-HHM006S
 - DR-HHM010S (320S/420S) — Auto, Normal (Manual in the Dreo app), and Sleep modes
   - Use the Dreo app to reset the cleaning counter.
