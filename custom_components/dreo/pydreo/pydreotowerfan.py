@@ -3,7 +3,7 @@
 import logging
 from typing import TYPE_CHECKING, Dict
 
-from .constant import SHAKEHORIZON_KEY, SHAKEHORIZONANGLE_KEY, OSCILLATION_KEY, HORIZONTAL_OSCILLATION_ANGLE_KEY
+from .constant import HORIZONTAL_ANGLE_ADJ_KEY, HORIZONTAL_OSCILLATION_ANGLE_KEY, OSCILLATION_KEY, SHAKEHORIZON_KEY, SHAKEHORIZONANGLE_KEY
 
 from .pydreofanbase import PyDreoFanBase
 from .controls import numeric_modes
@@ -26,6 +26,17 @@ class PyDreoTowerFan(PyDreoFanBase):
         self._oscillating = None
         self._shakehorizonangle = None
         self._oscillation_angle_key = None
+        self._horizontal_angle = None
+
+    @staticmethod
+    def _parse_hangleadj(value: object) -> int | None:
+        """Read a signed fixed position, including zero, from a device report."""
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            return None
+        try:
+            return int(value)
+        except ValueError:
+            return None
 
     @staticmethod
     def _parse_hoscangle(value: str) -> int | None:
@@ -80,6 +91,20 @@ class PyDreoTowerFan(PyDreoFanBase):
             raise NotImplementedError("Attempting to set oscillating on a device that doesn't support.")
 
     @property
+    def horizontal_angle(self) -> int | None:
+        """Return the reported fixed horizontal position in degrees."""
+        return self._horizontal_angle
+
+    @horizontal_angle.setter
+    def horizontal_angle(self, value: float) -> None:
+        """Set the fixed position independently of the oscillation sweep."""
+        if self._horizontal_angle is None:
+            raise NotImplementedError("This tower fan has not reported a fixed horizontal angle.")
+        angle = int(value)
+        if angle != self._horizontal_angle:
+            self._send_command(HORIZONTAL_ANGLE_ADJ_KEY, angle)
+
+    @property
     def shakehorizonangle(self) -> int:
         """Get the current oscillation angle"""
         if self._shakehorizonangle is not None:
@@ -110,6 +135,7 @@ class PyDreoTowerFan(PyDreoFanBase):
         _LOGGER.debug("update_state: update_state")
         super().update_state(state)
 
+        self._horizontal_angle = self._parse_hangleadj(self.get_state_update_value(state, HORIZONTAL_ANGLE_ADJ_KEY))
         shakehorizonangle = self.get_state_update_value(state, SHAKEHORIZONANGLE_KEY)
         if shakehorizonangle is not None:
             self._oscillation_angle_key = SHAKEHORIZONANGLE_KEY
@@ -128,6 +154,10 @@ class PyDreoTowerFan(PyDreoFanBase):
         """Process a websocket update"""
         _LOGGER.debug("handle_server_update: handle_server_update")
         super().handle_server_update(message)
+
+        angle = self._parse_hangleadj(self.get_server_update_key_value(message, HORIZONTAL_ANGLE_ADJ_KEY))
+        if angle is not None:
+            self._horizontal_angle = angle
 
         # Some tower fans use SHAKEHORIZON and some seem to use OSCON
         val_shakehorizon = self.get_server_update_key_value(message, SHAKEHORIZON_KEY)

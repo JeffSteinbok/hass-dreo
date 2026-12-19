@@ -546,6 +546,74 @@ class TestDreoTowerFan(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_fan])
             self.verify_expected_entities(sensors, ["Temperature"])
 
+    @pytest.mark.parametrize(("reported_angle", "target"), [(-21, -20), (0, 60), ("30", -60)])
+    def test_HTF010S_fixed_horizontal_angle(self, reported_angle, target):
+        """Issue #1106 reported -21° with the sweep disabled and no fixedconf."""
+        devices = [{"deviceId": "fan", "sn": "SN1", "model": "DR-HTF010S"}]
+        mixed = {
+            "poweron": {"state": True},
+            "windlevel": {"state": 5},
+            "mode": {"state": 2},
+            "oscon": {"state": False},
+            "hoscangle": {"state": "0,0"},
+            "hangleadj": {"state": reported_angle},
+        }
+        self.mock_api.side_effect = [
+            ({"code": 0, "data": {"list": devices}}, 200),
+            ({"code": 0, "data": {"mixed": mixed}}, 200),
+        ]
+        assert self.pydreo_manager.load_devices()
+        device, = self.pydreo_manager.devices
+        numbers = number.get_entries([device])
+        angle = self.get_entity_by_key(numbers, "Horizontal Angle")
+        assert angle is not None
+        assert angle.native_value == int(reported_angle)
+        assert (angle.native_min_value, angle.native_max_value, angle.native_step) == (-60, 60, 5)
+        assert self.get_entity_by_key(numbers, "Oscillation Angle") is None
+        assert device.oscillating is False
+
+        with patch(PATCH_SEND_COMMAND) as send:
+            angle.set_native_value(float(target))
+            send.assert_called_once_with(device, {"hangleadj": target})
+            assert type(send.call_args.args[1]["hangleadj"]) is int
+
+        device.handle_server_update({"reported": {"hangleadj": -21}})
+        assert angle.native_value == -21
+        device.handle_server_update({"reported": {"hangleadj": False}})
+        assert angle.native_value == -21
+        device.handle_server_update({"reported": {"hangleadj": 0}})
+        assert angle.native_value == 0
+        with patch(PATCH_SEND_COMMAND) as send:
+            angle.set_native_value(0)
+            send.assert_not_called()
+
+        device.handle_server_update({"reported": {"oscon": True, "hoscangle": "-30,30"}})
+        assert device.oscillating is True
+        assert device.shakehorizonangle == 60
+        assert angle.native_value == 0
+        device.handle_server_update({"reported": {"hangleadj": 30}})
+        assert angle.native_value == 30
+        assert device.oscillating is True
+        assert device.shakehorizonangle == 60
+        with patch(PATCH_SEND_COMMAND) as send:
+            device.shakehorizonangle = 90
+            send.assert_called_once_with(device, {"hoscangle": "-45,45"})
+
+    @pytest.mark.parametrize("extra", [{}, {"hangleadj": {"state": None}}, {"hangleadj": False}, {"hangleadj": "invalid"}])
+    def test_HTF010S_without_fixed_horizontal_angle(self, extra):
+        """A sweep alone does not indicate fixed-position support."""
+        self.get_devices_file_name = "get_devices_HTF010S.json"
+        self.pydreo_manager.load_devices()
+        device, = self.pydreo_manager.devices
+        device.update_state({"oscon": True, "hoscangle": "-45,45", **extra})
+        numbers = number.get_entries([device])
+        assert self.get_entity_by_key(numbers, "Horizontal Angle") is None
+        assert self.get_entity_by_key(numbers, "Oscillation Angle").native_value == 90
+        with patch(PATCH_SEND_COMMAND) as send:
+            with pytest.raises(NotImplementedError):
+                device.horizontal_angle = 30
+            send.assert_not_called()
+
     def test_HTF010S(self):
         """Load HTF010S tower fan and test HA entity.
 
