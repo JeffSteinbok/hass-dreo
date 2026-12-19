@@ -8,6 +8,7 @@ import threading
 import sys
 
 import json
+from dataclasses import dataclass, field
 from functools import partial
 from itertools import chain
 from time import monotonic
@@ -100,6 +101,54 @@ _DEVICE_ONLINE_METHOD = "device-online"
 class DreoCommandRejectedError(Exception):
     """The Dreo server rejected a command (e.g. error 500003, "instruction validate failed")."""
 
+
+@dataclass
+class _CommandRefresh:
+    """Unconfirmed writes for one device, protected by the snapshot lock."""
+
+    targets: dict = field(default_factory=dict)
+    # A report can arrive during send. Keep these separate until we know if the send succeeded.
+    sending: dict = field(default_factory=dict)
+    partial_reports: int = 0
+
+    def consume_report(self, reported: object) -> bool:
+        """Retire reported keys even if their values differ. Return True when all are covered."""
+        if isinstance(reported, dict):
+            for key, value in reported.items():
+                if value is not None:
+                    self.targets.pop(key, None)
+                    self.sending.pop(key, None)
+        self.partial_reports += 1
+        return not self.targets and not self.sending
+
+    def apply_snapshot(self, device: PyDreoBaseDevice, response: dict, expected: dict | None) -> bool:
+        """Reconcile pending fields without rolling back newer reports or erasing missing fields."""
+        mixed = response[DATA_KEY][MIXED_KEY]
+        if not isinstance(mixed, dict) or not mixed:
+            return False
+        values = {key: value for key in self.targets if (value := device.get_state_update_value(mixed, key)) is not None}
+        # The final read can disagree with a write, but missing state is never confirmation.
+        if not values:
+            _LOGGER.debug("Ignoring command snapshot without any pending fields")
+            return False
+        if expected is not None and values != expected:
+            # A lagging snapshot could undo a setter's optimistic change and
+            # make its same-value guard suppress the user's next command.
+            return False
+
+        previous = device.raw_state.get(DATA_KEY) if isinstance(device.raw_state, dict) else None
+        prior_mixed = previous.get(MIXED_KEY) if isinstance(previous, dict) else None
+        complete = isinstance(prior_mixed, dict) and prior_mixed.keys() <= mixed.keys() and values.keys() == self.targets.keys()
+        if self.partial_reports or not complete:
+            # The full REST parser resets omitted fields. Apply only the outstanding
+            # keys through the partial-update path and keep the last full raw snapshot.
+            device.handle_server_update_base({REPORTED_KEY: values}, notify=False)
+        else:
+            device.update_state(mixed)
+            device.raw_state = response
+        return True
+
+
 _DREO_DEVICE_TYPE_TO_CLASS = {
     DreoDeviceType.TOWER_FAN: PyDreoTowerFan,
     DreoDeviceType.AIR_CIRCULATOR: PyDreoAirCirculator,
@@ -159,7 +208,7 @@ class PyDreo:
         self._device_state_generations: dict[str, int] = {}
         self._command_refresh_cancels: dict[str, Callable[[], None]] = {}
         # Unconfirmed writes survive rescheduling. Only REST or device reports supply state.
-        self._command_refresh_targets: dict[str, dict] = {}
+        self._command_refreshes: dict[str, _CommandRefresh] = {}
 
         if region in (DREO_AUTH_REGION_NA, DREO_AUTH_REGION_EU):
             self.auth_region = region
@@ -379,8 +428,10 @@ class PyDreo:
                 if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
                     return False
                 state_generation = self._device_state_generations.get(serial_number, 0)
+                refresh = self._command_refreshes.get(serial_number)
+                partial_reports = refresh.partial_reports if refresh else 0
                 if command_refresh:
-                    if expected_command_generation != state_generation:
+                    if expected_command_generation != state_generation or refresh is None:
                         return False
                     self._command_refresh_cancels.pop(serial_number, None)
 
@@ -393,7 +444,11 @@ class PyDreo:
             with self._transport_reconnect_lock:
                 if reconnect_refresh and expected_transport_reconnect_generation != self._transport_reconnect_generation:
                     return False
-                if state_generation != self._device_state_generations.get(serial_number, 0):
+                # A partial report invalidates a full reconnect snapshot. A command
+                # read can still recover the fields the report did not cover.
+                if state_generation != self._device_state_generations.get(serial_number, 0) or (
+                    reconnect_refresh and refresh is not None and refresh.partial_reports != partial_reports
+                ):
                     if command_refresh:
                         return False
                     if reconnect_refresh:
@@ -409,20 +464,13 @@ class PyDreo:
                     log_failure("load_device_state: Mixed state in response not found: %s", device.name)
                     return False
 
-                mixed = response[DATA_KEY][MIXED_KEY]
-                if command_refresh and (not isinstance(mixed, dict) or not mixed):
-                    return False
-                if expected_command_params and any(
-                    device.get_state_update_value(mixed, key) != value for key, value in expected_command_params.items()
-                ):
-                    # A lagging snapshot could undo a setter's optimistic change and
-                    # make its same-value guard suppress the user's next command.
-                    return False
-                device.update_state(mixed)
                 if command_refresh:
-                    device.raw_state = response
+                    if not refresh.apply_snapshot(device, response, expected_command_params):
+                        return False
                     # A reconnect read already in flight must not overwrite this snapshot.
                     self._advance_device_state_locked(serial_number)
+                else:
+                    device.update_state(response[DATA_KEY][MIXED_KEY])
                 return True
 
         _LOGGER.debug("load_device_state: Ignoring stale reconnect snapshots for %s", device.name)
@@ -951,7 +999,7 @@ class PyDreo:
         generation = self._device_state_generations.get(serial_number, 0) + 1
         self._device_state_generations[serial_number] = generation
         if not keep_targets:
-            self._command_refresh_targets.pop(serial_number, None)
+            self._command_refreshes.pop(serial_number, None)
         cancel = self._command_refresh_cancels.pop(serial_number, None)
         if cancel is not None:
             try:
@@ -972,17 +1020,17 @@ class PyDreo:
         with self._transport_reconnect_lock:
             if not device.refresh_after_command or generation != self._device_state_generations.get(serial_number):
                 return
-            targets = self._command_refresh_targets.get(serial_number)
-            if not targets:
+            refresh = self._command_refreshes.get(serial_number)
+            if not refresh or not refresh.targets:
                 # An isolated rejection or send failure has nothing to reconcile.
-                self._command_refresh_targets.pop(serial_number, None)
+                self._command_refreshes.pop(serial_number, None)
                 return
 
         def _refresh() -> None:
             started = monotonic()
             try:
                 if self.load_device_state(
-                    device, expected_command_generation=generation, expected_command_params=None if final else targets
+                    device, expected_command_generation=generation, expected_command_params=None if final else refresh.targets
                 ):
                     if device.refresh_after_command:
                         device._do_callbacks()
@@ -1105,7 +1153,13 @@ class PyDreo:
             return
 
         with self._transport_reconnect_lock:
-            self._advance_device_state_locked(message_device_sn)
+            refresh = self._command_refreshes.get(message_device_sn)
+            if (
+                refresh is None
+                or message_method in (_DEVICE_OFFLINE_METHOD, _DEVICE_ONLINE_METHOD)
+                or refresh.consume_report(message_reported)
+            ):
+                self._advance_device_state_locked(message_device_sn)
 
         if message_method == _DEVICE_OFFLINE_METHOD:
             device.set_connected(False)
@@ -1139,24 +1193,28 @@ class PyDreo:
             self._reserve_command_slot(device.serial_number, params)
 
             command_generation = None
+            refresh = None
+            record_targets = False
             schedule_readback = True
             try:
                 if device.refresh_after_command is True:
                     # Capture before sending: a report may arrive before the ACK waiter wakes.
                     with self._transport_reconnect_lock:
                         command_generation = self._advance_device_state_locked(device.serial_number, keep_targets=True)
-                        self._command_refresh_targets.setdefault(device.serial_number, {})
+                        refresh = self._command_refreshes.setdefault(device.serial_number, _CommandRefresh())
+                        refresh.sending = params.copy()
                 self._transport.send_message(content)
                 ack_received, rejection = self._wait_for_command_ack(device)
                 schedule_readback = ack_received or attempt == _MAX_COMMAND_RETRIES
-                if command_generation is not None and rejection is None:
+                record_targets = rejection is None
+            finally:
+                if refresh is not None:
                     # A lost ACK does not imply the write failed. Record the sent keys
                     # before handing the slot to another sender, unless a report cleared them.
                     with self._transport_reconnect_lock:
-                        targets = self._command_refresh_targets.get(device.serial_number)
-                        if targets is not None:
-                            targets.update(params)
-            finally:
+                        if record_targets:
+                            refresh.targets.update(refresh.sending)
+                        refresh.sending.clear()
                 self._release_command_slot()
                 # A failed send or rejection must still reconcile earlier writes.
                 if command_generation is not None and schedule_readback:

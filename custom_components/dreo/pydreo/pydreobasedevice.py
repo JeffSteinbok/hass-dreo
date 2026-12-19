@@ -147,8 +147,8 @@ class PyDreoBaseDevice:
         _LOGGER.debug("get_setting: %s -> %s", setting_name, setting_val)
         return setting_val
 
-    def handle_server_update_base(self, message):
-        """Initial method called when we get a WebSocket message."""
+    def handle_server_update_base(self, message, *, notify: bool = True):
+        """Apply a partial update. Command readbacks notify after releasing the snapshot lock."""
         if _LOGGER.isEnabledFor(logging.DEBUG):
             _LOGGER.debug("handle_server_update_base: %s received %s", self.name, Helpers.api_log_json(message))
 
@@ -175,7 +175,8 @@ class PyDreoBaseDevice:
         # This method exists so that we can run the polymorphic function to process updates, and then
         # run a _do_callbacks() command safely afterwards.
         self.handle_server_update(message)
-        self._do_callbacks()
+        if notify:
+            self._do_callbacks()
 
     def set_connected(self, connected: bool, notify: bool = True) -> None:
         """Record a connectivity change pushed by the cloud (device-online / device-offline)."""
