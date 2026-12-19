@@ -8,7 +8,7 @@
 
 > [!WARNING]
 > **Can't update from Home Assistant 2026.11+? ("The dreo directory belongs to dreo-team/hass-dreoverse")**
-> If you once installed the official Dreo integration (`dreo-team/hass-dreoverse`) through HACS, Home Assistant's new Marketplace may still think it's installed and block updates to this integration. This is a Home Assistant bug ([home-assistant/core#190454](https://github.com/home-assistant/core/issues/190454), [proposed fix](https://github.com/home-assistant/core/pull/193106)). Users have confirmed this one-time workaround:
+> If you installed the official Dreo integration (`dreo-team/hass-dreoverse`) before upgrading to Home Assistant 2026.11, Marketplace may still think it's installed and block updates to this integration. This is a Home Assistant bug ([home-assistant/core#190454](https://github.com/home-assistant/core/issues/190454), [proposed fix](https://github.com/home-assistant/core/pull/193106)). Users have confirmed this one-time workaround:
 >
 > 1. Make a full Home Assistant backup.
 > 2. Open `http://<your-home-assistant>/config/integrations/integration/marketplace` (Marketplace is a system integration, so it isn't listed under Devices & services) and choose **⋮ → Disable**.
@@ -155,15 +155,6 @@ Use these steps on Home Assistant 2026.11 or newer.
 1. Open **Settings → Marketplace**. The first time, read the notice and select **I understand the risks and agree**.
 2. Search for **Dreo** and select **Dreo Smart Device Integration** from `JeffSteinbok/hass-dreo`.
 3. Select **Install** to open the Dreo setup flow immediately. See [Initial Configuration](#initial-configuration) if you need it later. Restart Home Assistant after updates.
-
-#### HACS (Home Assistant 2026.10 and older)
-
-[![Open in HACS](https://img.shields.io/badge/HACS-Open%20repository-41BDF5.svg?style=for-the-badge)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
-
-1. Open **HACS**.
-2. Search for **Dreo**.
-3. Select **Dreo Smart Device Integration** and select **Download**.
-4. Restart Home Assistant.
 
 ### Manually
 
