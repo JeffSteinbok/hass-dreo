@@ -548,7 +548,7 @@ class TestPyDreoAirPurifier(TestBase):
 
     def test_reset_filter_not_supported_without_filter_life(self):
         """reset_filter raises on purifiers whose "lifetime" is not known to be a percentage."""
-        self.get_devices_file_name = "get_devices_HAP009S.json"
+        self.get_devices_file_name = "get_devices_HAP008S.json"
         self.pydreo_manager.load_devices()
         air_purifier = self.pydreo_manager.devices[0]
         assert air_purifier.filter_life is None
@@ -640,6 +640,24 @@ class TestPyDreoAirPurifier(TestBase):
         with patch(PATCH_SEND_COMMAND) as mock_send_command:
             air_purifier.preset_mode = "turbo"
             mock_send_command.assert_called_once_with(air_purifier, {WIND_MODE_KEY: "turbo"})
+
+    def test_HAP009S_filter_life(self):
+        """The 539S in #1118 reported 98% then 97% in the app. Reset is unverified."""
+        self.get_devices_file_name = "get_devices_HAP009S_2.json"
+        self.pydreo_manager.load_devices()
+        air_purifier = self.pydreo_manager.devices[0]
+        assert air_purifier.filter_life == 98
+        assert air_purifier.is_feature_supported("filter_life")
+
+        with patch(PATCH_SEND_COMMAND) as send:
+            with pytest.raises(NotImplementedError):
+                air_purifier.reset_filter()
+            send.assert_not_called()
+
+        for remaining in (97, 0):
+            air_purifier.handle_server_update({REPORTED_KEY: {"lifetime": remaining}})
+            assert air_purifier.filter_life == remaining
+            assert air_purifier.is_feature_supported("filter_life")
 
     def test_HAP009S_auto_regular_override_flag(self):
         """DR-HAP009S must set the auto-regular command override and NOT the auto-silent flag."""
