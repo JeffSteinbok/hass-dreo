@@ -111,6 +111,9 @@ class DreoDeviceDetails:
     on this air circulator. Opt-in per model: other circulators report "lightmode" too, but its values
     have not been verified for them."""
 
+    refresh_after_command: bool
+    """Read back state after an ACK if this model can omit the device report."""
+
     sensor_light_themes: tuple | None
     """Presence-sensor light colour themes, in the order the Dreo app lists them. Each theme is a
     (batmcolor, fatmcolor) pair of packed 24-bit RGB ints that must be sent together. None = not supported."""
@@ -135,6 +138,7 @@ class DreoDeviceDetails:
         sensor_light_themes: tuple | None = None,
         ambient_light_on_key: str | None = None,
         supports_filter_reset: bool = False,
+        refresh_after_command: bool = False,
     ):
         if device_type is None:
             raise ValueError("device_type is required")
@@ -158,6 +162,7 @@ class DreoDeviceDetails:
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
         self.supports_display_mode = supports_display_mode
+        self.refresh_after_command = refresh_after_command
         self.sensor_light_themes = sensor_light_themes
 
 
@@ -811,6 +816,7 @@ SUPPORTED_DEVICES = {
     ),
     "DR-HHM005S": DreoDeviceDetails(
         device_type=DreoDeviceType.HUMIDIFIER,
+        refresh_after_command=True,
         preset_modes=[
             ("auto", 1),
             ("normal", 0),
