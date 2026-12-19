@@ -14,7 +14,7 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HTF007S
 - DR-HTF008S
 - DR-HTF009S
-- DR-HTF010S
+- DR-HTF010S (MC710S) supports fixed horizontal positioning from −60° to 60° when the fan reports `hangleadj`.
 - DR-HTF011S
 - DR-HTF017S
 - DR-HTF018S
