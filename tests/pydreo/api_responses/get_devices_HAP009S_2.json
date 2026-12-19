@@ -1,0 +1,23 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "list": [
+      {
+        "model": "DR-HAP009S",
+        "seriesName": "539S/539AS",
+        "controlsConf": {},
+        "deviceId": "9000000000000001118",
+        "sn": "HAP009S_2",
+        "brand": "Dreo",
+        "productId": "**REDACTED**",
+        "productName": "Air Purifier",
+        "deviceName": "DEBUGTEST - DR-HAP009S (539S) filter at 98%"
+      }
+    ],
+    "currentPage": 1,
+    "pageSize": 100,
+    "totalNum": 1,
+    "totalPage": 1
+  }
+}

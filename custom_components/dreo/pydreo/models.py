@@ -94,6 +94,9 @@ class DreoDeviceDetails:
     without a classification. Purifier fixtures with "lifetime" require a model-specific decision.
     """
 
+    supports_filter_reset: bool
+    """Whether the purifier allows writing "lifetime" to reset the filter."""
+
     supports_rgbic_effect_api: bool
     """Whether this model supports the RGBIC effect REST API."""
 
@@ -131,6 +134,7 @@ class DreoDeviceDetails:
         supports_display_mode: bool = False,
         sensor_light_themes: tuple | None = None,
         ambient_light_on_key: str | None = None,
+        supports_filter_reset: bool = False,
     ):
         if device_type is None:
             raise ValueError("device_type is required")
@@ -149,6 +153,7 @@ class DreoDeviceDetails:
         self.ambient_light_levels = ambient_light_levels
         self.ambient_light_on_key = ambient_light_on_key
         self.filter_life_percent = filter_life_percent
+        self.supports_filter_reset = supports_filter_reset
         self.supports_rgbic_effect_api = supports_rgbic_effect_api
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
@@ -595,6 +600,7 @@ SUPPORTED_DEVICES = {
         # "lifetime" is the remaining filter life in percent: a new filter reads 100 and the
         # Dreo app's Filter screen shows the same value as a percentage.
         filter_life_percent=True,
+        supports_filter_reset=True,
     ),
     # DR-HAP006S diagnostics report no controlsConf, so speed range and preset modes cannot be
     # auto-detected. Hardcode the known fan capabilities. The device also rejects the plain "auto"
@@ -610,7 +616,8 @@ SUPPORTED_DEVICES = {
     # capabilities to keep the Home Assistant fan entity available.
     "DR-HAP009S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_PURIFIER,
-        filter_life_percent=False,  # Units unconfirmed.
+        # The app matched "lifetime" at 98% and 97% (#1118). Reset is unverified.
+        filter_life_percent=True,
         preset_modes=[("auto", "auto"), ("manual", "manual"), ("sleep", "sleep"), ("turbo", "turbo")],
         device_ranges={SPEED_RANGE: (1, 4)},
         # The device rejects the plain "auto" mode command and requires "auto-regular" (issue #860).
@@ -638,6 +645,7 @@ SUPPORTED_DEVICES = {
         override_fn=_hap009s_override,
         supports_rgbic_mode_light=True,
         filter_life_percent=True,
+        supports_filter_reset=True,
     ),
     # DR-HAP007S (Air Purifier 337S/337AS) diagnostics report an empty controlsConf object, so the
     # speed range and preset modes cannot be auto-detected; it reports mode "turbo" with windlevel 4.
@@ -649,6 +657,7 @@ SUPPORTED_DEVICES = {
         device_ranges={SPEED_RANGE: (1, 4)},
         override_fn=_hap009s_override,
         filter_life_percent=True,
+        supports_filter_reset=True,
     ),
     # Heaters
     "DR-HSH017BS": DreoHeaterDeviceDetails(

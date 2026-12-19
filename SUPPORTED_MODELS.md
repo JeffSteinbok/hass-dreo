@@ -69,6 +69,7 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HAP005S (505S/New 505S) — Auto and the Ambient Light switch depend on the controls reported by the device.
 - DR-HAP007S (337S/337AS)
 - DR-HAP008S
+- DR-HAP009S (539S/539AS) — read-only filter life sensor (%)
 - DR-HAP010S (530S) — filter life sensor and RGBIC ambient ring ([530S RGB color notes](#dr-hap010s-530s-rgbic-color))
 
 ## Humidifiers (DR-HHM Series)

@@ -1,0 +1,61 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "poweron": {
+        "state": true
+      },
+      "lifetime": {
+        "state": 98
+      },
+      "mode": {
+        "state": "auto-regular"
+      },
+      "mcuon": {
+        "state": true
+      },
+      "rgbalwayson": {
+        "state": true
+      },
+      "rgblevel": {
+        "state": 1
+      },
+      "mcu_firmware_version": {
+        "state": "0.2.6"
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8573/GL"
+      },
+      "windlevel": {
+        "state": 3
+      },
+      "aq": {
+        "state": 1
+      },
+      "pm25": {
+        "state": 10
+      },
+      "connected": {
+        "state": true
+      },
+      "autoon": {
+        "state": false
+      },
+      "module_firmware_version": {
+        "state": "3.8.4"
+      },
+      "childlockon": {
+        "state": false
+      },
+      "muteon": {
+        "state": true
+      },
+      "ledalwayson": {
+        "state": true
+      }
+    },
+    "sn": "HAP009S_2",
+    "productId": "**REDACTED**"
+  }
+}
