@@ -2,7 +2,7 @@
 
 import logging
 from unittest.mock import patch
-from custom_components.dreo import fan, switch, sensor
+from custom_components.dreo import button, fan, switch, sensor
 from .imports import *
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 
@@ -287,6 +287,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             self.verify_expected_entities(switches, ["Child Lock", "Display Auto Off", "Panel Sound"])
             sensors = sensor.get_entries([pydreo_ap])
             self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "Air Quality Level", "pm25"])
+            self.verify_expected_entities(button.get_entries([pydreo_ap]), ["Reset Filter"])
 
     def test_HAP007S(self):
         """Load HAP007S (337S/337AS) air purifier with empty controlsConf and test HA entities."""
@@ -323,6 +324,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "Air Quality Level", "pm25"])
             filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
             assert filter_life.native_value == 89
+            self.verify_expected_entities(button.get_entries([pydreo_ap]), ["Reset Filter"])
 
     def test_HAP009S(self):
         """Load HAP009S air purifier with empty controlsConf and test HA fan entity."""
@@ -366,6 +368,29 @@ class TestDreoAirPurifier(IntegrationTestBase):
             # The device reports "auto-regular"; HA must surface it as the "auto" preset
             pydreo_ap.handle_server_update({REPORTED_KEY: {WIND_MODE_KEY: "auto-regular"}})
             assert ha_fan.preset_mode == "auto"
+
+    def test_HAP009S_filter_life(self):
+        """Expose the read-only 539S percentage from the sanitized #1118 diagnostics."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HAP009S_2.json"
+            self.pydreo_manager.load_devices()
+            pydreo_ap = self.pydreo_manager.devices[0]
+
+            sensors = sensor.get_entries([pydreo_ap])
+            self.verify_expected_entities(sensors, ["Air Purifier Filter Life", "Air Quality Level", "pm25"])
+            filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
+            assert filter_life.native_unit_of_measurement == "%"
+            assert filter_life.native_value == 98
+            assert button.get_entries([pydreo_ap]) == []
+
+            for remaining in (97, 0):
+                pydreo_ap.handle_server_update({REPORTED_KEY: {"lifetime": remaining}})
+                assert filter_life.native_value == remaining
+
+            # An exhausted filter must still be discovered on a reload.
+            pydreo_ap.update_state({"lifetime": {"state": 0}})
+            sensors = sensor.get_entries([pydreo_ap])
+            assert self.get_entity_by_key(sensors, "Air Purifier Filter Life").native_value == 0
 
     def test_HAP008S(self):
         """Load HAP008S air purifier with empty controlsConf and test HA fan entity."""
@@ -428,6 +453,7 @@ class TestDreoAirPurifier(IntegrationTestBase):
             sensors = sensor.get_entries([pydreo_ap])
             filter_life = self.get_entity_by_key(sensors, "Air Purifier Filter Life")
             assert filter_life.native_value == 100
+            self.verify_expected_entities(button.get_entries([pydreo_ap]), ["Reset Filter"])
 
             pydreo_ap.handle_server_update({REPORTED_KEY: {"lifetime": 99}})
             assert filter_life.native_value == 99

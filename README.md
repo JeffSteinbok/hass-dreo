@@ -104,7 +104,7 @@ Depending on your device model and capabilities, the integration creates the fol
 - **Sensor** - Temperature, humidity, and other sensor readings
 - **Number** - Adjustable numeric settings
 - **Binary sensor** - Status flags (e.g. water empty, heater safety faults; diagnostic settle-pending for some air circulators)
-- **Button** - One-shot actions (pan/tilt nudges for air circulators, filter life reset for humidifiers and for purifiers that report filter life in percent)
+- **Button** - One-shot actions (pan/tilt nudges for air circulators, filter life reset for supported humidifiers and air purifiers)
 
 ### Air circulator pan/tilt (fixedconf) notes
 

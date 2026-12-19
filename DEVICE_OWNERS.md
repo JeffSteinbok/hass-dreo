@@ -111,6 +111,7 @@ Sourced from GitHub issues, PRs, and contributed test data.
 | DR-HAP005S | [@TheShai1](https://github.com/TheShai1), [@calpay2000-afk](https://github.com/calpay2000-afk), [@mgonzales71](https://github.com/mgonzales71) | [#282](https://github.com/JeffSteinbok/hass-dreo/issues/282), [#612](https://github.com/JeffSteinbok/hass-dreo/issues/612), [#1111](https://github.com/JeffSteinbok/hass-dreo/issues/1111), [#1113](https://github.com/JeffSteinbok/hass-dreo/issues/1113), [#1124](https://github.com/JeffSteinbok/hass-dreo/issues/1124) |
 | DR-HAP007S | [@szeremeta1](https://github.com/szeremeta1) | [#929](https://github.com/JeffSteinbok/hass-dreo/pull/929) |
 | DR-HAP008S | [@peschelnet](https://github.com/peschelnet) | [#877](https://github.com/JeffSteinbok/hass-dreo/issues/877) |
+| DR-HAP009S | [@grbravoo](https://github.com/grbravoo) | [#1118](https://github.com/JeffSteinbok/hass-dreo/issues/1118) |
 | DR-HAP010S | [@DrTob](https://github.com/DrTob), [@hectorzin](https://github.com/hectorzin), [@IWR69](https://github.com/IWR69), [@Logikk22](https://github.com/Logikk22) | [#1101](https://github.com/JeffSteinbok/hass-dreo/issues/1101), [#994](https://github.com/JeffSteinbok/hass-dreo/pull/994), [#1119](https://github.com/JeffSteinbok/hass-dreo/issues/1119), [#906](https://github.com/JeffSteinbok/hass-dreo/issues/906) |
 
 ## Floor Fans (DR-HAF)
