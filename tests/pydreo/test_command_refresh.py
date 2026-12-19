@@ -155,6 +155,139 @@ class TestCommandRefresh(TestBase):
         assert self.device.display_light is True
         assert not self.scheduled
 
+    @pytest.mark.parametrize("follow_up", [False, True])
+    @pytest.mark.parametrize("in_flight", [False, True])
+    def test_humidity_report_does_not_confirm_mode(self, follow_up, in_flight):
+        self._load()
+        self.device.mode = "normal"
+        if follow_up:
+            self.fire_last_scheduled(self.scheduled)
+
+        def telemetry():
+            self._push("report", rh=60)
+            self._push("report", rh=62)
+
+        def read(*_args):
+            if in_flight:
+                telemetry()
+            return _snapshot(mode=0, rh=51), 200
+
+        if not in_flight:
+            telemetry()
+        assert self.device.mode == "auto"  # The reply alone cannot confirm a change.
+        self.mock_api.side_effect = read
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "normal"
+        assert self.device.humidity == 62
+        assert self.notify.call_count == 3
+        assert len(self.scheduled) == 1 + int(follow_up)
+        self.device.mode = "auto"
+        assert self.manager._transport.send_message.call_count == 2
+
+    @pytest.mark.parametrize("arrival", ["before_ack", "queued", "in_flight"])
+    def test_partial_report_retires_only_reported_keys(self, arrival):
+        self._load()
+        if arrival == "before_ack":
+            self.manager._transport.send_message.side_effect = lambda _: self._push("control-report", ledlevel=0)
+        self.manager.send_command(self.device, {"ledlevel": 2, "mode": 0})
+        if arrival == "queued":
+            self._push("report", ledlevel=0)
+
+        def read(*_args):
+            if arrival == "in_flight":
+                self._push("report", ledlevel=0)
+            # The display stayed off. Even an agreeing cloud echo must not override the report.
+            return _snapshot(ledlevel=2, mode=0), 200
+
+        self.mock_api.side_effect = read
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.display_light is False
+        assert self.device.mode == "normal"
+        self.mock_api.assert_called_once()
+        assert self.notify.call_count == 2
+
+    def test_reports_can_confirm_a_batch_in_pieces(self):
+        self._load()
+        self.manager.send_command(self.device, {"ledlevel": 2, "mode": 0})
+        self._push("report", ledlevel=2)
+        assert not self.scheduled[0]["cancelled"]
+        self._push("report", mode=0)
+        assert self.scheduled[0]["cancelled"]
+        self.scheduled[0]["callback"]()
+        self.mock_api.assert_not_called()
+        assert self.device.mode == "normal"
+        assert self.device.display_light is True
+
+    def test_partial_report_during_rejected_send_preserves_previous_target(self):
+        self._load()
+        self.device.mode = "normal"
+
+        def reject(_data):
+            self._push("report", rh=60)
+            self._push("control-reply", error_code=500003)
+
+        self.manager._transport.send_message.side_effect = reject
+        with pytest.raises(DreoCommandRejectedError):
+            self.manager.send_command(self.device, {"ledlevel": 2})
+        self.mock_api.return_value = (_snapshot(mode=0), 200)
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "normal"
+        assert self.device.humidity == 60
+        self.mock_api.assert_called_once()
+
+    def test_incomplete_final_snapshot_cannot_erase_current_state(self):
+        self._load()
+        self.device.mode = "normal"
+        self.mock_api.return_value = ({"code": 0, "data": {"mixed": {"rh": {"state": 61}}}}, 200)
+        self.fire_last_scheduled(self.scheduled)
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "auto"
+        assert self.device.display_light is False
+        self.notify.assert_not_called()
+        assert len(self.scheduled) == 2
+
+    def test_rest_with_only_requested_key_keeps_other_state(self):
+        self._load()
+        self.device.mode = "normal"
+        self.mock_api.return_value = ({"code": 0, "data": {"mixed": {"mode": {"state": 0}}}}, 200)
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "normal"
+        assert self.device.display_light is False
+        assert self.device.humidity == 51
+        self.notify.assert_called_once_with()
+
+    def test_final_read_applies_only_present_keys_of_a_batch(self):
+        self._load()
+        self.manager.send_command(self.device, {"ledlevel": 2, "mode": 0})
+        self.mock_api.return_value = ({"code": 0, "data": {"mixed": {"mode": {"state": 0}}}}, 200)
+        self.fire_last_scheduled(self.scheduled)
+        self.notify.assert_not_called()
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "normal"
+        assert self.device.display_light is False
+        self.notify.assert_called_once_with()
+
+    def test_partial_reports_interrupt_reconnect_but_leave_command_read_queued(self):
+        self._load()
+        self.manager._transport_reconnected()
+        reconnect = self.scheduled[-1]
+        self.device.mode = "normal"
+
+        def report_during_read(*_args):
+            self._push("report", rh=60)
+            return _snapshot(rh=50), 200
+
+        self.mock_api.side_effect = report_during_read
+        reconnect["callback"]()
+        assert self.mock_api.call_count == 2
+        assert self.device.humidity == 60
+        assert not self.scheduled[-1]["cancelled"]
+        self.mock_api.side_effect = None
+        self.mock_api.return_value = (_snapshot(mode=0), 200)
+        self.fire_last_scheduled(self.scheduled)
+        assert self.device.mode == "normal"
+        assert self.device.humidity == 60
+
     def test_new_command_replaces_pending_refresh(self):
         self._load()
         self.device.display_light = True
@@ -201,7 +334,7 @@ class TestCommandRefresh(TestBase):
 
         def during_request(*_args):
             if interrupt == "report":
-                self._push("report", foglevel=4)
+                self._push("report", ledlevel=0, foglevel=4)
             elif interrupt == "command":
                 self.manager.send_command(self.device, {"ledlevel": 0})
             elif interrupt == "reconnect":
