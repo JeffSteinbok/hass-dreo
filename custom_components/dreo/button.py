@@ -112,7 +112,8 @@ class DreoButtonHA(DreoBaseDeviceHA, ButtonEntity):
         self.entity_description = description
 
         self._attr_has_entity_name = True
-        self._attr_name = description.key
+        # description.name defaults to HA's UNDEFINED sentinel (truthy), so check for a real string
+        self._attr_name = description.name if isinstance(description.name, str) else description.key
         self._attr_unique_id = f"{super().unique_id}-{description.key}"
 
     def press(self) -> None:
