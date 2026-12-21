@@ -29,6 +29,9 @@ This document lists all Dreo device models that have been tested and confirmed t
 - DR-HAF003S
 - DR-HAF004S
 
+#### DR-HBF Series (Box Fans)
+- DR-HBF002S (532S)
+
 #### DR-HPF Series
 - DR-HPF001S
 - DR-HPF002S

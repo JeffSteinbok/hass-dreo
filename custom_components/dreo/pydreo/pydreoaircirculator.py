@@ -18,6 +18,11 @@ from .constant import (
     OSCMODE_KEY,
     FIXEDCONF_KEY,
     FIXEDCONF_SETTLE_SECONDS_KEY,
+    FANREVERSE_KEY,
+    VERTICAL_OSCILLATION_RESET_KEY,
+    AUTOFORWARD_KEY,
+    WINDMODE_KEY,
+    ALIGNON_KEY,
     OscillationMode,
     HORIZONTAL_ANGLE_RANGE,
     VERTICAL_ANGLE_RANGE,
@@ -61,6 +66,13 @@ _FIXEDCONF_OPTIMISTIC_METHODS = frozenset({"control-reply"})
 # in SUPPORTED_DEVICES device_ranges (models.py).
 _FIXEDCONF_SETTLE_SECONDS_DEFAULT = 0.0
 _ANGLE_NUDGE_STEP = 5
+# Box fan: the app's -5 / +5 buttons move the vertical angle (fixedconf) by this much.
+_VERTICAL_ANGLE_STEP = 5
+# Vertical angle (degrees) that flips the head all the way backward on box fans
+# whose vertical range reaches 180.
+_FLIP_BACKWARD_ANGLE = 180
+# Angle the head returns to when flip backward is switched off (matches the Dreo app)
+_FLIP_BACKWARD_OFF_ANGLE = 0
 
 if TYPE_CHECKING:
     from pydreo import PyDreo
@@ -85,6 +97,10 @@ class PyDreoAirCirculator(PyDreoFanBase):
     # already via the fixedconf settle delay, so it gains nothing from the
     # outbox. See commandoutbox.OutboxTiming.
     _COMMAND_TIMING = OutboxTiming.IMMEDIATE
+
+    # Preset mode as reported under the "windmode" key (box fans). Class-level default so
+    # it exists even if the base class touches preset_mode while initializing.
+    _windmode: int | None = None
 
     @staticmethod
     def _clamp_rgb_tuple(rgb: tuple) -> tuple[int, int, int]:
@@ -155,6 +171,15 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._horizontally_oscillating = None
         self._vertically_oscillating = None
 
+        # Blade rotation direction (None = device does not report fanreverse)
+        self._fan_reverse: bool | None = None
+        # Vertical motor calibration in progress (None = no voscreset support)
+        self._vertical_osc_reset: bool | None = None
+        # Head-position (misoperation) correction setting (None = no autoforward support)
+        self._auto_forward: bool | None = None
+        # "Reset OSC after power off" setting (None = no alignon support)
+        self._align_on: bool | None = None
+
         # Oscillation angle for older firmware (single angle value, not min/max range)
         self._horizontal_oscillation_angle = None
         self._vertical_oscillation_angle = None
@@ -211,17 +236,24 @@ class PyDreoAirCirculator(PyDreoFanBase):
         params = {self._power_on_key: True}
 
         if preset_mode is not None:
-            if self._preset_modes is None:
-                raise NotImplementedError("Attempting to set preset_mode on a device that doesn't support modes.")
+            if self._windmode is not None:
+                # Box fans report and accept their preset under "windmode".
+                numeric_value = self._windmode_value_from_name(preset_mode)
+                if numeric_value is None:
+                    raise ValueError(f"Preset mode {preset_mode} is not in the acceptable list: {self.preset_modes}")
+                params[WINDMODE_KEY] = numeric_value
+            else:
+                if self._preset_modes is None:
+                    raise NotImplementedError("Attempting to set preset_mode on a device that doesn't support modes.")
 
-            key = WINDTYPE_KEY if self._wind_type is not None else WIND_MODE_KEY if self._wind_mode is not None else None
-            if key is None:
-                raise NotImplementedError("Attempting to set preset_mode on a device that doesn't support wind type or wind mode keys.")
+                key = WINDTYPE_KEY if self._wind_type is not None else WIND_MODE_KEY if self._wind_mode is not None else None
+                if key is None:
+                    raise NotImplementedError("Attempting to set preset_mode on a device that doesn't support wind type or wind mode keys.")
 
-            numeric_value = Helpers.value_from_name(self._preset_modes, preset_mode)
-            if numeric_value is None:
-                raise ValueError(f"Preset mode {preset_mode} is not in the acceptable list: {self.preset_modes}")
-            params[key] = numeric_value
+                numeric_value = Helpers.value_from_name(self._preset_modes, preset_mode)
+                if numeric_value is None:
+                    raise ValueError(f"Preset mode {preset_mode} is not in the acceptable list: {self.preset_modes}")
+                params[key] = numeric_value
 
         if fan_speed is not None:
             if self._speed_range is None:
@@ -231,6 +263,63 @@ class PyDreoAirCirculator(PyDreoFanBase):
             params[WINDLEVEL_KEY] = fan_speed
 
         self._send_command_batch(params)
+
+    def _windmode_presets(self) -> list:
+        """(name, value) preset pairs for a windmode device, from the model definition."""
+        presets = getattr(getattr(self, "_device_definition", None), "preset_modes", None)
+        if not presets:
+            presets = self._preset_modes
+        return list(presets) if presets else []
+
+    def _windmode_value_from_name(self, name: str) -> int | None:
+        """Numeric windmode for a preset name, or None if unknown."""
+        for preset_name, value in self._windmode_presets():
+            if preset_name == name:
+                return value
+        return None
+
+    @property
+    def preset_mode(self) -> str | None:
+        """Current preset mode. Windmode devices read it from the "windmode" key."""
+        if self._windmode is not None:
+            for preset_name, value in self._windmode_presets():
+                if value == self._windmode:
+                    return preset_name
+            # e.g. the plain speed-only state (windmode 1), which has no preset
+            return None
+        base = getattr(PyDreoFanBase, "preset_mode", None)
+        if isinstance(base, property) and base.fget is not None:
+            return base.fget(self)
+        return None
+
+    @preset_mode.setter
+    def preset_mode(self, value: str) -> None:
+        """Set the preset mode. Windmode devices send it under the "windmode" key."""
+        if self._windmode is None:
+            base = getattr(PyDreoFanBase, "preset_mode", None)
+            if isinstance(base, property) and base.fset is not None:
+                base.fset(self, value)
+                return
+            raise NotImplementedError("Attempting to set preset_mode on a device that doesn't support.")
+        numeric_value = self._windmode_value_from_name(value)
+        if numeric_value is None:
+            raise ValueError(f"Preset mode {value} is not in the acceptable list: {self.preset_modes}")
+        if self._windmode == numeric_value:
+            _LOGGER.debug("preset_mode.setter: value already %s, skipping command", value)
+            return
+        self._send_command(WINDMODE_KEY, numeric_value)
+
+    def _is_vertical_only(self) -> bool:
+        """True for devices that only move vertically (report voscon but no hoscon/oscmode).
+
+        Such devices (box fans) still report a horizontal slot in fixedconf/cruiseconf
+        (always 0), so the horizontal angle entities must not be offered.
+        """
+        return (
+            self._vertically_oscillating is not None
+            and self._horizontally_oscillating is None
+            and self._osc_mode is None
+        )
 
     def _uses_hangleadj_for_horizontal(self) -> bool:
         """Check if device uses hangleadj (simpler angle control) instead of hoscangle."""
@@ -397,8 +486,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @vertically_oscillating.setter
     def vertically_oscillating(self, value: bool) -> None:
         """Enable or disable vertical oscillation"""
-        if self._horizontally_oscillating is not None:
-            # hoscon/voscon device — send voscon command
+        if self._horizontally_oscillating is not None or self._vertically_oscillating is not None:
+            # hoscon/voscon device, or a vertical-only device that reports just voscon
+            # (e.g. box fans) — send voscon command
             if self._vertically_oscillating == value:
                 _LOGGER.debug("vertically_oscillating.setter: value already %s, skipping command", value)
                 return
@@ -505,6 +595,8 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @property
     def horizontal_osc_angle_right(self) -> int:
         """Get the current right horizontal oscillation angle."""
+        if self._is_vertical_only():
+            return None
         if self._cruise_conf is not None:
             parts = self._cruise_conf.split(",")
             if len(parts) >= 4:
@@ -535,6 +627,8 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @property
     def horizontal_osc_angle_left(self) -> int:
         """Get the current left horizontal oscillation angle."""
+        if self._is_vertical_only():
+            return None
         if self._cruise_conf is not None:
             parts = self._cruise_conf.split(",")
             if len(parts) >= 4:
@@ -565,6 +659,8 @@ class PyDreoAirCirculator(PyDreoFanBase):
     @property
     def horizontal_angle(self) -> int:
         """Get the current fixed horizontal angle."""
+        if self._is_vertical_only():
+            return None
         # First check if hangleadj is available (simpler angle control)
         if self._horizontal_angle_adj is not None:
             return self._horizontal_angle_adj
@@ -1260,6 +1356,18 @@ class PyDreoAirCirculator(PyDreoFanBase):
             return self._has_rgbic_atmosphere_light
         if feature == "angle_preset":
             return self._fixed_conf is not None
+        if feature == "vertical_angle_step":
+            return self._can_step_vertical_angle()
+        if feature == "flip_backward":
+            return self._can_flip_backward()
+        if feature == "vertical_osc_reset":
+            return self._vertical_osc_reset is not None
+        if feature == "misoperation_correction":
+            return self._auto_forward is not None
+        if feature == "osc_reset_on_power_off":
+            # Many circulators report alignon, but only the box fan's meaning is confirmed
+            # (from app/log testing), so only vertical-only devices expose it.
+            return self._align_on is not None and self._is_vertical_only()
         if feature in {
             "fixed_conf_settle_pending",
             "fixed_conf_settle_seconds",
@@ -1276,6 +1384,104 @@ class PyDreoAirCirculator(PyDreoFanBase):
                 )
             )
         return super().is_feature_supported(feature)
+
+    def _can_flip_backward(self) -> bool:
+        """True if the head can be flipped fully backward via fixedconf (vertical range reaches 180)."""
+        return (
+            self._fixed_conf is not None
+            and self._vertical_angle_range is not None
+            and self._vertical_angle_range[1] >= _FLIP_BACKWARD_ANGLE
+        )
+
+    def _can_step_vertical_angle(self) -> bool:
+        """True for vertical-only devices (box fans) that move via fixedconf.
+
+        Devices with a vertical ``voscadj`` nudge key already get Tilt Up/Down
+        buttons, so they are excluded here to avoid duplicate controls.
+        """
+        return self._is_vertical_only() and self._fixed_conf is not None and self._vertical_oscillation_adj is None
+
+    def _step_vertical_angle(self, delta: int) -> None:
+        """Move the vertical angle by ``delta`` degrees, clamped to the device range."""
+        if not self._can_step_vertical_angle():
+            raise NotImplementedError("Vertical angle stepping is not supported.")
+        with self._fixed_conf_lock:
+            base = self._base_fixed_conf_for_axis_update()
+        if base is None:
+            return
+        new_value = int(base.split(",")[0]) + delta
+        if self._vertical_angle_range is not None:
+            new_value = max(self._vertical_angle_range[0], min(self._vertical_angle_range[1], new_value))
+        self.vertical_angle = new_value
+
+    def vertical_angle_step_down(self) -> None:
+        """Lower the vertical angle by 5 degrees (the app's -5 button)."""
+        self._step_vertical_angle(-_VERTICAL_ANGLE_STEP)
+
+    def vertical_angle_step_up(self) -> None:
+        """Raise the vertical angle by 5 degrees (the app's +5 button)."""
+        self._step_vertical_angle(_VERTICAL_ANGLE_STEP)
+
+    @property
+    def flip_backward(self) -> bool | None:
+        """True while the head is flipped fully backward (vertical angle at 180)."""
+        if not self._can_flip_backward():
+            return None
+        angle = self.vertical_angle
+        return angle is not None and angle >= _FLIP_BACKWARD_ANGLE
+
+    @flip_backward.setter
+    def flip_backward(self, value: bool) -> None:
+        """Flip the head backward to 180 (True) or back to 0 (False), as the app does."""
+        if not self._can_flip_backward():
+            raise NotImplementedError("Flip backward is not supported.")
+        self.vertical_angle = _FLIP_BACKWARD_ANGLE if value else _FLIP_BACKWARD_OFF_ANGLE
+
+    @property
+    def fan_reverse(self) -> bool | None:
+        """Is the blade rotation reversed. None if the device does not report it."""
+        return self._fan_reverse
+
+    @fan_reverse.setter
+    def fan_reverse(self, value: bool) -> None:
+        """Reverse (or restore) the blade rotation."""
+        _LOGGER.debug("PyDreoAirCirculator:fan_reverse.setter(%s) --> %s", self, value)
+        if self._fan_reverse is None:
+            raise NotImplementedError("Attempting to set fan_reverse on a device that doesn't support it.")
+        if self._fan_reverse == value:
+            _LOGGER.debug("fan_reverse: value already %s, skipping command", value)
+            return
+        self._send_command(FANREVERSE_KEY, value)
+
+    @property
+    def vertical_osc_reset(self) -> bool | None:
+        """True while the vertical motor is calibrating. None if unsupported."""
+        return self._vertical_osc_reset
+
+    def calibrate_vertical_oscillation(self) -> None:
+        """Start the vertical oscillation calibration (the app's calibration button)."""
+        if self._vertical_osc_reset is None:
+            raise NotImplementedError("Vertical oscillation calibration is not supported.")
+        if self._vertical_osc_reset:
+            _LOGGER.debug("calibrate_vertical_oscillation: calibration already running, skipping command")
+            return
+        self._send_command(VERTICAL_OSCILLATION_RESET_KEY, True)
+
+    @property
+    def misoperation_correction(self) -> bool | None:
+        """Is head-position (misoperation) correction enabled. None if unsupported."""
+        return self._auto_forward
+
+    @misoperation_correction.setter
+    def misoperation_correction(self, value: bool) -> None:
+        """Enable or disable head-position (misoperation) correction."""
+        _LOGGER.debug("PyDreoAirCirculator:misoperation_correction.setter(%s) --> %s", self, value)
+        if self._auto_forward is None:
+            raise NotImplementedError("Attempting to set misoperation_correction on a device that doesn't support it.")
+        if self._auto_forward == value:
+            _LOGGER.debug("misoperation_correction: value already %s, skipping command", value)
+            return
+        self._send_command(AUTOFORWARD_KEY, value)
 
     @property
     def lightmode(self) -> int | None:
@@ -1376,6 +1582,22 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._send_command(TEMPOFFSET_KEY, value)
 
     @property
+    def osc_reset_on_power_off(self) -> bool | None:
+        """Does the head reset its oscillation position after power off. None if unsupported."""
+        return self._align_on
+
+    @osc_reset_on_power_off.setter
+    def osc_reset_on_power_off(self, value: bool) -> None:
+        """Enable or disable resetting the oscillation position after power off."""
+        _LOGGER.debug("PyDreoAirCirculator:osc_reset_on_power_off.setter(%s) --> %s", self, value)
+        if self._align_on is None:
+            raise NotImplementedError("Attempting to set osc_reset_on_power_off on a device that doesn't support it.")
+        if self._align_on == value:
+            _LOGGER.debug("osc_reset_on_power_off: value already %s, skipping command", value)
+            return
+        self._send_command(ALIGNON_KEY, value)
+
+    @property
     def display_light(self) -> bool:
         """Is the panel display light on."""
         return self._display_light
@@ -1456,6 +1678,15 @@ class PyDreoAirCirculator(PyDreoFanBase):
             self._update_rgbic_effect_state(effect_id, self.get_state_update_value(state, RGBPRESETSEL_KEY))
 
         self._display_light = self.get_state_update_value(state, LIGHTON_KEY)
+
+        self._fan_reverse = self.get_state_update_value(state, FANREVERSE_KEY)
+        self._vertical_osc_reset = self.get_state_update_value(state, VERTICAL_OSCILLATION_RESET_KEY)
+        self._auto_forward = self.get_state_update_value(state, AUTOFORWARD_KEY)
+        val_align_on = self.get_state_update_value(state, ALIGNON_KEY)
+        self._align_on = val_align_on if isinstance(val_align_on, bool) else None
+        windmode_val = self.get_state_update_value(state, WINDMODE_KEY)
+        if isinstance(windmode_val, int):
+            self._windmode = windmode_val
 
         val_lightmode = self.get_state_update_value(state, LIGHTMODE_KEY)
         self._lightmode = val_lightmode if isinstance(val_lightmode, int) and not isinstance(val_lightmode, bool) else None
@@ -1586,6 +1817,26 @@ class PyDreoAirCirculator(PyDreoFanBase):
         val_fcolor = self.get_server_update_key_value(message, FATMCOLOR_KEY)
         if isinstance(val_fcolor, int) and not isinstance(val_fcolor, bool):
             self._sensor_light_fcolor = val_fcolor
+
+        val_fan_reverse = self.get_server_update_key_value(message, FANREVERSE_KEY)
+        if isinstance(val_fan_reverse, bool):
+            self._fan_reverse = val_fan_reverse
+
+        val_osc_reset = self.get_server_update_key_value(message, VERTICAL_OSCILLATION_RESET_KEY)
+        if isinstance(val_osc_reset, bool):
+            self._vertical_osc_reset = val_osc_reset
+
+        val_windmode = self.get_server_update_key_value(message, WINDMODE_KEY)
+        if isinstance(val_windmode, int):
+            self._windmode = val_windmode
+
+        val_auto_forward = self.get_server_update_key_value(message, AUTOFORWARD_KEY)
+        if isinstance(val_auto_forward, bool):
+            self._auto_forward = val_auto_forward
+
+        val_align_on = self.get_server_update_key_value(message, ALIGNON_KEY)
+        if isinstance(val_align_on, bool):
+            self._align_on = val_align_on
 
         val_follow_me = self.get_server_update_key_value(message, HWFPON_KEY)
         if isinstance(val_follow_me, bool):

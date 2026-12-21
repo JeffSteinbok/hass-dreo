@@ -172,6 +172,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Blades Reverse"
+      },
+      "flip_backward": {
+        "name": "Flip Backward"
+      },
+      "misoperation_correction": {
+        "name": "Misoperation Correction"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Reset OSC After Power Off"
+      },
       "horizontally_oscillating": {
         "name": "Horizontal Oscillation"
       },

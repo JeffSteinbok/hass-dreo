@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Obrácený chod lopatek"
+      },
+      "flip_backward": {
+        "name": "Otočení dozadu"
+      },
+      "misoperation_correction": {
+        "name": "Korekce chybné polohy"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Reset oscilace po vypnutí"
+      },
       "horizontally_oscillating": {
         "name": "Horizontální oscilace"
       },

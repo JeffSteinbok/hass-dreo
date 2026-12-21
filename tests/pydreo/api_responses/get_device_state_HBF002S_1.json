@@ -1,0 +1,69 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "poweron": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "windlevel": {
+        "state": 7,
+        "timestamp": 1781900151
+      },
+      "windmode": {
+        "state": 1,
+        "timestamp": 1781900151
+      },
+      "temperature": {
+        "state": 72,
+        "timestamp": 1781900151
+      },
+      "tempoffset": {
+        "state": 0,
+        "timestamp": 1781900151
+      },
+      "voscon": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "cruiseconf": {
+        "state": "180,0,-15,0",
+        "timestamp": 1781900151
+      },
+      "fixedconf": {
+        "state": "0,0",
+        "timestamp": 1781900151
+      },
+      "fanreverse": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "voscreset": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "autoforward": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "alignon": {
+        "state": true,
+        "timestamp": 1781900151
+      },
+      "muteon": {
+        "state": true,
+        "timestamp": 1781900151
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1781900151
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1781900151
+      }
+    },
+    "sn": "HBF002S_1"
+  }
+}
