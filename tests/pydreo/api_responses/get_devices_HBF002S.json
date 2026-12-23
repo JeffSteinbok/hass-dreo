@@ -14,8 +14,8 @@
         "brand": "Dreo",
         "model": "DR-HBF002S",
         "productId": "**REDACTED**",
-        "productName": "Air Circulator",
-        "deviceName": "SYNTHETIC - Box Fan",
+        "productName": "Box Fan",
+        "deviceName": "Box Fan",
         "shared": false,
         "series": null,
         "seriesName": "532S",
@@ -26,25 +26,31 @@
         "roomId": null,
         "roomName": null,
         "roomNameI18Key": "",
-        "color": "s",
-        "widgetOnImage": "https://resources.dreo-tech.com/app/preSigned202506/4d9876e9d7e8349ac900798e084d99a85.png",
-        "widgetOffImage": "https://resources.dreo-tech.com/app/preSigned202506/41e74e889c19d4a829d99c859e61b9795.png",
+        "color": "l",
+        "widgetOnImage": "https://resources.dreo-tech.com/app/preSigned202612/22e37d78ee6a8b4bbb968c930d1875c887.png",
+        "widgetOffImage": "https://resources.dreo-tech.com/app/preSigned202612/22c1ecb47b23a84376a6bad196f13ac2cf.png",
         "widgetAbnormalImage": null,
         "variantIconMd5": null,
         "controlsConf": {},
         "mainConf": {
           "isSmart": true,
           "isWifi": true,
-          "isBluetooth": true,
+          "isBluetooth": null,
           "isVoiceControl": true
         },
         "resourcesConf": {
-          "imageSmallSrc": "https://resources.dreo-tech.com/app/preSigned202506/4067f84773b4b49a3ac9cd321036cb070.png",
-          "imageFullSrc": "https://resources.dreo-tech.com/app/preSigned202506/46c0241b21be04f68bc33f81b9fa367ed.zip",
+          "imageSmallSrc": "https://resources.dreo-tech.com/app/preSigned202612/224bb84249b7ba47f6a13eaf778f500d12.png",
+          "imageFullSrc": "https://resources.dreo-tech.com/app/preSigned202612/223c2253cc1d6649d8bf45e56e59e2105f.lottie.zip",
           "imageSmallDarkSrc": null,
           "imageFullDarkSrc": null
         },
-        "userManuals": []
+        "servicesConf": [],
+        "userManuals": [],
+        "intro": {
+          "entryEnabled": false,
+          "pairingDisplay": "none",
+          "items": []
+        }
       }
     ]
   }

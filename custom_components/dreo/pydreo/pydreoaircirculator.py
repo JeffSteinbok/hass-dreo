@@ -1361,7 +1361,9 @@ class PyDreoAirCirculator(PyDreoFanBase):
         if feature == "flip_backward":
             return self._can_flip_backward()
         if feature == "vertical_osc_reset":
-            return self._vertical_osc_reset is not None
+            # Several circulators report voscreset, but only models that opt in are known to
+            # treat it as a calibration command.
+            return self._vertical_osc_reset is not None and self._device_definition.supports_vertical_osc_reset
         if feature == "misoperation_correction":
             return self._auto_forward is not None
         if feature == "osc_reset_on_power_off":

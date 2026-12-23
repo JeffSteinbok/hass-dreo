@@ -44,6 +44,12 @@ Sourced from GitHub issues, PRs, and contributed test data.
 | DR-HPF022S | [@gorillaworksaaron](https://github.com/gorillaworksaaron) | [#682](https://github.com/JeffSteinbok/hass-dreo/issues/682) |
 | DR-HPF025S | [@socr2121](https://github.com/socr2121) | [#577](https://github.com/JeffSteinbok/hass-dreo/issues/577) |
 
+## Box Fans (DR-HBF)
+
+| Model | GitHub User(s) | Evidence |
+|---|---|---|
+| DR-HBF002S | [@talormanda](https://github.com/talormanda) | [#1141](https://github.com/JeffSteinbok/hass-dreo/pull/1141) |
+
 ## Ceiling Fans (DR-HCF)
 
 | Model | GitHub User(s) | Evidence |

@@ -114,6 +114,11 @@ class DreoDeviceDetails:
     refresh_after_command: bool
     """Read back state after an ACK if this model can omit the device report."""
 
+    supports_vertical_osc_reset: bool
+    """True if the "voscreset" key is a verified vertical motor calibration command on this air circulator.
+    Opt-in per model: other circulators (e.g. DR-HAF003S, DR-HPF005S) report "voscreset" too, but it has
+    not been verified there."""
+
     sensor_light_themes: tuple | None
     """Presence-sensor light colour themes, in the order the Dreo app lists them. Each theme is a
     (batmcolor, fatmcolor) pair of packed 24-bit RGB ints that must be sent together. None = not supported."""
@@ -135,6 +140,7 @@ class DreoDeviceDetails:
         supports_rgbic_atmosphere_light: bool = False,
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
+        supports_vertical_osc_reset: bool = False,
         sensor_light_themes: tuple | None = None,
         ambient_light_on_key: str | None = None,
         supports_filter_reset: bool = False,
@@ -162,6 +168,7 @@ class DreoDeviceDetails:
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
         self.supports_display_mode = supports_display_mode
+        self.supports_vertical_osc_reset = supports_vertical_osc_reset
         self.refresh_after_command = refresh_after_command
         self.sensor_light_themes = sensor_light_themes
 
@@ -493,6 +500,8 @@ SUPPORTED_DEVICES = {
         device_type=DreoDeviceType.AIR_CIRCULATOR,
         preset_modes=[("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4), ("turbo", 5)],
         device_ranges={SPEED_RANGE: (1, 12), VERTICAL_ANGLE_RANGE: (-15, 180), TEMPERATURE_OFFSET_RANGE: (-5, 5)},
+        # voscreset is the vertical motor calibration (set True, reports True while calibrating).
+        supports_vertical_osc_reset=True,
     ),
     "DR-HPF017S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,

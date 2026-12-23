@@ -3,67 +3,169 @@
   "msg": "OK",
   "data": {
     "mixed": {
+      "wifi_rssi": {
+        "state": -39,
+        "timestamp": 1797572408
+      },
+      "airflowtotal": {
+        "state": 0,
+        "timestamp": 1797890164
+      },
       "poweron": {
         "state": false,
-        "timestamp": 1781900151
-      },
-      "windlevel": {
-        "state": 7,
-        "timestamp": 1781900151
-      },
-      "windmode": {
-        "state": 1,
-        "timestamp": 1781900151
-      },
-      "temperature": {
-        "state": 72,
-        "timestamp": 1781900151
-      },
-      "tempoffset": {
-        "state": 0,
-        "timestamp": 1781900151
+        "timestamp": 1797889058
       },
       "voscon": {
         "state": false,
-        "timestamp": 1781900151
+        "timestamp": 1797572408
+      },
+      "scheid": {
+        "state": 0,
+        "timestamp": 1797572408
       },
       "cruiseconf": {
-        "state": "180,0,-15,0",
-        "timestamp": 1781900151
+        "state": "30,0,-15,0",
+        "timestamp": 1797572408
+      },
+      "matter_state": {
+        "state": 0,
+        "timestamp": 1797572408
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 1794889570
+        },
+        "timestamp": null
       },
       "fixedconf": {
-        "state": "0,0",
-        "timestamp": 1781900151
+        "state": "30,0",
+        "timestamp": 1797889014
       },
-      "fanreverse": {
+      "scheon": {
         "state": false,
-        "timestamp": 1781900151
+        "timestamp": 1797572408
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1797572408
+      },
+      "network_latency": {
+        "state": 50,
+        "timestamp": 1797572408
+      },
+      "module_hardware_model": {
+        "state": "X1",
+        "timestamp": 1797572408
+      },
+      "mcu_firmware_version": {
+        "state": "1.0.16",
+        "timestamp": 1797572408
+      },
+      "temperature2": {
+        "state": 65,
+        "timestamp": 1797916678
+      },
+      "customconf": {
+        "state": "temp:2444444666666888888aaaaaac",
+        "timestamp": 1797572408
+      },
+      "temperature": {
+        "state": 67,
+        "timestamp": 1797917142
+      },
+      "module_hardware_mac": "**REDACTED**",
+      "rockblock": {
+        "state": false,
+        "timestamp": 1797572408
+      },
+      "alignon": {
+        "state": false,
+        "timestamp": 1797572408
+      },
+      "muteon": {
+        "state": false,
+        "timestamp": 1797572408
+      },
+      "lighton": {
+        "state": true,
+        "timestamp": 1797572408
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B/US",
+        "timestamp": 1797572408
+      },
+      "windlevel": {
+        "state": 12,
+        "timestamp": 1797572408
       },
       "voscreset": {
         "state": false,
-        "timestamp": 1781900151
+        "timestamp": 1797885872
       },
-      "autoforward": {
-        "state": false,
-        "timestamp": 1781900151
-      },
-      "alignon": {
+      "forward": {
         "state": true,
-        "timestamp": 1781900151
+        "timestamp": 1797572408
       },
-      "muteon": {
-        "state": true,
-        "timestamp": 1781900151
+      "windmode": {
+        "state": 5,
+        "timestamp": 1797889044
       },
-      "childlockon": {
+      "fanreverse": {
         "state": false,
-        "timestamp": 1781900151
+        "timestamp": 1797572408
+      },
+      "module_firmware_version": {
+        "state": "0.1.0",
+        "timestamp": 1797572408
+      },
+      "aictrl": {
+        "state": false,
+        "timestamp": 1797572408
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1797572408
       },
       "connected": {
         "state": true,
-        "timestamp": 1781900151
+        "timestamp": 1797572408
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 1794889570
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 0,
+        "timestamp": 1797572408
+      },
+      "autoforward": {
+        "state": false,
+        "timestamp": 1797885869
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1797572408
+      },
+      "worktime": {
+        "state": 8095,
+        "timestamp": 1797885879
+      },
+      "ventilstatus": {
+        "state": 1,
+        "timestamp": 1797572408
+      },
+      "tempoffset": {
+        "state": 0,
+        "timestamp": 1797572408
       }
     },
-    "sn": "HBF002S_1"
+    "sn": "**REDACTED**",
+    "productId": "**REDACTED**",
+    "region": "us-east-2/emq",
+    "deviceInfo": null
   }
 }
