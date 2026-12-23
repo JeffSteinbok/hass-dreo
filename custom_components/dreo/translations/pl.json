@@ -406,6 +406,14 @@
           "auto": "Automatyczny"
         }
       },
+      "rgb_effect_speed": {
+        "name": "Prędkość efektu RGB",
+        "state": {
+          "low": "Niska",
+          "medium": "Średnia",
+          "high": "Wysoka"
+        }
+      },
       "sensor_light_theme": {
         "name": "Motyw światła czujnika",
         "state": {

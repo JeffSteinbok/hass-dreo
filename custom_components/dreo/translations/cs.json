@@ -406,6 +406,14 @@
           "auto": "Automaticky"
         }
       },
+      "rgb_effect_speed": {
+        "name": "Rychlost RGB efektu",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
       "sensor_light_theme": {
         "name": "Motiv světla senzoru",
         "state": {

@@ -797,6 +797,49 @@ class TestPyDreoAirCirculator(TestBase):
         fan.handle_server_update({REPORTED_KEY: {ATMCOLOR_KEY: 16711680}})
         assert fan.atm_color_rgb == (255, 0, 0)
 
+        # Test atm_effect command
+        assert fan.atm_effect_names == ["Constant", "Circle", "Breath"]
+        assert fan.atm_effect == "Constant"
+        for effect, mode in (("Circle", 2), ("Breath", 3), ("Constant", 1)):
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                fan.atm_effect = effect
+                mock_send_command.assert_called_once_with(fan, {ATMMODE_KEY: mode})
+            fan.handle_server_update({REPORTED_KEY: {ATMMODE_KEY: mode}})
+            assert fan.atm_effect == effect
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            fan.atm_effect = "Constant"  # Already active
+            fan.atm_effect = "Disco"  # Unknown
+            mock_send_command.assert_not_called()
+
+        fan.handle_server_update({REPORTED_KEY: {ATMMODE_KEY: 9}})
+        assert fan.atm_effect is None
+
+        # Test atm_speed command
+        assert fan.atm_speed == 1  # Initial state from JSON: atmspeed=1
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            fan.atm_speed = 1  # Already active
+            mock_send_command.assert_not_called()
+            fan.atm_speed = 3
+            mock_send_command.assert_called_once_with(fan, {ATMSPEED_KEY: 3})
+        fan.handle_server_update({REPORTED_KEY: {ATMSPEED_KEY: 3}})
+        assert fan.atm_speed == 3
+
+    def test_atm_effects_are_opt_in(self):
+        """DR-HPF017S reports atmmode and atmspeed, but its values are unverified, so it gets no effects."""
+        self.get_devices_file_name = "get_devices_HPF017S.json"
+        self.pydreo_manager.load_devices()
+        fan = self.pydreo_manager.devices[0]
+        assert fan.atm_mode is not None
+        assert fan.atm_effect_names is None
+        assert fan.atm_effect is None
+        assert fan.atm_speed is None
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            fan.atm_effect = "Circle"
+            fan.atm_speed = 2
+            mock_send_command.assert_not_called()
+
     def test_HPF015S(self):
         """Test HPF015S fan with empty controlsConf."""
         self.get_devices_file_name = "get_devices_HPF015S.json"

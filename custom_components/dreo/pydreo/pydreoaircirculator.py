@@ -30,6 +30,7 @@ from .constant import (
     ATMCOLOR_KEY,
     ATMBRI_KEY,
     ATMMODE_KEY,
+    ATMSPEED_KEY,
     LIGHTON_KEY,
     HWFPON_KEY,
     HWFPANGLE_KEY,
@@ -194,6 +195,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_brightness: int = None
         self._atm_color: int = None
         self._atm_mode: int = None
+        self._atm_speed: int = None
         self._has_rgbic_atmosphere_light = False
         self._rgbic_effect_id: str | None = None
         self._rgbic_remote_slot: int | None = None
@@ -1345,8 +1347,55 @@ class PyDreoAirCirculator(PyDreoFanBase):
 
     @property
     def atm_mode(self) -> int | None:
-        """Returns the atmosphere mode (1=Constant, 2=Circle, 3=Breath), or None if not supported."""
+        """Returns the raw atmosphere mode, or None if not supported."""
         return self._atm_mode
+
+    @property
+    def atm_effect_names(self) -> list[str] | None:
+        """Return the selectable atmosphere light effects, or None if not supported."""
+        if self._atm_mode is None or not self.device_definition.atm_effects:
+            return None
+        return list(self.device_definition.atm_effects.values())
+
+    @property
+    def atm_effect(self) -> str | None:
+        """Return the current atmosphere light effect, or None if unknown or not supported."""
+        if self.atm_effect_names is None:
+            return None
+        return self.device_definition.atm_effects.get(self._atm_mode)
+
+    @atm_effect.setter
+    def atm_effect(self, value: str) -> None:
+        """Set the atmosphere light effect."""
+        _LOGGER.debug("atm_effect: atm_effect.setter - %s", value)
+        if self.atm_effect_names is None:
+            _LOGGER.error("atm_effect: Atmosphere light effects not supported by this fan model.")
+            return
+        mode = next((mode for mode, name in self.device_definition.atm_effects.items() if name == value), None)
+        if mode is None:
+            _LOGGER.error("atm_effect: Unknown effect %s", value)
+            return
+        if self._atm_mode == mode:
+            _LOGGER.debug("atm_effect: atm_effect - value already %s, skipping command", value)
+            return
+        self._send_command(ATMMODE_KEY, mode)
+
+    @property
+    def atm_speed(self) -> int | None:
+        """Return the effect speed (1=low, 2=medium, 3=high), or None if not supported."""
+        return self._atm_speed if self.atm_effect_names is not None else None
+
+    @atm_speed.setter
+    def atm_speed(self, value: int) -> None:
+        """Set the effect speed."""
+        _LOGGER.debug("atm_speed: atm_speed.setter - %s", value)
+        if self.atm_speed is None:
+            _LOGGER.error("atm_speed: Atmosphere effect speed not supported by this fan model.")
+            return
+        if self._atm_speed == value:
+            _LOGGER.debug("atm_speed: atm_speed - value already %s, skipping command", value)
+            return
+        self._send_command(ATMSPEED_KEY, value)
 
     def is_feature_supported(self, feature: str) -> bool:
         """Check if this air circulator supports a specific feature."""
@@ -1665,6 +1714,7 @@ class PyDreoAirCirculator(PyDreoFanBase):
         self._atm_brightness = self.get_state_update_value(state, ATMBRI_KEY)
         self._atm_color = self.get_state_update_value(state, ATMCOLOR_KEY)
         self._atm_mode = self.get_state_update_value(state, ATMMODE_KEY)
+        self._atm_speed = self.get_state_update_value(state, ATMSPEED_KEY)
         effect_id = self.get_state_update_value(state, RGBEFFECTID_KEY)
         # Detect the 1–100 revision from its reported controls, even at low brightness.
         if (
@@ -1799,6 +1849,10 @@ class PyDreoAirCirculator(PyDreoFanBase):
         val_atm_mode = self.get_server_update_key_value(message, ATMMODE_KEY)
         if isinstance(val_atm_mode, int):
             self._atm_mode = val_atm_mode
+
+        val_atm_speed = self.get_server_update_key_value(message, ATMSPEED_KEY)
+        if isinstance(val_atm_speed, int):
+            self._atm_speed = val_atm_speed
 
         val_display_light = self.get_server_update_key_value(message, LIGHTON_KEY)
         if isinstance(val_display_light, bool):

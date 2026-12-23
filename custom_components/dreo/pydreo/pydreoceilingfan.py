@@ -492,7 +492,7 @@ class PyDreoCeilingFan(PyDreoFanBase):
 
     @property
     def atm_mode(self) -> int | None:
-        """Returns the atmosphere mode (1=Constant, 2=Circle, 3=Breath), or None if not supported."""
+        """Returns the raw atmosphere mode, or None if not supported."""
         return self._atm_mode
 
     @property

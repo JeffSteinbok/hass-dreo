@@ -103,6 +103,10 @@ class DreoDeviceDetails:
     supports_rgbic_atmosphere_light: bool
     """Whether this air circulator can report a 1–100 RGBIC atmosphere light."""
 
+    atm_effects: dict[int, str] | None
+    """Atmosphere light effects as {atmmode value: name}. None = not supported. Opt-in per model:
+    the order differs between devices (DR-HCF002S has 2 = Breath and 3 = Circle)."""
+
     supports_rgbic_mode_light: bool
     """Whether this model supports the RGBIC mode-based ambient light controls."""
 
@@ -138,6 +142,7 @@ class DreoDeviceDetails:
         filter_life_percent: bool | None = None,
         supports_rgbic_effect_api: bool = False,
         supports_rgbic_atmosphere_light: bool = False,
+        atm_effects: dict[int, str] | None = None,
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
         supports_vertical_osc_reset: bool = False,
@@ -166,6 +171,7 @@ class DreoDeviceDetails:
         self.supports_filter_reset = supports_filter_reset
         self.supports_rgbic_effect_api = supports_rgbic_effect_api
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
+        self.atm_effects = atm_effects
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
         self.supports_display_mode = supports_display_mode
         self.supports_vertical_osc_reset = supports_vertical_osc_reset
@@ -472,6 +478,8 @@ SUPPORTED_DEVICES = {
     "DR-HPF008S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,
         supports_rgbic_atmosphere_light=True,
+        # Confirmed on a device: effects set by name, then read back as atmmode.
+        atm_effects={1: "Constant", 2: "Circle", 3: "Breath"},
         # Confirmed from Dreo-app-labeled control reports in issue #275.
         preset_modes=[("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4), ("turbo", 5)],
         device_ranges={SPEED_RANGE: (1, 9), VERTICAL_ANGLE_RANGE: (-30, 90), "atm_brightness_range": (1, 3)},

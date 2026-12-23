@@ -406,6 +406,14 @@
           "auto": "Auto"
         }
       },
+      "rgb_effect_speed": {
+        "name": "RGB Effect Speed",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
       "sensor_light_theme": {
         "name": "Sensor Light Theme",
         "state": {
