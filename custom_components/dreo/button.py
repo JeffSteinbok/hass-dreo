@@ -48,6 +48,26 @@ BUTTONS: tuple[DreoButtonEntityDescription, ...] = (
         exists_fn=lambda device: device.type == DreoDeviceType.AIR_CIRCULATOR and device.is_feature_supported("vertical_angle_nudge"),
     ),
     DreoButtonEntityDescription(
+        key="Calibrate Oscillation",
+        icon="mdi:tune-vertical",
+        press_method="calibrate_vertical_oscillation",
+        exists_fn=lambda device: device.type == DreoDeviceType.AIR_CIRCULATOR and device.is_feature_supported("vertical_osc_reset"),
+    ),
+    DreoButtonEntityDescription(
+        key="Angle -5",
+        name="Angle -5°",
+        icon="mdi:minus-circle-outline",
+        press_method="vertical_angle_step_down",
+        exists_fn=lambda device: device.type == DreoDeviceType.AIR_CIRCULATOR and device.is_feature_supported("vertical_angle_step"),
+    ),
+    DreoButtonEntityDescription(
+        key="Angle +5",
+        name="Angle +5°",
+        icon="mdi:plus-circle-outline",
+        press_method="vertical_angle_step_up",
+        exists_fn=lambda device: device.type == DreoDeviceType.AIR_CIRCULATOR and device.is_feature_supported("vertical_angle_step"),
+    ),
+    DreoButtonEntityDescription(
         key="Reset Filter",
         icon="mdi:air-filter",
         entity_category=EntityCategory.CONFIG,
@@ -92,7 +112,8 @@ class DreoButtonHA(DreoBaseDeviceHA, ButtonEntity):
         self.entity_description = description
 
         self._attr_has_entity_name = True
-        self._attr_name = description.key
+        # description.name defaults to HA's UNDEFINED sentinel (truthy), so check for a real string
+        self._attr_name = description.name if isinstance(description.name, str) else description.key
         self._attr_unique_id = f"{super().unique_id}-{description.key}"
 
     def press(self) -> None:

@@ -114,6 +114,11 @@ class DreoDeviceDetails:
     refresh_after_command: bool
     """Read back state after an ACK if this model can omit the device report."""
 
+    supports_vertical_osc_reset: bool
+    """True if the "voscreset" key is a verified vertical motor calibration command on this air circulator.
+    Opt-in per model: other circulators (e.g. DR-HAF003S, DR-HPF005S) report "voscreset" too, but it has
+    not been verified there."""
+
     sensor_light_themes: tuple | None
     """Presence-sensor light colour themes, in the order the Dreo app lists them. Each theme is a
     (batmcolor, fatmcolor) pair of packed 24-bit RGB ints that must be sent together. None = not supported."""
@@ -135,6 +140,7 @@ class DreoDeviceDetails:
         supports_rgbic_atmosphere_light: bool = False,
         supports_rgbic_mode_light: bool = False,
         supports_display_mode: bool = False,
+        supports_vertical_osc_reset: bool = False,
         sensor_light_themes: tuple | None = None,
         ambient_light_on_key: str | None = None,
         supports_filter_reset: bool = False,
@@ -162,6 +168,7 @@ class DreoDeviceDetails:
         self.supports_rgbic_atmosphere_light = supports_rgbic_atmosphere_light
         self.supports_rgbic_mode_light = supports_rgbic_mode_light
         self.supports_display_mode = supports_display_mode
+        self.supports_vertical_osc_reset = supports_vertical_osc_reset
         self.refresh_after_command = refresh_after_command
         self.sensor_light_themes = sensor_light_themes
 
@@ -246,7 +253,7 @@ class DreoHeaterDeviceDetails(DreoDeviceDetails):
 
 # Supported prefixes.
 # These prefixes will be listed along with the models in the below collections.
-SUPPORTED_MODEL_PREFIXES = {"DR-HTF", "DR-HAF", "DR-HAP", "DR-HPF", "DR-HCF", "WH", "DR-HAC", "DR-HHM", "DR-HEC"}
+SUPPORTED_MODEL_PREFIXES = {"DR-HTF", "DR-HAF", "DR-HAP", "DR-HPF", "DR-HBF", "DR-HCF", "WH", "DR-HAC", "DR-HHM", "DR-HEC"}
 
 # MCU hardware model strings used to identify specific hardware revisions.
 _MCU_HAF004S_OLD_REV = "SC95F8613B"
@@ -455,6 +462,8 @@ SUPPORTED_DEVICES = {
         device_ranges={SPEED_RANGE: (1, 9)},
     ),
     "DR-HPF": DreoDeviceDetails(device_type=DreoDeviceType.AIR_CIRCULATOR),
+    # Box Fans (DR-HBF*): generic fallback, same device type as the HPF family.
+    "DR-HBF": DreoDeviceDetails(device_type=DreoDeviceType.AIR_CIRCULATOR),
     # HPF-series devices: The API returns controlsConf with only a template reference
     # (e.g. {"template": "DR-HPF002S"}) and no control/schedule.modes data, so
     # parse_preset_modes() cannot auto-detect modes. Preset modes must be hardcoded here.
@@ -474,6 +483,25 @@ SUPPORTED_DEVICES = {
         # Newer revision (_MCU_HPF015S_NEG_TILT_REVS MCU): widened to (-10, 90) by _hpf015s_mcu_override.
         device_ranges={SPEED_RANGE: (1, 12), HORIZONTAL_ANGLE_RANGE: (-75, 75), VERTICAL_ANGLE_RANGE: (0, 90)},
         override_fn=_hpf015s_mcu_override,
+    ),
+    # DR-HBF002S (Box Fan 532S). controlsConf is empty, so everything is hardcoded.
+    # Basis (from a real diagnostics dump, not hardware-tested through HA):
+    #   - speed 1-12: windlevel reports 7 and customconf's temp curve tops out at 'c' (=12)
+    #   - presets (key "windmode"): normal/natural/sleep/auto = 1/2/3/4, confirmed from a log of
+    #     stepping through the app's modes (reports 2, 3, 4, 1 for natural, sleep, auto, normal).
+    #     3 = sleep is also corroborated: the fan mutes its panel sound when it enters mode 3 and
+    #     unmutes on leaving it. turbo = 5 comes from earlier debug logs and was not in the
+    #     mode-stepping log. 6 ("custom") is not offered: the app has no control for it.
+    #   - vertical-only movement (owner-reported): -15 to 180 degrees. This matches the
+    #     cruiseconf value "180,0,-15,0" in the diagnostics. No horizontal range is set.
+    #   - temperature offset: whole-degree "tempoffset" like the DR-HPF007S, but the owner reports the
+    #     app only allows -5..+5 on this model. Reported temperature assumed to already include it.
+    "DR-HBF002S": DreoDeviceDetails(
+        device_type=DreoDeviceType.AIR_CIRCULATOR,
+        preset_modes=[("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4), ("turbo", 5)],
+        device_ranges={SPEED_RANGE: (1, 12), VERTICAL_ANGLE_RANGE: (-15, 180), TEMPERATURE_OFFSET_RANGE: (-5, 5)},
+        # voscreset is the vertical motor calibration (set True, reports True while calibrating).
+        supports_vertical_osc_reset=True,
     ),
     "DR-HPF017S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,

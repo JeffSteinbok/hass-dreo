@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Bladen omkeren"
+      },
+      "flip_backward": {
+        "name": "Naar achteren kantelen"
+      },
+      "misoperation_correction": {
+        "name": "Foutcorrectie"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Zwenkstand resetten na uitschakelen"
+      },
       "horizontally_oscillating": {
         "name": "Horizontaal zwenken"
       },

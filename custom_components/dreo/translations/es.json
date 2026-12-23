@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Aspas en sentido inverso"
+      },
+      "flip_backward": {
+        "name": "Girar hacia atrás"
+      },
+      "misoperation_correction": {
+        "name": "Corrección de posición"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Restablecer oscilación al apagar"
+      },
       "horizontally_oscillating": {
         "name": "Oscilación horizontal"
       },

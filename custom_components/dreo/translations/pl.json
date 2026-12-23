@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Odwrócone obroty łopatek"
+      },
+      "flip_backward": {
+        "name": "Obrót do tyłu"
+      },
+      "misoperation_correction": {
+        "name": "Korekcja błędnej pozycji"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Reset oscylacji po wyłączeniu"
+      },
       "horizontally_oscillating": {
         "name": "Oscylacja pozioma"
       },

@@ -136,6 +136,34 @@ SWITCHES: tuple[DreoSwitchEntityDescription, ...] = (
         icon="mdi:calendar",
     ),
     DreoSwitchEntityDescription(
+        key="Blades Reverse",
+        name="Blades Reverse",  # fallback if the translation is not loaded
+        translation_key="fan_reverse",
+        attr_name="fan_reverse",
+        icon="mdi:swap-horizontal",
+    ),
+    DreoSwitchEntityDescription(
+        key="Flip Backward",
+        name="Flip Backward",  # fallback if the translation is not loaded
+        translation_key="flip_backward",
+        attr_name="flip_backward",
+        icon="mdi:flip-vertical",
+    ),
+    DreoSwitchEntityDescription(
+        key="Misoperation Correction",
+        name="Misoperation Correction",  # fallback if the translation is not loaded
+        translation_key="misoperation_correction",
+        attr_name="misoperation_correction",
+        icon="mdi:auto-fix",
+    ),
+    DreoSwitchEntityDescription(
+        key="Reset OSC After Power Off",
+        name="Reset OSC After Power Off",  # fallback if the translation is not loaded
+        translation_key="osc_reset_on_power_off",
+        attr_name="osc_reset_on_power_off",
+        icon="mdi:restart",
+    ),
+    DreoSwitchEntityDescription(
         key="Follow Me",
         translation_key="follow_me",
         attr_name="follow_me",

@@ -1,0 +1,57 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 100,
+    "totalNum": 1,
+    "totalPage": 1,
+    "familyRooms": null,
+    "list": [
+      {
+        "deviceId": "9000000000000000532",
+        "sn": "HBF002S_1",
+        "brand": "Dreo",
+        "model": "DR-HBF002S",
+        "productId": "**REDACTED**",
+        "productName": "Box Fan",
+        "deviceName": "Box Fan",
+        "shared": false,
+        "series": null,
+        "seriesName": "532S",
+        "type": 0,
+        "owner": true,
+        "familyId": null,
+        "familyName": null,
+        "roomId": null,
+        "roomName": null,
+        "roomNameI18Key": "",
+        "color": "l",
+        "widgetOnImage": "https://resources.dreo-tech.com/app/preSigned202612/22e37d78ee6a8b4bbb968c930d1875c887.png",
+        "widgetOffImage": "https://resources.dreo-tech.com/app/preSigned202612/22c1ecb47b23a84376a6bad196f13ac2cf.png",
+        "widgetAbnormalImage": null,
+        "variantIconMd5": null,
+        "controlsConf": {},
+        "mainConf": {
+          "isSmart": true,
+          "isWifi": true,
+          "isBluetooth": null,
+          "isVoiceControl": true
+        },
+        "resourcesConf": {
+          "imageSmallSrc": "https://resources.dreo-tech.com/app/preSigned202612/224bb84249b7ba47f6a13eaf778f500d12.png",
+          "imageFullSrc": "https://resources.dreo-tech.com/app/preSigned202612/223c2253cc1d6649d8bf45e56e59e2105f.lottie.zip",
+          "imageSmallDarkSrc": null,
+          "imageFullDarkSrc": null
+        },
+        "servicesConf": [],
+        "userManuals": [],
+        "intro": {
+          "entryEnabled": false,
+          "pairingDisplay": "none",
+          "items": []
+        }
+      }
+    ]
+  }
+}

@@ -35,6 +35,18 @@ PM25_KEY = "pm25"
 LIFETIME_KEY = "lifetime"
 LOCATEMEON_KEY = "locatemeon"
 FIXEDCONF_KEY = "fixedconf"
+# Blade rotation direction toggle (reported by some box fans, e.g. the 532S series).
+FANREVERSE_KEY = "fanreverse"
+# Box fan: vertical motor calibration. Sent as True; the fan reports True while it
+# calibrates and False when finished.
+VERTICAL_OSCILLATION_RESET_KEY = "voscreset"
+# Box fan: head-position ("misoperation") correction setting, a plain on/off toggle.
+AUTOFORWARD_KEY = "autoforward"
+# Box fan: preset mode key. Other circulators use "mode" or "windtype" instead.
+WINDMODE_KEY = "windmode"
+# Box fan: "Reset OSC after power off" toggle in the Dreo app. A plain on/off setting; the fan
+# reports it with method "control-report" when it is changed from the app.
+ALIGNON_KEY = "alignon"
 # device_ranges key (float seconds): min gap between fixedconf commands for models
 # that need pan/tilt settle (e.g. DR-HPF017S uses 8.0s — empirically tuned to that
 # model's motor travel; adjust per model if mid-move rejects appear). Omit or 0 =

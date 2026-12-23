@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Rotorblätter rückwärts"
+      },
+      "flip_backward": {
+        "name": "Nach hinten kippen"
+      },
+      "misoperation_correction": {
+        "name": "Fehlbedienungskorrektur"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Schwenkung nach Ausschalten zurücksetzen"
+      },
       "horizontally_oscillating": {
         "name": "Horizontale Oszillation"
       },

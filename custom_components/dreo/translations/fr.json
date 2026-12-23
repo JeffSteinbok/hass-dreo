@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Inversion des pales"
+      },
+      "flip_backward": {
+        "name": "Basculer vers l’arrière"
+      },
+      "misoperation_correction": {
+        "name": "Correction des fausses manœuvres"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Réinitialiser l’oscillation après extinction"
+      },
       "horizontally_oscillating": {
         "name": "Oscillation horizontale"
       },

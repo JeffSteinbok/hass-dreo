@@ -154,6 +154,18 @@
       }
     },
     "switch": {
+      "fan_reverse": {
+        "name": "Обратно въртене на перките"
+      },
+      "flip_backward": {
+        "name": "Обръщане назад"
+      },
+      "misoperation_correction": {
+        "name": "Корекция при грешна позиция"
+      },
+      "osc_reset_on_power_off": {
+        "name": "Нулиране на осцилацията след изключване"
+      },
       "horizontally_oscillating": {
         "name": "Хоризонтална осцилация"
       },
