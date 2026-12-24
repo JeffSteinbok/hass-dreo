@@ -478,7 +478,7 @@ SUPPORTED_DEVICES = {
     "DR-HPF008S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,
         supports_rgbic_atmosphere_light=True,
-        # Confirmed on a device: effects set by name, then read back as atmmode.
+        # Confirmed from Dreo-app-labeled control reports in PR #1142.
         atm_effects={1: "Constant", 2: "Circle", 3: "Breath"},
         # Confirmed from Dreo-app-labeled control reports in issue #275.
         preset_modes=[("normal", 1), ("natural", 2), ("sleep", 3), ("auto", 4), ("turbo", 5)],

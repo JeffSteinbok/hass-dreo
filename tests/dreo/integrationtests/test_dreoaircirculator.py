@@ -404,6 +404,27 @@ class TestDreoAirCirculator(IntegrationTestBase):
             pydreo_fan.handle_server_update({REPORTED_KEY: {ATMSPEED_KEY: 3}})
             assert speed.current_option == "high"
 
+    def test_HPF008S_light_effect_reports(self):
+        """Reports a DR-HPF008S sent while effects and speeds were selected in the Dreo app (PR #1142)."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HPF008S.json"
+            self.pydreo_manager.load_devices()
+            pydreo_fan = self.pydreo_manager.devices[0]
+            rgb_light = next(entity for entity in light.get_entries([pydreo_fan]) if isinstance(entity, light.DreoRGBLightHA))
+            speed = self.get_entity_by_key(select.get_entries([pydreo_fan]), "RGB Effect Speed")
+
+            for reported, effect, option in (
+                ({ATMON_KEY: True}, "Constant", "low"),
+                ({ATMMODE_KEY: 2}, "Circle", "low"),
+                ({ATMSPEED_KEY: 2}, "Circle", "medium"),
+                ({ATMSPEED_KEY: 3}, "Circle", "high"),
+                ({ATMMODE_KEY: 3}, "Breath", "high"),
+                ({ATMSPEED_KEY: 2}, "Breath", "medium"),
+            ):
+                pydreo_fan.handle_server_update({"method": "control-report", REPORTED_KEY: reported})
+                assert rgb_light.is_on
+                assert (rgb_light.effect, speed.current_option) == (effect, option)
+
     def test_HPF017S_has_no_light_effects(self):
         """DR-HPF017S keeps its RGB light without effects or a speed select."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
