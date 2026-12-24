@@ -415,7 +415,7 @@ class Dreo530SRGBICLightHA(DreoLightHA):
 
 
 class DreoRGBLightHA(DreoLightHA):
-    """RGB atmosphere light for Dreo ceiling fans.
+    """RGB atmosphere light for Dreo ceiling fans and air circulators.
 
     Ceiling fans have two separate lights:
     1. Main light (DreoLightHA) - standard white light with brightness and color temp
@@ -461,6 +461,23 @@ class DreoRGBLightHA(DreoLightHA):
         """
         return getattr(self.pydreo_device, "atm_color_rgb", None)
 
+    @property
+    def supported_features(self) -> LightEntityFeature:
+        """Return the supported features for this light."""
+        if self.pydreo_device.is_feature_supported("atm_effect_names"):
+            return LightEntityFeature.EFFECT
+        return LightEntityFeature(0)
+
+    @property
+    def effect_list(self) -> list[str] | None:
+        """Return the list of available effects."""
+        return getattr(self.pydreo_device, "atm_effect_names", None)
+
+    @property
+    def effect(self) -> str | None:
+        """Return the current active effect."""
+        return getattr(self.pydreo_device, "atm_effect", None)
+
     def turn_on(self, **kwargs: Any) -> None:
         """Turn the RGB light on.
 
@@ -493,6 +510,10 @@ class DreoRGBLightHA(DreoLightHA):
             rgb = kwargs[ATTR_RGB_COLOR]
             _LOGGER.debug("turn_on: Setting RGB color to %s", rgb)
             setattr(self.pydreo_device, "atm_color_rgb", rgb)
+
+        if ATTR_EFFECT in kwargs and self.effect_list:
+            _LOGGER.debug("turn_on: Setting effect to %s", kwargs[ATTR_EFFECT])
+            self.pydreo_device.atm_effect = kwargs[ATTR_EFFECT]
 
 
 class DreoRGBICLightHA(DreoLightHA):

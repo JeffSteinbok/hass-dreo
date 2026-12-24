@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 import pytest
 from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.light import ColorMode, LightEntityFeature
@@ -16,6 +16,9 @@ from .imports import *
 from . import call_json
 from .integrationtestbase import IntegrationTestBase, PATCH_SEND_COMMAND
 from custom_components.dreo.pydreo.constant import (
+    ATMMODE_KEY,
+    ATMON_KEY,
+    ATMSPEED_KEY,
     CRUISECONF_KEY,
     RGBEFFECTID_KEY,
     RGBPRESETSEL_KEY,
@@ -371,6 +374,70 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert "Display Mode" not in keys
             assert "Sensor Light Theme" not in keys
 
+    def test_HPF008S_light_effects(self):
+        """The RGB light offers the built-in effects, and a select sets their speed."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HPF008S.json"
+            self.pydreo_manager.load_devices()
+            pydreo_fan = self.pydreo_manager.devices[0]
+
+            rgb_light = next(entity for entity in light.get_entries([pydreo_fan]) if isinstance(entity, light.DreoRGBLightHA))
+            assert rgb_light.supported_features == LightEntityFeature.EFFECT
+            assert rgb_light.effect_list == ["Constant", "Circle", "Breath"]
+            assert rgb_light.effect == "Constant"
+
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                rgb_light.turn_on(effect="Breath")
+                assert mock_send_command.call_args_list == [
+                    call(pydreo_fan, {ATMON_KEY: True}),
+                    call(pydreo_fan, {ATMMODE_KEY: 3}),
+                ]
+            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMON_KEY: True, ATMMODE_KEY: 3}})
+            assert rgb_light.effect == "Breath"
+
+            speed = self.get_entity_by_key(select.get_entries([pydreo_fan]), "RGB Effect Speed")
+            assert speed.options == ["low", "medium", "high"]
+            assert speed.current_option == "low"
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                speed.select_option("high")
+                mock_send_command.assert_called_once_with(pydreo_fan, {ATMSPEED_KEY: 3})
+            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMSPEED_KEY: 3}})
+            assert speed.current_option == "high"
+
+    def test_HPF008S_light_effect_reports(self):
+        """Reports a DR-HPF008S sent while effects and speeds were selected in the Dreo app (PR #1142)."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HPF008S.json"
+            self.pydreo_manager.load_devices()
+            pydreo_fan = self.pydreo_manager.devices[0]
+            rgb_light = next(entity for entity in light.get_entries([pydreo_fan]) if isinstance(entity, light.DreoRGBLightHA))
+            speed = self.get_entity_by_key(select.get_entries([pydreo_fan]), "RGB Effect Speed")
+
+            for reported, effect, option in (
+                ({ATMON_KEY: True}, "Constant", "low"),
+                ({ATMMODE_KEY: 2}, "Circle", "low"),
+                ({ATMSPEED_KEY: 2}, "Circle", "medium"),
+                ({ATMSPEED_KEY: 3}, "Circle", "high"),
+                ({ATMMODE_KEY: 3}, "Breath", "high"),
+                ({ATMSPEED_KEY: 2}, "Breath", "medium"),
+            ):
+                pydreo_fan.handle_server_update({"method": "control-report", REPORTED_KEY: reported})
+                assert rgb_light.is_on
+                assert (rgb_light.effect, speed.current_option) == (effect, option)
+
+    def test_HPF017S_has_no_light_effects(self):
+        """DR-HPF017S keeps its RGB light without effects or a speed select."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HPF017S.json"
+            self.pydreo_manager.load_devices()
+            pydreo_fan = self.pydreo_manager.devices[0]
+
+            rgb_light = next(entity for entity in light.get_entries([pydreo_fan]) if isinstance(entity, light.DreoRGBLightHA))
+            assert rgb_light.supported_features == LightEntityFeature(0)
+            assert rgb_light.effect_list is None
+            assert rgb_light.effect is None
+            assert "RGB Effect Speed" not in [entity.entity_description.key for entity in select.get_entries([pydreo_fan])]
+
     def test_HPF008S(self):
         """Test HPF008S fan."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
@@ -545,6 +612,8 @@ class TestDreoAirCirculator(IntegrationTestBase):
     def test_hpf008s_x3_light(self, x3_light, catalog_result):
         """Catalog failures preserve the X3 power and brightness controls."""
         device, rgb_light = x3_light
+        assert device.atm_effect_names is None
+        assert "RGB Effect Speed" not in [entity.entity_description.key for entity in select.get_entries([device])]
         api = self.pydreo_manager
         with patch.object(api, "_call_authenticated_api") as request:
             if isinstance(catalog_result, Exception):

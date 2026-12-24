@@ -67,6 +67,16 @@ SELECTS: tuple[DreoSelectEntityDescription, ...] = (
         )
         and device.is_feature_supported("lightmode"),
     ),
+    # Speed of the Circle and Breath effects on the atmosphere light.
+    DreoSelectEntityDescription(
+        key="RGB Effect Speed",
+        translation_key="rgb_effect_speed",
+        attr_name="atm_speed",
+        icon="mdi:speedometer",
+        options_list=["low", "medium", "high"],
+        raw_values=[1, 2, 3],
+        exists_fn=lambda device: device.type == DreoDeviceType.AIR_CIRCULATOR and device.is_feature_supported("atm_speed"),
+    ),
     # Presence-sensor light colour theme. Themes (colour pairs) are defined per model in models.py;
     # the options here are in the same order.
     DreoSelectEntityDescription(

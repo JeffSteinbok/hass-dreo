@@ -38,12 +38,12 @@ Dreo also maintains an [official Home Assistant integration](https://github.com/
 | Home Assistant entity platforms | 10, including binary sensors and buttons | 8 |
 | Sensors and diagnostics | 18 sensor and 5 binary-sensor definitions, including PM2.5, filter life, energy, water level and heater faults | Model-configured sensors, including temperature and humidity |
 | Switches and timers | 20 feature switch definitions plus a ChefMaker switch. Examples include warm mist, oscillation and schedules. Also exposes auto-on and auto-off timers. | Model-configured switches, with explicit handling for LED, light sensor and mute controls |
-| Lighting | Ceiling-fan RGB and RGBIC effects, color-temperature main lights, ambient rings on humidifiers and evaporative coolers, 315S heater RGB, DR-HPF008S (X3) atmosphere light on/off and brightness, and 530S whole-ring RGB with effects and editable segment colors | RGB with brightness on supported air circulators, ceiling fans, humidifiers and evaporative coolers, with Breath and Circle effects and animation speed where available. Also supports color-temperature ceiling-fan lights. |
+| Lighting | Ceiling-fan RGB and RGBIC effects, color-temperature main lights, ambient rings on humidifiers and evaporative coolers, 315S heater RGB, DR-HPF008S atmosphere light with effects (animation speed except on the X3 revision), and 530S whole-ring RGB with effects and editable segment colors | RGB with brightness on supported air circulators, ceiling fans, humidifiers and evaporative coolers, with Breath and Circle effects and animation speed where available. Also supports color-temperature ceiling-fan lights. |
 | Fan angles | Fixed horizontal/vertical angles, four-edge oscillation boundaries, 3D angle presets and pan/tilt buttons on supported models | Fixed angles and oscillation ranges with separate controls for each device angle mode (single, paired, four-edge and combined) on supported models |
 
 Compared against hass-dreoverse v2.2.1 and hass-dreo main as of December 5, 2026.
 
-**tl;dr** — Both cover the same major device families, with ChefMaker also available in hass-dreo. The community integration offers WebSocket updates, more entity platforms, timers and 530S RGBIC segment control. The official integration offers per-mode fan angle controls and RGB animation speed on supported models.
+**tl;dr** — Both cover the same major device families, with ChefMaker also available in hass-dreo. The community integration offers WebSocket updates, more entity platforms, timers and 530S RGBIC segment control. The official integration offers per-mode fan angle controls and RGB animation speed on more models.
 
 You can purchase these devices from Amazon: [Dreo Fans on Amazon](https://www.amazon.com/gp/search?ie=UTF8&tag=jeffsteinbok-20&linkCode=ur2&linkId=264bf9285db76a172f81bad93760d162&camp=1789&creative=9325&index=hpc&keywords=Dreo%20Smart%20Fan)
 
@@ -99,7 +99,7 @@ Depending on your device model and capabilities, the integration creates the fol
 - **Climate** - For heaters and air conditioners (temperature control, modes)
 - **Humidifier** - For humidifiers and dehumidifiers
 - **Light** - Display lights and main lights (on/off, brightness, color temperature when supported)
-- **RGB Light** - Atmosphere/ambient lights for ceiling fans (RGB color control)
+- **RGB Light** - Atmosphere/ambient lights for ceiling fans and air circulators (RGB color control)
 - **Switch** - Individual device features (child lock, oscillation, mute, etc.)
 - **Sensor** - Temperature, humidity, and other sensor readings
 - **Number** - Adjustable numeric settings
