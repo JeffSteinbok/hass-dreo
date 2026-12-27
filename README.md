@@ -1,6 +1,7 @@
 # Dreo Smart Device Integration for Home Assistant (Community)
 
-[![Open in Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
+[![Install on Home Assistant](https://img.shields.io/badge/Home%20Assistant-Install-03A9F4?style=flat&logo=homeassistant&logoColor=white)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=JeffSteinbok&repository=hass-dreo&category=integration)
+[![Latest stable release](https://img.shields.io/github/v/release/JeffSteinbok/hass-dreo?style=flat&logo=github&label=Release)](https://github.com/JeffSteinbok/hass-dreo/releases/latest)
 
 [![CI Validation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/ci.yaml)
 [![Release Automation](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/prepare-release.yaml/badge.svg)](https://github.com/JeffSteinbok/hass-dreo/actions/workflows/prepare-release.yaml)
