@@ -64,6 +64,7 @@ Want to help test a bug fix before it's officially released? See **[Testing Unre
 
 - [Compatibility](#compatibility)
 - [Installation](#installation)
+- [Community dashboard card for fans](#community-dashboard-card-for-fans)
 - [Troubleshooting login and setup](#troubleshooting-login-and-setup)
 - [Options](#options)
 - [Debugging](#debugging)
@@ -174,6 +175,12 @@ You can add multiple Dreo accounts by repeating these steps. If a device is shar
 between accounts, whichever account finishes loading first manages it. This can
 change after a restart. Reload another account after unloading the managing account
 to make that account manage the shared device.
+
+## Community dashboard card for fans
+
+[Dreo Card](https://github.com/KindOfNerdy/dreo-card) is an optional dashboard card maintained separately by KindOfNerdy.
+Depending on your Dreo fan model, you can adjust speed, mode and oscillation.
+Follow the card’s [installation instructions](https://github.com/KindOfNerdy/dreo-card#installation), then select your fan in the visual editor or set `device_id` in YAML.
 
 ## Troubleshooting login and setup
 
