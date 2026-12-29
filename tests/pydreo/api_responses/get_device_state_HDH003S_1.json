@@ -1,0 +1,56 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "wrong": {
+        "state": 0,
+        "timestamp": 0
+      },
+      "poweron": {
+        "state": true,
+        "timestamp": 0
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 0
+      },
+      "mode": {
+        "state": 1,
+        "timestamp": 0
+      },
+      "rhautolevel": {
+        "state": 35,
+        "timestamp": 0
+      },
+      "rh": {
+        "state": 38,
+        "timestamp": 0
+      },
+      "windlevel": {
+        "state": 2,
+        "timestamp": 0
+      },
+      "cooldown": {
+        "state": 0,
+        "timestamp": 0
+      },
+      "mcu_firmware_version": {
+        "state": "1.0.25",
+        "timestamp": 0
+      },
+      "module_firmware_version": {
+        "state": "3.8.6",
+        "timestamp": 0
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B/US",
+        "timestamp": 0
+      },
+      "module_hardware_model": {
+        "state": "HeFi",
+        "timestamp": 0
+      }
+    }
+  }
+}

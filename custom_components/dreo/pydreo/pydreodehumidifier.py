@@ -51,6 +51,7 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         self._auto_on = None
         self._temperature = None
         self._wrong = None
+        self._reports_error_code = False
         self._energy_wh = None
 
         self._speed_range = device_definition.device_ranges.get(SPEED_RANGE, (1, 3)) if device_definition.device_ranges else (1, 3)
@@ -251,6 +252,16 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
         """
         return self._wrong
 
+    def is_feature_supported(self, feature: str) -> bool:
+        """Support for "wrong" depends on the device reporting it, not on the current code being a mapped one.
+
+        The water entities are created once, at setup. A unit can be reporting an unmapped code at that
+        moment, and `wrong` is then None until a mapped code arrives.
+        """
+        if feature == ERROR_CODE_KEY:
+            return self._reports_error_code
+        return super().is_feature_supported(feature)
+
     @property
     def mode(self):
         """Return the current operating mode."""
@@ -295,6 +306,7 @@ class PyDreoDehumidifier(PyDreoBaseDevice):
             self._energy_wh = val_energy_wh
         wrong_raw = self.get_state_update_value(state, ERROR_CODE_KEY)
         if wrong_raw is not None:
+            self._reports_error_code = True
             self._wrong = ERROR_CODE_MAP.get(wrong_raw, None)
 
     def handle_server_update(self, message):
