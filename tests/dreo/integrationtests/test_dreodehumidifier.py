@@ -160,8 +160,12 @@ class TestDreoDeHumidifier(IntegrationTestBase):
             self.verify_expected_entities(binary_sensors, ["water_empty"])
             assert self.get_entity_by_key(binary_sensors, "water_empty").is_on is False
 
-    def test_HDH005S_unrecognised_status_at_setup_keeps_water_entities(self):
-        """Entities set up while "wrong" holds a code that is not mapped must still exist, and fill in later."""
+    def test_HDH003S_unrecognised_status_at_setup_keeps_water_entities(self):
+        """Entities set up while "wrong" holds a code that is not mapped must still exist, and fill in later.
+
+        The DR-HDH003S fixture is the diagnostics from issue #1149. It was captured with status 0, so the test
+        injects an unmapped code.
+        """
         real_call_dreo_api = self.call_dreo_api
 
         def call_dreo_api_with_unmapped_status(api, json_object=None):
@@ -172,13 +176,14 @@ class TestDreoDeHumidifier(IntegrationTestBase):
 
         self.mock_api.side_effect = call_dreo_api_with_unmapped_status
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
-            self.get_devices_file_name = "get_devices_HDH005S.json"
+            self.get_devices_file_name = "get_devices_HDH003S.json"
             self.pydreo_manager.load_devices()
             pydreo_dehumidifier: PyDreoDehumidifier = self.pydreo_manager.devices[0]
+            assert pydreo_dehumidifier.model == "DR-HDH003S"
             assert pydreo_dehumidifier.water_level is None
 
             sensors = sensor.get_entries([pydreo_dehumidifier])
-            self.verify_expected_entities(sensors, ["Humidity", "Temperature", "Water Level"])
+            self.verify_expected_entities(sensors, ["Humidity", "Water Level"])
             binary_sensors = binary_sensor.get_entries([pydreo_dehumidifier])
             self.verify_expected_entities(binary_sensors, ["water_empty"])
 
