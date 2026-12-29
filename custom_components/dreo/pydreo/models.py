@@ -573,7 +573,15 @@ SUPPORTED_DEVICES = {
     "DR-HPF025S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,
         preset_modes=[("normal", 1), ("auto", 2), ("sleep", 3), ("natural", 4), ("turbo", 5)],
-        device_ranges={SPEED_RANGE: (1, 9), HORIZONTAL_ANGLE_RANGE: (-60, 60), VERTICAL_ANGLE_RANGE: (-30, 90)},
+        # atmmode and atmspeed 1-3 are accepted and reported back by the fan. Names follow DR-HPF008S.
+        atm_effects={1: "Constant", 2: "Circle", 3: "Breath"},
+        # The Dreo cloud rejects atmbri 4 and 5 with "instruction validate failed" (500003).
+        device_ranges={
+            SPEED_RANGE: (1, 9),
+            HORIZONTAL_ANGLE_RANGE: (-60, 60),
+            VERTICAL_ANGLE_RANGE: (-30, 90),
+            "atm_brightness_range": (1, 3),
+        },
     ),
     "DR-HPF004S": DreoDeviceDetails(
         device_type=DreoDeviceType.AIR_CIRCULATOR,
