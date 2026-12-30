@@ -56,6 +56,26 @@ class TestDreoHumidifier(IntegrationTestBase):
             device.handle_server_update_base({"method": "control-report", "reported": {"rgbon": True}})
             assert ring.is_on is True
 
+    def test_hhm021s_modes(self):
+        """Expose Normal, Auto and Sleep on the second-generation 311S."""
+        self.get_devices_file_name = "get_devices_HHM021S.json"
+        self.pydreo_manager.load_devices()
+        (device,) = self.pydreo_manager.devices
+        (entity,) = humidifier.get_entries([device])
+
+        assert entity.supported_features & HumidifierEntityFeature.MODES
+        assert entity.available_modes == ["normal", "auto", "sleep"]
+        assert entity.mode == "auto"
+        assert entity.target_humidity == 47
+
+        for mode, value, target in (("normal", 0, 47), ("sleep", 2, 51), ("auto", 1, 47)):
+            with patch(PATCH_SEND_COMMAND) as send_command, patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+                entity.set_mode(mode)
+                send_command.assert_called_once_with(device, {"mode": value})
+            device.handle_server_update_base({"method": "control-report", "reported": {"mode": value}})
+            assert entity.mode == mode
+            assert entity.target_humidity == target
+
     def test_HHM001S(self):
         """Load air conditioner and test sending commands."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
