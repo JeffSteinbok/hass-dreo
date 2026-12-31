@@ -160,8 +160,8 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
@@ -177,8 +177,8 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
@@ -194,8 +194,8 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
