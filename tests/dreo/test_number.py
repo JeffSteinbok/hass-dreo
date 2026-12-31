@@ -3,6 +3,7 @@
 from unittest.mock import patch, MagicMock
 
 from custom_components.dreo import number
+from custom_components.dreo.haimports import EntityCategory
 from custom_components.dreo.number import DreoNumberEntityDescription, get_device_range
 
 from .testdevicebase import TestDeviceBase
@@ -235,6 +236,21 @@ class TestDreoNumberHA(TestDeviceBase):
             assert angle_number.entity_description.native_min_value == -45
             assert angle_number.entity_description.native_max_value == 45
             assert (angle_number.native_min_value, angle_number.native_max_value, angle_number.native_step) == (-45, 45, 5)
+
+    def test_number_device_range_preserves_diagnostic_defaults(self):
+        """Overriding bounds must preserve diagnostic metadata and leave other devices alone."""
+        custom = self.create_mock_device(
+            serial_number="AC001",
+            features={"fixed_conf_settle_seconds": 5, "fixed_conf_settle_seconds_range": (1, 10)},
+        )
+        standard = self.create_mock_device(serial_number="AC002", features={"fixed_conf_settle_seconds": 5})
+
+        adjusted, original = number.get_entries([custom, standard])
+
+        assert (adjusted.native_min_value, adjusted.native_max_value, adjusted.native_step) == (1, 10, 0.5)
+        assert adjusted.entity_category is EntityCategory.DIAGNOSTIC
+        assert adjusted.entity_registry_enabled_default is False
+        assert (original.native_min_value, original.native_max_value, original.native_step) == (0, 30, 0.5)
 
     def test_number_temperature_offset_uses_native_step(self):
         """Test the temperature offset description sets its step through native_step."""

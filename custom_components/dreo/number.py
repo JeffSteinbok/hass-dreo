@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import logging
 
 from .haimports import *
@@ -228,23 +228,16 @@ def get_entries(pydreo_devices: list[PyDreoBaseDevice]) -> list[DreoNumberHA]:
                 _LOGGER.debug("get_entries: Adding Number %s for %s", number_definition.key, number_definition.attr_name)
                 number_keys.append(number_definition.key)
 
+                description = number_definition
                 device_range = get_device_range(pydreo_device, number_definition)
-                if device_range is not None and isinstance(device_range, tuple):
-                    dned = DreoNumberEntityDescription(
-                        key=number_definition.key,
-                        translation_key=number_definition.translation_key,
-                        attr_name=number_definition.attr_name,
-                        icon=number_definition.icon,
+                if isinstance(device_range, tuple):
+                    # Only the native bounds vary by device. Keep the rest of HA's description intact.
+                    description = replace(
+                        number_definition,
                         native_min_value=device_range[0],
                         native_max_value=device_range[1],
-                        native_step=number_definition.native_step,
-                        device_class=number_definition.device_class,
-                        native_unit_of_measurement=number_definition.native_unit_of_measurement,
-                        exists_fn=number_definition.exists_fn,
                     )
-                    number_ha_collection.append(DreoNumberHA(pydreo_device, dned))
-                else:
-                    number_ha_collection.append(DreoNumberHA(pydreo_device, number_definition))
+                number_ha_collection.append(DreoNumberHA(pydreo_device, description))
 
         if pydreo_device.is_feature_supported("temperature_offset_range"):
             number_ha_collection.append(DreoTemperatureOffsetNumberHA(pydreo_device))
