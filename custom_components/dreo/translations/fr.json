@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Brume chaude"
       },
+      "autodryon": {
+        "name": "Séchage automatique"
+      },
       "display_light": {
         "name": "Éclairage de l'écran"
       },
@@ -309,6 +312,15 @@
           "no": "Non"
         }
       },
+      "dry_time_left": {
+        "name": "Temps de séchage restant"
+      },
+      "dry_finish_time": {
+        "name": "Fin du séchage"
+      },
+      "dry_state": {
+        "name": "État du séchage"
+      },
       "heater_fault": {
         "name": "Défaut",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Faible",
           "medium": "Moyen",
+          "high": "Élevé"
+        }
+      },
+      "dry_level": {
+        "name": "Niveau de séchage",
+        "state": {
+          "low": "Faible",
           "high": "Élevé"
         }
       },

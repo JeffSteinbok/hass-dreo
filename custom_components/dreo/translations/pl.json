@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Ciepła mgiełka"
       },
+      "autodryon": {
+        "name": "Automatyczne suszenie"
+      },
       "display_light": {
         "name": "Podświetlenie wyświetlacza"
       },
@@ -309,6 +312,15 @@
           "no": "Nie"
         }
       },
+      "dry_time_left": {
+        "name": "Pozostały czas suszenia"
+      },
+      "dry_finish_time": {
+        "name": "Czas zakończenia suszenia"
+      },
+      "dry_state": {
+        "name": "Stan suszenia"
+      },
       "heater_fault": {
         "name": "Usterka",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Niski",
           "medium": "Średni",
+          "high": "Wysoki"
+        }
+      },
+      "dry_level": {
+        "name": "Poziom suszenia",
+        "state": {
+          "low": "Niski",
           "high": "Wysoki"
         }
       },

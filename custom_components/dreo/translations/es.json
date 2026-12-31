@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Neblina cálida"
       },
+      "autodryon": {
+        "name": "Secado automático"
+      },
       "display_light": {
         "name": "Iluminación de pantalla"
       },
@@ -309,6 +312,15 @@
           "no": "No"
         }
       },
+      "dry_time_left": {
+        "name": "Tiempo restante de secado"
+      },
+      "dry_finish_time": {
+        "name": "Hora de fin de secado"
+      },
+      "dry_state": {
+        "name": "Estado de secado"
+      },
       "heater_fault": {
         "name": "Fallo",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Bajo",
           "medium": "Medio",
+          "high": "Alto"
+        }
+      },
+      "dry_level": {
+        "name": "Nivel de secado",
+        "state": {
+          "low": "Bajo",
           "high": "Alto"
         }
       },

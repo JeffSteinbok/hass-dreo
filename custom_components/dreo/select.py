@@ -36,6 +36,15 @@ SELECTS: tuple[DreoSelectEntityDescription, ...] = (
         exists_fn=lambda device: device.type == DreoDeviceType.HUMIDIFIER and device.is_feature_supported("mist_level"),
     ),
     DreoSelectEntityDescription(
+        key="Dry Level",
+        translation_key="dry_level",
+        attr_name="drylevel",
+        icon="mdi:fan",
+        options_list=["low", "high"],
+        raw_values=[1, 2],
+        exists_fn=lambda device: device.type == DreoDeviceType.HUMIDIFIER and device.is_feature_supported("drylevel"),
+    ),
+    DreoSelectEntityDescription(
         key="Ambient Light Mode",
         translation_key="ambient_light_mode",
         attr_name="rgbmode",

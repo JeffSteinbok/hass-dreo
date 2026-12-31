@@ -118,6 +118,12 @@ SWITCHES: tuple[DreoSwitchEntityDescription, ...] = (
         icon="mdi:air-humidifier",
     ),
     DreoSwitchEntityDescription(
+        key="Auto Dry",
+        translation_key="autodryon",
+        attr_name="autodryon",
+        icon="mdi:hair-dryer",
+    ),
+    DreoSwitchEntityDescription(
         key="Display Light",
         translation_key="display_light",
         attr_name="display_light",

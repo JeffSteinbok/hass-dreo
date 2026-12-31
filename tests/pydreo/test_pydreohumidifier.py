@@ -1,6 +1,7 @@
 """Tests for Dreo Humidifiers"""
 
 import logging
+from datetime import datetime, timezone
 from unittest.mock import patch
 import pytest
 from .imports import *
@@ -831,3 +832,90 @@ class TestPyDreoHumidifier(TestBase):
 
         humidifier.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 64}})
         assert humidifier.atm_brightness == 64
+
+    def test_HHM014S_dry_mode_fields(self):
+        """Test parsing, countdown timestamp, setters, and WebSocket updates for dry-mode fields."""
+        self.get_devices_file_name = "get_devices_HHM014S.json"
+        self.pydreo_manager.load_devices()
+        humidifier: PyDreoHumidifier = self.pydreo_manager.devices[0]
+
+        humidifier.update_state(
+            {
+                "drystate": {"state": 0, "timestamp": 1798751487},
+                "drytimeleft": {"state": 2640, "timestamp": 1798751487},
+                "drylevel": {"state": 2, "timestamp": 1798751487},
+                "autodryon": {"state": True, "timestamp": 1798751487},
+            }
+        )
+        assert humidifier.drystate == 0
+        assert humidifier.drytimeleft == 2640
+        assert humidifier.dry_finish_time == datetime.fromtimestamp(1798751487 + 2640, tz=timezone.utc)
+        assert humidifier.drylevel == 2
+        assert humidifier.autodryon is True
+
+        # Auto-dry setter: command, idempotency, and type validation.
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            humidifier.autodryon = False
+            mock_send_command.assert_called_once_with(humidifier, {"autodryon": False})
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            humidifier.autodryon = False
+            mock_send_command.assert_not_called()
+
+        with pytest.raises(ValueError):
+            humidifier.autodryon = 1
+
+        # Dry-level setter: command, idempotency, and bounds/bool validation.
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            humidifier.drylevel = 1
+            mock_send_command.assert_called_once_with(humidifier, {"drylevel": 1})
+
+        with patch(PATCH_SEND_COMMAND) as mock_send_command:
+            humidifier.drylevel = 1
+            mock_send_command.assert_not_called()
+
+        for invalid_level in (0, 3, True, False):
+            with pytest.raises(ValueError):
+                humidifier.drylevel = invalid_level
+
+        # Plain-int drytimeleft fallback uses whole-second time.time().
+        with patch("custom_components.dreo.pydreo.pydreohumidifier.time.time", return_value=1798752000.75):
+            humidifier.update_state({"drytimeleft": 1800})
+        assert humidifier.drytimeleft == 1800
+        assert humidifier.dry_finish_time == datetime.fromtimestamp(1798752000 + 1800, tz=timezone.utc)
+
+        # Zero drytimeleft keeps feature supported while dry_finish_time is None.
+        humidifier.update_state({"drytimeleft": {"state": 0, "timestamp": 1798752100}})
+        assert humidifier.drytimeleft == 0
+        assert humidifier.is_feature_supported("drytimeleft") is True
+        assert humidifier.dry_finish_time is None
+
+        # Omitted drytimeleft resets cached timestamp cleanly.
+        humidifier.update_state({})
+        assert humidifier.drytimeleft is None
+        assert humidifier.dry_finish_time is None
+
+        # WebSocket update with positive drytimeleft updates dry_finish_time using whole seconds.
+        with patch("custom_components.dreo.pydreo.pydreohumidifier.time.time", return_value=1798753000.9):
+            humidifier.handle_server_update(
+                {REPORTED_KEY: {"drystate": 1, "drytimeleft": 5400, "drylevel": 2, "autodryon": True}}
+            )
+        assert humidifier.drystate == 1
+        assert humidifier.drytimeleft == 5400
+        assert humidifier.dry_finish_time == datetime.fromtimestamp(1798753000 + 5400, tz=timezone.utc)
+        assert humidifier.drylevel == 2
+        assert humidifier.autodryon is True
+
+        # WebSocket ignores bools for int fields and non-bools for autodryon.
+        humidifier.handle_server_update(
+            {REPORTED_KEY: {"drystate": True, "drytimeleft": False, "drylevel": True, "autodryon": 0}}
+        )
+        assert humidifier.drystate == 1
+        assert humidifier.drytimeleft == 5400
+        assert humidifier.drylevel == 2
+        assert humidifier.autodryon is True
+
+        # WebSocket drytimeleft == 0 clears dry_finish_time.
+        humidifier.handle_server_update({REPORTED_KEY: {"drytimeleft": 0}})
+        assert humidifier.drytimeleft == 0
+        assert humidifier.dry_finish_time is None

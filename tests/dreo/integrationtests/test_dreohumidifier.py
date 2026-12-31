@@ -1,6 +1,7 @@
 """Integration Tests for Dreo Ceiling Fans"""
 
 import logging
+from datetime import datetime, timezone
 from unittest.mock import patch
 from custom_components.dreo import binary_sensor
 from custom_components.dreo import number
@@ -468,3 +469,54 @@ class TestDreoHumidifier(IntegrationTestBase):
             # "Mist Level" select is present due to foglevel in device state.
             selects = select.get_entries([pydreo_humidifier])
             self.verify_expected_entities(selects, ["Mist Level"])
+
+    def test_HHM014S_dry_mode_entities(self):
+        """Verify dry-mode sensors, Auto Dry switch, and Dry Level select on DR-HHM014S."""
+        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+            self.get_devices_file_name = "get_devices_HHM014S.json"
+            self.pydreo_manager.load_devices()
+            (pydreo_humidifier,) = self.pydreo_manager.devices
+
+            pydreo_humidifier.update_state(
+                {
+                    "poweron": {"state": False, "timestamp": 1798751487},
+                    "drystate": {"state": 0, "timestamp": 1798751487},
+                    "drytimeleft": {"state": 2640, "timestamp": 1798751487},
+                    "drylevel": {"state": 2, "timestamp": 1798751487},
+                    "autodryon": {"state": True, "timestamp": 1798751487},
+                }
+            )
+
+            sensors = sensor.get_entries([pydreo_humidifier])
+            dry_time = self.get_entity_by_key(sensors, "Dry Time Left")
+            dry_finish = self.get_entity_by_key(sensors, "Dry Finish Time")
+            dry_state = self.get_entity_by_key(sensors, "Dry State")
+            assert dry_time.native_value == 2640
+            assert dry_finish.native_value == datetime.fromtimestamp(1798751487 + 2640, tz=timezone.utc)
+            assert dry_state.native_value == 0
+
+            selects = select.get_entries([pydreo_humidifier])
+            dry_level = self.get_entity_by_key(selects, "Dry Level")
+            assert dry_level.options == ["low", "high"]
+            assert dry_level.current_option == "high"
+
+            switches = switch.get_entries([pydreo_humidifier])
+            auto_dry = self.get_entity_by_key(switches, "Auto Dry")
+            assert auto_dry.is_on is True
+
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                dry_level.select_option("low")
+                mock_send_command.assert_called_once_with(pydreo_humidifier, {"drylevel": 1})
+                mock_send_command.reset_mock()
+
+                auto_dry.turn_off()
+                mock_send_command.assert_called_once_with(pydreo_humidifier, {"autodryon": False})
+
+            with patch("custom_components.dreo.pydreo.pydreohumidifier.time.time", return_value=1798753137.4):
+                pydreo_humidifier.handle_server_update_base(
+                    {REPORTED_KEY: {"drylevel": 1, "drytimeleft": 5400, "autodryon": False}}
+                )
+            assert dry_level.current_option == "low"
+            assert dry_time.native_value == 5400
+            assert dry_finish.native_value == datetime.fromtimestamp(1798753137 + 5400, tz=timezone.utc)
+            assert auto_dry.is_on is False

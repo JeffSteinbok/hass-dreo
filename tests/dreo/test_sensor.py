@@ -6,7 +6,7 @@ from unittest.mock import patch
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
 
 from custom_components.dreo import sensor
-from custom_components.dreo.haimports import MICROGRAMS_PER_CUBIC_METER, UnitOfEnergy
+from custom_components.dreo.haimports import EntityCategory, MICROGRAMS_PER_CUBIC_METER, UnitOfEnergy, UnitOfTime
 from custom_components.dreo.pydreo.constant import DreoDeviceType
 
 from .testdevicebase import TestDeviceBase
@@ -304,3 +304,63 @@ class TestDreoSensorHA(TestDeviceBase):
 
             device.energy_wh = 424
             assert energy_sensor.native_value == 424
+
+    def test_sensor_humidifier_dry_mode_entities(self):
+        """Test Dry Time Left, Dry Finish Time, and Dry State sensors on humidifiers."""
+        finish = datetime(2026, 12, 31, 21, 55, 27, tzinfo=timezone.utc)
+        with patch(PATCH_UPDATE_HA_STATE):
+            device = self.create_mock_device(
+                name="Test Humidifier",
+                serial_number="HUM001",
+                type="Humidifier",
+                features={"drytimeleft": 2640, "dry_finish_time": finish, "drystate": 0},
+            )
+
+            entities = sensor.get_entries([device])
+            by_key = {e.entity_description.key: e for e in entities}
+
+            dry_time = by_key["Dry Time Left"]
+            assert dry_time.native_value == 2640
+            assert dry_time.native_unit_of_measurement == UnitOfTime.SECONDS
+            assert dry_time.entity_description.suggested_unit_of_measurement == UnitOfTime.MINUTES
+            assert dry_time.entity_description.suggested_display_precision == 0
+            assert dry_time.device_class == SensorDeviceClass.DURATION
+            assert dry_time.state_class == SensorStateClass.MEASUREMENT
+            assert dry_time.entity_description.entity_category == EntityCategory.DIAGNOSTIC
+            assert dry_time.translation_key == "dry_time_left"
+
+            dry_finish = by_key["Dry Finish Time"]
+            assert dry_finish.native_value == finish
+            assert dry_finish.device_class == SensorDeviceClass.TIMESTAMP
+            assert dry_finish.translation_key == "dry_finish_time"
+
+            dry_state = by_key["Dry State"]
+            assert dry_state.native_value == 0
+            assert dry_state.entity_description.entity_category == EntityCategory.DIAGNOSTIC
+            assert dry_state.entity_description.entity_registry_enabled_default is False
+            assert dry_state.translation_key == "dry_state"
+
+    def test_sensor_humidifier_dry_finish_time_present_when_idle(self):
+        """Dry Finish Time stays registered when drytimeleft is 0 and reports None."""
+        device = self.create_mock_device(
+            name="Test Humidifier",
+            serial_number="HUM001",
+            type="Humidifier",
+            features={"drytimeleft": 0, "dry_finish_time": None},
+        )
+        entities = sensor.get_entries([device])
+        dry_finish = next(e for e in entities if e.entity_description.key == "Dry Finish Time")
+        assert dry_finish.native_value is None
+
+    def test_sensor_humidifier_dry_mode_excluded_for_other_types(self):
+        """Dry-mode humidifier sensors are not created for non-humidifier devices."""
+        device = self.create_mock_device(
+            name="Test Purifier",
+            serial_number="PUR001",
+            type="Air Purifier",
+            features={"drytimeleft": 2640, "drystate": 0},
+        )
+        keys = [e.entity_description.key for e in sensor.get_entries([device])]
+        assert "Dry Time Left" not in keys
+        assert "Dry Finish Time" not in keys
+        assert "Dry State" not in keys

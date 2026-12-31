@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Warmer Nebel"
       },
+      "autodryon": {
+        "name": "Automatisches Trocknen"
+      },
       "display_light": {
         "name": "Display-Beleuchtung"
       },
@@ -309,6 +312,15 @@
           "no": "Nein"
         }
       },
+      "dry_time_left": {
+        "name": "Verbleibende Trocknungszeit"
+      },
+      "dry_finish_time": {
+        "name": "Trocknungsende"
+      },
+      "dry_state": {
+        "name": "Trocknungsstatus"
+      },
       "heater_fault": {
         "name": "Störung",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Niedrig",
           "medium": "Mittel",
+          "high": "Hoch"
+        }
+      },
+      "dry_level": {
+        "name": "Trocknungsstufe",
+        "state": {
+          "low": "Niedrig",
           "high": "Hoch"
         }
       },

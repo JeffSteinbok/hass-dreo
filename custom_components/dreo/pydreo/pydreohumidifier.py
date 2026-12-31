@@ -2,6 +2,8 @@
 
 # Trigger CI checks
 import logging
+import time
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Dict
 
 from .constant import (
@@ -25,6 +27,7 @@ from .constant import (
     ATMMODE_KEY,
     ATMCOLOR_KEY,
     ATMBRI_KEY,
+    TIMESTAMP_KEY,
 )
 
 from .helpers import Helpers
@@ -45,6 +48,10 @@ FILTERON_KEY = "filteron"
 FILTER_LIFE_FULL = 100
 SUSPEND_KEY = "suspend"
 HOTFOGON_KEY = "hotfogon"
+DRYSTATE_KEY = "drystate"
+DRYTIMELEFT_KEY = "drytimeleft"
+DRYLEVEL_KEY = "drylevel"
+AUTODRYON_KEY = "autodryon"
 
 # Status for water level indicator
 WATER_LEVEL_OK = "ok"
@@ -103,6 +110,11 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         self._filteron = None
         self._suspend = None
         self._warm_mist = None
+        self._drystate = None
+        self._drytimeleft = None
+        self._drytimeleft_ts = None
+        self._drylevel = None
+        self._autodryon = None
         self._ambient_light_on_key = device_definition.ambient_light_on_key or AMBIENT_SWITCH_KEY
         # Newer firmware uses atm* keys instead of rgb* keys for the ambient light ring.
         self._atm_on = None       # Boolean on/off, normally ambient_switch
@@ -290,6 +302,67 @@ class PyDreoHumidifier(PyDreoBaseDevice):
     def suspend(self) -> bool | None:
         """Return True if humidifier is suspended (target humidity reached)."""
         return self._suspend        
+
+    @property
+    def drystate(self) -> int | None:
+        """Return the raw drying state code."""
+        return self._drystate
+
+    @property
+    def drytimeleft(self) -> int | None:
+        """Return the remaining drying time in seconds as reported by the device."""
+        return self._drytimeleft
+
+    @property
+    def dry_finish_time(self) -> datetime | None:
+        """Return the estimated UTC completion time for the active drying cycle."""
+        if (
+            not isinstance(self._drytimeleft, int)
+            or isinstance(self._drytimeleft, bool)
+            or self._drytimeleft <= 0
+            or not isinstance(self._drytimeleft_ts, (int, float))
+            or isinstance(self._drytimeleft_ts, bool)
+            or self._drytimeleft_ts <= 0
+        ):
+            return None
+        try:
+            return datetime.fromtimestamp(int(self._drytimeleft_ts) + self._drytimeleft, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+
+    @property
+    def drylevel(self) -> int | None:
+        """Return the drying fan level (1=low, 2=high)."""
+        return self._drylevel
+
+    @drylevel.setter
+    def drylevel(self, value: int) -> None:
+        """Set the drying fan level (1=low, 2=high)."""
+        _LOGGER.debug("drylevel: drylevel.setter(%s) %s --> %s", self.name, self._drylevel, value)
+        if isinstance(value, bool) or value not in (1, 2):
+            raise ValueError(f"Dry level {value} is out of range (1-2)")
+        if self._drylevel == value:
+            _LOGGER.debug("drylevel: value already %s, skipping command", value)
+            return
+        self._drylevel = value
+        self._send_command(DRYLEVEL_KEY, value)
+
+    @property
+    def autodryon(self) -> bool | None:
+        """Return whether auto-dry after power-off is enabled."""
+        return self._autodryon
+
+    @autodryon.setter
+    def autodryon(self, value: bool) -> None:
+        """Enable or disable auto-dry after power-off."""
+        _LOGGER.debug("autodryon: autodryon.setter(%s) --> %s", self.name, value)
+        if not isinstance(value, bool):
+            raise ValueError(f"Auto dry value {value} must be a boolean")
+        if self._autodryon == value:
+            _LOGGER.debug("autodryon: value already %s, skipping command", value)
+            return
+        self._autodryon = value
+        self._send_command(AUTODRYON_KEY, value)
 
     @property
     def warm_mist(self) -> bool | None:
@@ -600,6 +673,22 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         self._filteron = self.get_state_update_value(state, FILTERON_KEY)
         self._suspend = self.get_state_update_value(state, SUSPEND_KEY)
         self._warm_mist = self.get_state_update_value(state, HOTFOGON_KEY)
+        val_drystate = self.get_state_update_value(state, DRYSTATE_KEY)
+        self._drystate = val_drystate if isinstance(val_drystate, int) and not isinstance(val_drystate, bool) else None
+        val_drytimeleft = self.get_state_update_value(state, DRYTIMELEFT_KEY)
+        self._drytimeleft = val_drytimeleft if isinstance(val_drytimeleft, int) and not isinstance(val_drytimeleft, bool) else None
+        drytime_obj = state.get(DRYTIMELEFT_KEY)
+        raw_ts = drytime_obj.get(TIMESTAMP_KEY) if isinstance(drytime_obj, dict) else None
+        if self._drytimeleft is None:
+            self._drytimeleft_ts = None
+        elif isinstance(raw_ts, (int, float)) and not isinstance(raw_ts, bool) and raw_ts > 0:
+            self._drytimeleft_ts = int(raw_ts)
+        else:
+            self._drytimeleft_ts = int(time.time())
+        val_drylevel = self.get_state_update_value(state, DRYLEVEL_KEY)
+        self._drylevel = val_drylevel if isinstance(val_drylevel, int) and not isinstance(val_drylevel, bool) else None
+        val_autodryon = self.get_state_update_value(state, AUTODRYON_KEY)
+        self._autodryon = val_autodryon if isinstance(val_autodryon, bool) else None
         # Boolean ambient light and optional atm* settings.
         self._atm_on = self.get_state_update_value(state, self._ambient_light_on_key)
         self._atm_mode = self.get_state_update_value(state, ATMMODE_KEY)
@@ -712,6 +801,23 @@ class PyDreoHumidifier(PyDreoBaseDevice):
         val_warm_mist = self.get_server_update_key_value(message, HOTFOGON_KEY)
         if isinstance(val_warm_mist, bool):
             self._warm_mist = val_warm_mist
+
+        val_drystate = self.get_server_update_key_value(message, DRYSTATE_KEY)
+        if isinstance(val_drystate, int) and not isinstance(val_drystate, bool):
+            self._drystate = val_drystate
+
+        val_drytimeleft = self.get_server_update_key_value(message, DRYTIMELEFT_KEY)
+        if isinstance(val_drytimeleft, int) and not isinstance(val_drytimeleft, bool):
+            self._drytimeleft = val_drytimeleft
+            self._drytimeleft_ts = int(time.time())
+
+        val_drylevel = self.get_server_update_key_value(message, DRYLEVEL_KEY)
+        if isinstance(val_drylevel, int) and not isinstance(val_drylevel, bool):
+            self._drylevel = val_drylevel
+
+        val_autodryon = self.get_server_update_key_value(message, AUTODRYON_KEY)
+        if isinstance(val_autodryon, bool):
+            self._autodryon = val_autodryon
 
         # Boolean ambient light and optional atm* settings.
         val_atm_on = self.get_server_update_key_value(message, self._ambient_light_on_key)

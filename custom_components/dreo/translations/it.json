@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Nebbia calda"
       },
+      "autodryon": {
+        "name": "Asciugatura automatica"
+      },
       "display_light": {
         "name": "Illuminazione display"
       },
@@ -309,6 +312,15 @@
           "no": "No"
         }
       },
+      "dry_time_left": {
+        "name": "Tempo di asciugatura rimanente"
+      },
+      "dry_finish_time": {
+        "name": "Fine asciugatura"
+      },
+      "dry_state": {
+        "name": "Stato asciugatura"
+      },
       "heater_fault": {
         "name": "Guasto",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Bassa",
           "medium": "Media",
+          "high": "Alta"
+        }
+      },
+      "dry_level": {
+        "name": "Livello di asciugatura",
+        "state": {
+          "low": "Bassa",
           "high": "Alta"
         }
       },
