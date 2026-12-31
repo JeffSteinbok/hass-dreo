@@ -235,6 +235,9 @@
       "warm_mist": {
         "name": "Warm Mist"
       },
+      "autodryon": {
+        "name": "Auto Dry"
+      },
       "display_light": {
         "name": "Display Light"
       },
@@ -327,6 +330,15 @@
           "no": "No"
         }
       },
+      "dry_time_left": {
+        "name": "Dry Time Left"
+      },
+      "dry_finish_time": {
+        "name": "Dry Finish Time"
+      },
+      "dry_state": {
+        "name": "Dry State"
+      },
       "heater_fault": {
         "name": "Fault",
         "state": {
@@ -401,6 +413,13 @@
         "state": {
           "low": "Low",
           "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "dry_level": {
+        "name": "Dry Level",
+        "state": {
+          "low": "Low",
           "high": "High"
         }
       },

@@ -217,6 +217,9 @@
       "warm_mist": {
         "name": "Warme nevel"
       },
+      "autodryon": {
+        "name": "Automatisch drogen"
+      },
       "display_light": {
         "name": "Displayverlichting"
       },
@@ -309,6 +312,15 @@
           "no": "Nee"
         }
       },
+      "dry_time_left": {
+        "name": "Resterende droogtijd"
+      },
+      "dry_finish_time": {
+        "name": "Eindtijd drogen"
+      },
+      "dry_state": {
+        "name": "Droogstatus"
+      },
       "heater_fault": {
         "name": "Storing",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Laag",
           "medium": "Gemiddeld",
+          "high": "Hoog"
+        }
+      },
+      "dry_level": {
+        "name": "Droogniveau",
+        "state": {
+          "low": "Laag",
           "high": "Hoog"
         }
       },

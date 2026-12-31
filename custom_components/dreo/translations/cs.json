@@ -211,6 +211,9 @@
       "warm_mist": {
         "name": "Teplá mlha"
       },
+      "autodryon": {
+        "name": "Automatické sušení"
+      },
       "display_light": {
         "name": "Osvětlení displeje"
       },
@@ -309,6 +312,15 @@
           "no": "Ne"
         }
       },
+      "dry_time_left": {
+        "name": "Zbývající čas sušení"
+      },
+      "dry_finish_time": {
+        "name": "Čas dokončení sušení"
+      },
+      "dry_state": {
+        "name": "Stav sušení"
+      },
       "heater_fault": {
         "name": "Porucha",
         "state": {
@@ -383,6 +395,13 @@
         "state": {
           "low": "Nízká",
           "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "dry_level": {
+        "name": "Úroveň sušení",
+        "state": {
+          "low": "Nízká",
           "high": "Vysoká"
         }
       },

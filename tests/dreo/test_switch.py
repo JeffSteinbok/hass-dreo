@@ -191,3 +191,23 @@ class TestDreoSwitchHA(TestDeviceBase):
         heater_switches = [e for e in entities if "Heater" in e.pydreo_device.name]
         assert len(fan_switches) == 2
         assert len(heater_switches) == 2
+
+    def test_switch_auto_dry(self):
+        """Test Auto Dry switch creation and turn_on/turn_off delegation."""
+        with patch(PATCH_UPDATE_HA_STATE):
+            device = self.create_mock_device(
+                name="Test Humidifier",
+                serial_number="HUM001",
+                type="Humidifier",
+                features={"autodryon": True},
+            )
+            entities = switch.get_entries([device])
+            auto_dry = next(e for e in entities if e.entity_description.key == "Auto Dry")
+            assert auto_dry.translation_key == "autodryon"
+            assert auto_dry.is_on is True
+
+            auto_dry.turn_off()
+            assert device.autodryon is False
+
+            auto_dry.turn_on()
+            assert device.autodryon is True
