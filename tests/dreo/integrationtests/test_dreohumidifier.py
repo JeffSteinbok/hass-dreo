@@ -57,24 +57,41 @@ class TestDreoHumidifier(IntegrationTestBase):
             assert ring.is_on is True
 
     def test_hhm021s_modes(self):
-        """Expose Normal, Auto and Sleep on the second-generation 311S."""
+        """Use the 311S model defaults when the device advertises no controls."""
         self.get_devices_file_name = "get_devices_HHM021S.json"
         self.pydreo_manager.load_devices()
         (device,) = self.pydreo_manager.devices
         (entity,) = humidifier.get_entries([device])
 
+        # Selected HA diagnostics fields captured while switching modes in the Dreo app (#1152).
+        snapshots = call_json.get_response_from_file("hhm021s_mode_diagnostics.json")
+        (details,) = self.pydreo_manager.raw_response["data"]["list"]
+        assert device.model == snapshots["model"] == "DR-HHM021S"
+        assert details["controlsConf"] == snapshots["controlsConf"] == {}
         assert entity.supported_features & HumidifierEntityFeature.MODES
         assert entity.available_modes == ["normal", "auto", "sleep"]
         assert entity.mode == "auto"
         assert entity.target_humidity == 47
 
-        for mode, value, target in (("normal", 0, 47), ("sleep", 2, 51), ("auto", 1, 47)):
+        # A mode-only update uses the sleep target from the initial device state.
+        device.handle_server_update_base({"method": "control-report", "reported": {"mode": snapshots["sleep"]["_mode"]}})
+        assert entity.mode == "sleep"
+        assert entity.target_humidity == 51
+
+        for app_mode, mode in (("manual", "normal"), ("sleep", "sleep"), ("auto", "auto")):
+            snapshot = snapshots[app_mode]
             with patch(PATCH_SEND_COMMAND) as send_command, patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
                 entity.set_mode(mode)
-                send_command.assert_called_once_with(device, {"mode": value})
-            device.handle_server_update_base({"method": "control-report", "reported": {"mode": value}})
+                send_command.assert_called_once_with(device, {"mode": snapshot["_mode"]})
+            reported = {
+                "mode": snapshot["_mode"],
+                "rhautolevel": snapshot["_target_humidity"],
+                "rhsleeplevel": snapshot["_sleep_target_humidity"],
+            }
+            device.handle_server_update_base({"method": "control-report", "reported": reported})
             assert entity.mode == mode
-            assert entity.target_humidity == target
+            target_key = "_sleep_target_humidity" if mode == "sleep" else "_target_humidity"
+            assert entity.target_humidity == snapshot[target_key]
 
     def test_HHM001S(self):
         """Load air conditioner and test sending commands."""

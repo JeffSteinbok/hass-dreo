@@ -1,0 +1,19 @@
+{
+  "model": "DR-HHM021S",
+  "controlsConf": {},
+  "auto": {
+    "_mode": 1,
+    "_target_humidity": 60,
+    "_sleep_target_humidity": 70
+  },
+  "manual": {
+    "_mode": 0,
+    "_target_humidity": 60,
+    "_sleep_target_humidity": 70
+  },
+  "sleep": {
+    "_mode": 2,
+    "_target_humidity": 60,
+    "_sleep_target_humidity": 70
+  }
+}

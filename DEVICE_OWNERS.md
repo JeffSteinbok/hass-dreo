@@ -74,7 +74,7 @@ Sourced from GitHub issues, PRs, and contributed test data.
 | DR-HHM010S | [@ba-alejo](https://github.com/ba-alejo) | [#1010](https://github.com/JeffSteinbok/hass-dreo/issues/1010) |
 | DR-HHM014S | [@brkastner](https://github.com/brkastner), [@jelmer](https://github.com/jelmer), [@talormanda](https://github.com/talormanda) | [#433](https://github.com/JeffSteinbok/hass-dreo/issues/433), [#640](https://github.com/JeffSteinbok/hass-dreo/issues/640), [#454](https://github.com/JeffSteinbok/hass-dreo/issues/454) |
 | DR-HHM015S | [@earlymorninghours](https://github.com/earlymorninghours), [@IceBotYT](https://github.com/IceBotYT), [@tkadauke](https://github.com/tkadauke) | [#606](https://github.com/JeffSteinbok/hass-dreo/issues/606), [#516](https://github.com/JeffSteinbok/hass-dreo/issues/516), [#609](https://github.com/JeffSteinbok/hass-dreo/issues/609) |
-| DR-HHM021S | [@docdoster](https://github.com/docdoster) | [#1020](https://github.com/JeffSteinbok/hass-dreo/issues/1020) |
+| DR-HHM021S | [@docdoster](https://github.com/docdoster), [@robbybarnes](https://github.com/robbybarnes) | [#1020](https://github.com/JeffSteinbok/hass-dreo/issues/1020), [#1152](https://github.com/JeffSteinbok/hass-dreo/pull/1152) |
 | DR-HHM713S | [@pmdba](https://github.com/pmdba) | [#413](https://github.com/JeffSteinbok/hass-dreo/issues/413) |
 
 ## Heaters (DR-HSH / WH)
