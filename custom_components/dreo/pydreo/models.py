@@ -526,6 +526,7 @@ SUPPORTED_DEVICES = {
             SPEED_RANGE: (1, 12),
             HORIZONTAL_ANGLE_RANGE: (-75, 75),
             VERTICAL_ANGLE_RANGE: (-30, 90),
+            "atm_brightness_range": (1, 3),
             FIXEDCONF_SETTLE_SECONDS_KEY: 8.0,
         },
     ),
