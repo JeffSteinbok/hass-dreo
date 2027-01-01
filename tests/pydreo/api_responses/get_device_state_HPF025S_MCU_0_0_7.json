@@ -1,0 +1,148 @@
+{
+  "code": 0,
+  "msg": "OK",
+  "data": {
+    "mixed": {
+      "wifi_rssi": {
+        "state": -48,
+        "timestamp": 1798542930
+      },
+      "atmspeed": {
+        "state": 1,
+        "timestamp": 1798542930
+      },
+      "atmcolor": {
+        "state": 16776960,
+        "timestamp": 1798542930
+      },
+      "scheid": {
+        "state": 0,
+        "timestamp": 1798542930
+      },
+      "cruiseconf": {
+        "state": "30,30,-30,-30",
+        "timestamp": 1798542930
+      },
+      "timeron": {
+        "state": {
+          "du": 0,
+          "ts": 1798542930
+        },
+        "timestamp": null
+      },
+      "fixedconf": {
+        "state": "-10,15",
+        "timestamp": 1798542930
+      },
+      "scheon": {
+        "state": false,
+        "timestamp": 1798542930
+      },
+      "mcuon": {
+        "state": true,
+        "timestamp": 1798542930
+      },
+      "mode": {
+        "state": 1,
+        "timestamp": 1798542930
+      },
+      "network_latency": {
+        "state": 30,
+        "timestamp": 1798542930
+      },
+      "module_hardware_model": {
+        "state": "HeFi",
+        "timestamp": 1798542930
+      },
+      "mcu_firmware_version": {
+        "state": "0.0.7",
+        "timestamp": 1798542930
+      },
+      "customconf": {
+        "state": "temp:23333334444446666668888889",
+        "timestamp": 1798542930
+      },
+      "oscmode": {
+        "state": 0,
+        "timestamp": 1798542930
+      },
+      "temperature": {
+        "state": 80,
+        "timestamp": 1798542930
+      },
+      "module_hardware_mac": "**REDACTED**",
+      "alignon": {
+        "state": true,
+        "timestamp": 1798542930
+      },
+      "atmmode": {
+        "state": 1,
+        "timestamp": 1798542930
+      },
+      "muteon": {
+        "state": false,
+        "timestamp": 1798542930
+      },
+      "lighton": {
+        "state": false,
+        "timestamp": 1798542930
+      },
+      "mcu_hardware_model": {
+        "state": "SC95F8613B/EU",
+        "timestamp": 1798542930
+      },
+      "wifi_ssid": "**REDACTED**",
+      "windlevel": {
+        "state": 7,
+        "timestamp": 1798542930
+      },
+      "atmbri": {
+        "state": 2,
+        "timestamp": 1798542930
+      },
+      "module_firmware_version": {
+        "state": "3.7.4",
+        "timestamp": 1798542930
+      },
+      "wrong": {
+        "state": 0,
+        "timestamp": 1798542930
+      },
+      "connected": {
+        "state": true,
+        "timestamp": 1798542930
+      },
+      "timeroff": {
+        "state": {
+          "du": 0,
+          "ts": 1798542930
+        },
+        "timestamp": null
+      },
+      "_ota": {
+        "state": 0,
+        "timestamp": 1798542930
+      },
+      "atmon": {
+        "state": false,
+        "timestamp": 1798542930
+      },
+      "fanon": {
+        "state": true,
+        "timestamp": 1798542930
+      },
+      "childlockon": {
+        "state": false,
+        "timestamp": 1798542930
+      },
+      "tempoffset": {
+        "state": 0,
+        "timestamp": 1798542930
+      }
+    },
+    "sn": "HPF025S_1",
+    "productId": "**REDACTED**",
+    "region": "us-east-2/emq",
+    "deviceInfo": null
+  }
+}
