@@ -425,8 +425,8 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 assert rgb_light.is_on
                 assert (rgb_light.effect, speed.current_option) == (effect, option)
 
-    def test_HPF017S_has_no_light_effects(self):
-        """DR-HPF017S keeps its RGB light without effects or a speed select."""
+    def test_HPF017S_rgb_brightness_without_effects(self):
+        """DR-HPF017S uses three RGB brightness levels without effects or a speed select."""
         with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
             self.get_devices_file_name = "get_devices_HPF017S.json"
             self.pydreo_manager.load_devices()
@@ -437,6 +437,16 @@ class TestDreoAirCirculator(IntegrationTestBase):
             assert rgb_light.effect_list is None
             assert rgb_light.effect is None
             assert "RGB Effect Speed" not in [entity.entity_description.key for entity in select.get_entries([pydreo_fan])]
+
+            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 2}})
+            assert rgb_light.brightness == 170
+
+            with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                rgb_light.turn_on(brightness=255)
+                mock_send_command.assert_any_call(pydreo_fan, {ATMBRI_KEY: 3})
+
+            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 3}})
+            assert rgb_light.brightness == 255
 
     def test_HPF008S(self):
         """Test HPF008S fan."""
@@ -864,6 +874,7 @@ class TestDreoAirCirculator(IntegrationTestBase):
             ha_fan = fan.DreoFanHA(pydreo_fan)
 
             assert pydreo_fan.model == "DR-HPF017S"
+            assert pydreo_fan.atm_brightness_range == (1, 3)
             assert pydreo_fan.speed_range == (1, 12)
             assert ha_fan.speed_count == 12
             assert ha_fan.preset_modes == ["normal", "auto", "sleep", "natural", "turbo", "custom"]
