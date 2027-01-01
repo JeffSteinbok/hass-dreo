@@ -879,6 +879,11 @@ SUPPORTED_DEVICES = {
     "DR-HHM021S": DreoDeviceDetails(
         device_type=DreoDeviceType.HUMIDIFIER,
         ambient_light_on_key=RGBON_KEY,
+        preset_modes=[
+            ("normal", 0),
+            ("auto", 1),
+            ("sleep", 2),
+        ],
     ),
     # Dehumidifiers
     "DR-HDH001S": DreoDeviceDetails(device_type=DreoDeviceType.DEHUMIDIFIER, device_ranges={HUMIDITY_RANGE: (30, 85), SPEED_RANGE: (1, 3)}),
