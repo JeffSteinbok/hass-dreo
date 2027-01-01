@@ -42,7 +42,7 @@ Sourced from GitHub issues, PRs, and contributed test data.
 | DR-HPF017S | [@captainnapalm](https://github.com/captainnapalm) | [#789](https://github.com/JeffSteinbok/hass-dreo/issues/789), [filter](https://github.com/JeffSteinbok/hass-dreo/issues?q=DR-HPF017S) |
 | DR-HPF020S | [@richpanda1214](https://github.com/richpanda1214) | [#610](https://github.com/JeffSteinbok/hass-dreo/issues/610), [#626](https://github.com/JeffSteinbok/hass-dreo/issues/626) |
 | DR-HPF022S | [@gorillaworksaaron](https://github.com/gorillaworksaaron) | [#682](https://github.com/JeffSteinbok/hass-dreo/issues/682) |
-| DR-HPF025S | [@socr2121](https://github.com/socr2121) | [#577](https://github.com/JeffSteinbok/hass-dreo/issues/577) |
+| DR-HPF025S | [@socr2121](https://github.com/socr2121), [@alixta](https://github.com/alixta) | [#577](https://github.com/JeffSteinbok/hass-dreo/issues/577), [#1151](https://github.com/JeffSteinbok/hass-dreo/pull/1151) |
 
 ## Box Fans (DR-HBF)
 

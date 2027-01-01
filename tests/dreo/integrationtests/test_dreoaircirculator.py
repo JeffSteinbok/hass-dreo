@@ -428,37 +428,56 @@ class TestDreoAirCirculator(IntegrationTestBase):
                 assert (rgb_light.effect, speed.current_option) == (effect, option)
 
     def test_HPF025S_light_effects(self):
-        """The RGB light offers three effects with a speed select, and brightness stays within the three levels Dreo accepts."""
-        with patch(PATCH_SCHEDULE_UPDATE_HA_STATE):
+        """A DR-HPF025S on MCU firmware 0.0.7 offers three light effects, three effect speeds and three brightness levels."""
+        load_response = call_json.get_response_from_file
+
+        def load_fixture(filename):
+            if filename == "get_device_state_HPF025S_1.json":
+                filename = "get_device_state_HPF025S_MCU_0_0_7.json"
+            return load_response(filename)
+
+        with (
+            patch(PATCH_SCHEDULE_UPDATE_HA_STATE),
+            patch.object(call_json, "get_response_from_file", side_effect=load_fixture),
+        ):
             self.get_devices_file_name = "get_devices_HPF025S.json"
             self.pydreo_manager.load_devices()
             pydreo_fan = self.pydreo_manager.devices[0]
-            pydreo_fan.handle_server_update(
-                {REPORTED_KEY: {ATMON_KEY: True, ATMMODE_KEY: 1, ATMSPEED_KEY: 1, ATMBRI_KEY: 2, ATMCOLOR_KEY: 8367359}}
-            )
 
             rgb_light = next(entity for entity in light.get_entries([pydreo_fan]) if isinstance(entity, light.DreoRGBLightHA))
             assert rgb_light.supported_features == LightEntityFeature.EFFECT
             assert rgb_light.effect_list == ["Constant", "Circle", "Breath"]
+            assert rgb_light.is_on is False
+            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMON_KEY: True}})
+            assert rgb_light.is_on is True
             assert rgb_light.effect == "Constant"
-
-            speed = self.get_entity_by_key(select.get_entries([pydreo_fan]), "RGB Effect Speed")
-            assert speed.options == ["low", "medium", "high"]
-            assert speed.current_option == "low"
 
             for effect, value in (("Circle", 2), ("Breath", 3), ("Constant", 1)):
                 with patch(PATCH_SEND_COMMAND) as mock_send_command:
                     rgb_light.turn_on(effect=effect)
-                    mock_send_command.assert_any_call(pydreo_fan, {ATMMODE_KEY: value})
+                    mock_send_command.assert_called_once_with(pydreo_fan, {ATMMODE_KEY: value})
                 pydreo_fan.handle_server_update({REPORTED_KEY: {ATMMODE_KEY: value}})
                 assert rgb_light.effect == effect
 
+            speed = self.get_entity_by_key(select.get_entries([pydreo_fan]), "RGB Effect Speed")
+            assert speed.options == ["low", "medium", "high"]
+            assert speed.current_option == "low"
+            for option, value in (("medium", 2), ("high", 3), ("low", 1)):
+                with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                    speed.select_option(option)
+                    mock_send_command.assert_called_once_with(pydreo_fan, {ATMSPEED_KEY: value})
+                pydreo_fan.handle_server_update({REPORTED_KEY: {ATMSPEED_KEY: value}})
+                assert speed.current_option == option
+
+            # The fixture reports level 2 of 3.
             assert pydreo_fan.atm_brightness_range == (1, 3)
-            with patch(PATCH_SEND_COMMAND) as mock_send_command:
-                rgb_light.turn_on(brightness=255)
-                mock_send_command.assert_any_call(pydreo_fan, {ATMBRI_KEY: 3})
-            pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: 3}})
-            assert rgb_light.brightness == 255
+            assert rgb_light.brightness == 170
+            for brightness, value in ((255, 3), (85, 1), (170, 2)):
+                with patch(PATCH_SEND_COMMAND) as mock_send_command:
+                    rgb_light.turn_on(brightness=brightness)
+                    mock_send_command.assert_called_once_with(pydreo_fan, {ATMBRI_KEY: value})
+                pydreo_fan.handle_server_update({REPORTED_KEY: {ATMBRI_KEY: value}})
+                assert rgb_light.brightness == brightness
 
     def test_HPF017S_has_no_light_effects(self):
         """DR-HPF017S keeps its RGB light without effects or a speed select."""
