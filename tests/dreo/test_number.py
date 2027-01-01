@@ -3,6 +3,7 @@
 from unittest.mock import patch, MagicMock
 
 from custom_components.dreo import number
+from custom_components.dreo.haimports import EntityCategory
 from custom_components.dreo.number import DreoNumberEntityDescription, get_device_range
 
 from .testdevicebase import TestDeviceBase
@@ -160,8 +161,8 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
@@ -177,8 +178,8 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
@@ -194,9 +195,69 @@ class TestDreoNumberHA(TestDeviceBase):
         desc = DreoNumberEntityDescription(
             key="Horizontal Angle",
             attr_name="horizontal_angle",
-            min_value=-60,
-            max_value=60,
+            native_min_value=-60,
+            native_max_value=60,
         )
 
         result = get_device_range(device, desc)
         assert result is None
+
+    # Home Assistant 2027.1 removed the deprecated min_value, max_value and step
+    # fields from NumberEntityDescription. Passing them made importing number.py
+    # raise TypeError, so the whole config entry failed to set up (issue #1154).
+    # Older HA still defines them (defaulting to None), so check they stay unset
+    # to catch a reintroduction on every supported HA version.
+    REMOVED_DESCRIPTION_FIELDS = ("min_value", "max_value", "step")
+
+    def assert_no_removed_fields(self, description: DreoNumberEntityDescription) -> None:
+        """Assert a description only uses the native_* range fields."""
+        for field_name in self.REMOVED_DESCRIPTION_FIELDS:
+            assert getattr(description, field_name, None) is None, f"{description.key} sets removed field {field_name}"
+
+    def test_number_descriptions_use_native_fields(self):
+        """Test every static Number description carries its range in native_* fields."""
+        for description in number.NUMBERS:
+            self.assert_no_removed_fields(description)
+            assert description.native_min_value is not None, description.key
+            assert description.native_max_value is not None, description.key
+
+    def test_number_device_range_uses_native_fields(self):
+        """Test a device-specific range rebuilds the description with native_* fields."""
+        with patch(PATCH_UPDATE_HA_STATE):
+            device = self.create_mock_device(
+                name="Test Circulator",
+                serial_number="AC001",
+                features={"horizontal_angle": 0, "horizontal_angle_range": (-45, 45)},
+            )
+
+            entities = number.get_entries([device])
+            angle_number = next(e for e in entities if e.entity_description.key == "Horizontal Angle")
+            self.assert_no_removed_fields(angle_number.entity_description)
+            assert angle_number.entity_description.native_min_value == -45
+            assert angle_number.entity_description.native_max_value == 45
+            assert (angle_number.native_min_value, angle_number.native_max_value, angle_number.native_step) == (-45, 45, 5)
+
+    def test_number_device_range_preserves_diagnostic_defaults(self):
+        """Overriding bounds must preserve diagnostic metadata and leave other devices alone."""
+        custom = self.create_mock_device(
+            serial_number="AC001",
+            features={"fixed_conf_settle_seconds": 5, "fixed_conf_settle_seconds_range": (1, 10)},
+        )
+        standard = self.create_mock_device(serial_number="AC002", features={"fixed_conf_settle_seconds": 5})
+
+        adjusted, original = number.get_entries([custom, standard])
+
+        assert (adjusted.native_min_value, adjusted.native_max_value, adjusted.native_step) == (1, 10, 0.5)
+        assert adjusted.entity_category is EntityCategory.DIAGNOSTIC
+        assert adjusted.entity_registry_enabled_default is False
+        assert (original.native_min_value, original.native_max_value, original.native_step) == (0, 30, 0.5)
+
+    def test_number_temperature_offset_uses_native_step(self):
+        """Test the temperature offset description sets its step through native_step."""
+        with patch(PATCH_UPDATE_HA_STATE):
+            device = self.create_mock_device(name="Test Heater", serial_number="HT001", features={"temperature_offset_range": (-5, 5)})
+
+            entities = number.get_entries([device])
+            offset_number = next(e for e in entities if e.entity_description.key == "Temperature Offset")
+            self.assert_no_removed_fields(offset_number.entity_description)
+            assert offset_number.native_step == 1
